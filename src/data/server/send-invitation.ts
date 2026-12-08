@@ -7,6 +7,7 @@ import type { CurrentUser } from "@/auth/current-user";
 import { sendEmail } from "@/auth/email";
 import { db } from "@/db/client";
 import * as schema from "@/db/schema";
+import { isThrowawayEmail, THROWAWAY_EMAIL_MESSAGE } from "@/domain/email";
 import type { MemberRole } from "@/domain/permissions";
 import { INVITATION_TTL_DAYS, ROLE_LABEL } from "@/domain/property";
 import { joinNames } from "@/domain/team";
@@ -28,6 +29,7 @@ export async function sendInvitation(args: {
   inviter: CurrentUser;
 }): Promise<Result> {
   const { email, role, inviter } = args;
+  if (isThrowawayEmail(email)) return { ok: false, error: THROWAWAY_EMAIL_MESSAGE };
   const already = await db
     .select({ propertyId: schema.member.propertyId })
     .from(schema.member)
