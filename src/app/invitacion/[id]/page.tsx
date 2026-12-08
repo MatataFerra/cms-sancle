@@ -31,11 +31,12 @@ async function Invitation({ params }: { params: PageProps<"/invitacion/[id]">["p
   const intro = (
     <>
       <h1 className="font-display text-[26px] leading-tight font-extrabold">
-        Te invitaron a {invitation.propertyName}
+        Te invitaron a {invitation.propertyNames}
       </h1>
       <p className="mt-2 mb-6 text-sm text-ink-3">
-        {invitation.inviterName} te sumó como {ROLE_LABEL[invitation.role].toLowerCase()}. La
-        invitación es para <strong className="text-ink">{invitation.email}</strong>.
+        {invitation.inviterName} te sumó como {ROLE_LABEL[invitation.role].toLowerCase()}
+        {invitation.propertyCount > 1 && ` de las ${String(invitation.propertyCount)} propiedades`}.
+        La invitación es para <strong className="text-ink">{invitation.email}</strong>.
       </p>
     </>
   );

@@ -25,7 +25,7 @@ async function SignUp({
     <>
       {invitation && (
         <p className="mb-5 rounded-input bg-net-bg px-3 py-2.5 text-[13px] text-net-fg">
-          Te invitaron a <strong>{invitation.propertyName}</strong>. Creá tu cuenta con este email
+          Te invitaron a <strong>{invitation.propertyNames}</strong>. Creá tu cuenta con este email
           para aceptar.
         </p>
       )}

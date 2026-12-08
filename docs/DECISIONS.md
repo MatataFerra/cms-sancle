@@ -90,3 +90,9 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 - **Admins see the whole agenda** of the properties they work on: they need it to recognize returning guests. A contact's history only lists stays in properties the viewer belongs to.
 - **Migration `0005`** gives each existing property its first owner's agenda and merges same-name contacts inside an agenda into the oldest one: it keeps the most recent phone, email and city, and points the bookings at it.
 - **Saves lock the agenda** (a transaction-scoped advisory lock on its id), so two properties saving the same new guest at once don't both insert it.
+
+## Team (Equipo)
+
+- **Access stays per property** (`member` rows). The team screen (`/equipo`) is a view over the properties the user owns: one row per person, one toggle per property.
+- **Invitations come in batches.** `invitation.batch_id` groups the rows sent together: one email, one link (`/invitacion/<batch_id>`), accepted once for every property in it. Existing invitations became batches of one with their own id, so links already sent keep working (migration `0006`).
+- **Toggles only grant admin, only to people already in the team.** Adding someone new always goes through an invitation (it doesn't reveal who has an account). Owners are removed from the property's Miembros screen, so a toggle can't strip an owner by accident.

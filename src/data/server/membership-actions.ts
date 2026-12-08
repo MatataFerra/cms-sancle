@@ -6,21 +6,13 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { getCurrentUser } from "@/auth/current-user";
-import { sendEmail } from "@/auth/email";
 import { db } from "@/db/client";
 import * as schema from "@/db/schema";
-import {
-  INVITATION_TTL_DAYS,
-  invitationInputSchema,
-  propertyInputSchema,
-  ROLE_LABEL,
-  slugify,
-} from "@/domain/property";
-import { InvitationEmail } from "@/emails/invitation-email";
-import { env } from "@/env";
+import { invitationInputSchema, propertyInputSchema, slugify } from "@/domain/property";
 import { routes } from "@/lib/routes";
 
 import { authorize, ForbiddenError } from "./authorize";
+import { sendInvitation } from "./send-invitation";
 
 type FormResult = { ok: true } | { ok: false; error: string };
 
@@ -62,57 +54,14 @@ export async function createPropertyAction(input: unknown): Promise<FormResult> 
   redirect(routes.calendar(slug));
 }
 
-/** Invites (or re-invites) an email to a property and sends the email. */
+/** Invites (or re-invites) an email to one property; see sendInvitation. */
 export async function inviteMemberAction(propertyId: string, input: unknown): Promise<FormResult> {
   const { user } = await authorize(uuid.parse(propertyId), "member:manage");
   const parsed = invitationInputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
-  const { email, role } = parsed.data;
-
-  const existing = await db
-    .select({ userId: schema.member.userId })
-    .from(schema.member)
-    .innerJoin(schema.user, eq(schema.user.id, schema.member.userId))
-    .where(and(eq(schema.member.propertyId, propertyId), eq(schema.user.email, email)))
-    .limit(1);
-  if (existing.length > 0) return { ok: false, error: "Esa persona ya es miembro." };
-
-  const expiresAt = new Date(Date.now() + INVITATION_TTL_DAYS * 24 * 60 * 60 * 1000);
-  const [invite] = await db
-    .insert(schema.invitation)
-    .values({ propertyId, email, role, invitedBy: user.id, expiresAt })
-    .onConflictDoUpdate({
-      target: [schema.invitation.propertyId, schema.invitation.email],
-      set: { role, invitedBy: user.id, expiresAt },
-    })
-    .returning({ id: schema.invitation.id });
-  const property = await db.query.property.findFirst({
-    columns: { name: true },
-    where: (p, { eq }) => eq(p.id, propertyId),
-  });
-  if (!invite || !property) throw new Error("No se pudo guardar la invitación.");
-
-  try {
-    await sendEmail({
-      to: email,
-      subject: `Te invitaron a ${property.name}`,
-      template: InvitationEmail({
-        inviterName: user.name,
-        propertyName: property.name,
-        roleLabel: ROLE_LABEL[role].toLowerCase(),
-        url: new URL(routes.invitation(invite.id), env.BETTER_AUTH_URL).toString(),
-      }),
-    });
-  } catch (error) {
-    console.error(error);
-    refresh();
-    return {
-      ok: false,
-      error: "Guardamos la invitación, pero no pudimos mandar el mail. Probá reenviarla.",
-    };
-  }
+  const result = await sendInvitation({ ...parsed.data, propertyIds: [propertyId], inviter: user });
   refresh();
-  return { ok: true };
+  return result;
 }
 
 export async function cancelInvitationAction(invitationId: string) {
@@ -143,24 +92,24 @@ export async function removeMemberAction(propertyId: string, userId: string): Pr
   return { ok: true };
 }
 
-/** Joins the signed-in user to the invited property. The email must match the invitation. */
-export async function acceptInvitationAction(invitationId: string): Promise<FormResult> {
+/** Joins the signed-in user to every property of the invitation. The email must match. */
+export async function acceptInvitationAction(batchId: string): Promise<FormResult> {
   const user = await getCurrentUser();
-  const invite = await db.query.invitation.findFirst({
-    where: (i, { eq }) => eq(i.id, uuid.parse(invitationId)),
+  const rows = await db.query.invitation.findMany({
+    where: (i, { eq }) => eq(i.batchId, uuid.parse(batchId)),
     with: { property: { columns: { slug: true } } },
   });
-  if (!invite || invite.expiresAt.getTime() <= Date.now()) {
-    return { ok: false, error: "La invitación venció o ya no existe." };
-  }
-  if (invite.email !== user.email.toLowerCase()) throw new ForbiddenError();
+  const live = rows.filter((r) => r.expiresAt.getTime() > Date.now());
+  const first = live[0];
+  if (!first) return { ok: false, error: "La invitación venció o ya no existe." };
+  if (first.email !== user.email.toLowerCase()) throw new ForbiddenError();
 
   await db.transaction(async (tx) => {
     await tx
       .insert(schema.member)
-      .values({ propertyId: invite.propertyId, userId: user.id, role: invite.role })
+      .values(live.map((r) => ({ propertyId: r.propertyId, userId: user.id, role: r.role })))
       .onConflictDoNothing();
-    await tx.delete(schema.invitation).where(eq(schema.invitation.id, invite.id));
+    await tx.delete(schema.invitation).where(eq(schema.invitation.batchId, first.batchId));
   });
-  redirect(routes.calendar(invite.property.slug));
+  redirect(live.length === 1 ? routes.calendar(first.property.slug) : routes.properties());
 }

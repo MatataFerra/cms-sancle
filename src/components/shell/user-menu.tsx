@@ -12,7 +12,7 @@ import { routes } from "@/lib/routes";
 const item =
   "flex min-h-11 w-full cursor-pointer items-center rounded-lg px-3 text-left text-sm font-medium text-ink no-underline outline-none data-[highlighted]:bg-hover";
 
-/** Avatar button with the account menu: properties, members (owners) and sign out. */
+/** Avatar button with the account menu: properties, team, members (owners) and sign out. */
 export function UserMenu({ user, membersHref }: { user: CurrentUser; membersHref?: string }) {
   const router = useRouter();
   return (
@@ -37,6 +37,9 @@ export function UserMenu({ user, membersHref }: { user: CurrentUser; membersHref
               className={item}
             >
               Mis propiedades
+            </Menu.LinkItem>
+            <Menu.LinkItem closeOnClick render={<Link href={routes.team()} />} className={item}>
+              Equipo
             </Menu.LinkItem>
             {membersHref && (
               <Menu.LinkItem closeOnClick render={<Link href={membersHref} />} className={item}>

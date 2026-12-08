@@ -204,6 +204,11 @@ export const invitation = pgTable(
     /** Stored lowercased. */
     email: text("email").notNull(),
     role: memberRole("role").notNull(),
+    /**
+     * Invitations sent together share a batch: one email, one link (`/invitacion/[batchId]`),
+     * accepted once for every property in it.
+     */
+    batchId: uuid("batch_id").notNull(),
     invitedBy: text("invited_by")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
@@ -213,6 +218,7 @@ export const invitation = pgTable(
   (t) => [
     uniqueIndex("invitation_property_email_unique").on(t.propertyId, t.email),
     index().on(t.email),
+    index().on(t.batchId),
     check("invitation_email_lowercase", sql`${t.email} = lower(${t.email})`),
   ],
 );
