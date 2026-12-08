@@ -107,3 +107,9 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 
 - Signing in with the invited email, once it's verified (the confirmation link, or Google), joins every live invitation for that address (`acceptPendingInvitations`, a better-auth `session.create.after` hook). The "Aceptar invitación" button stays for someone already signed in who opens the link.
 - Why: invitees confirmed their email and stopped there, so the invitation stayed pending and the owner saw no change.
+
+## Public landing at `/`
+
+- `/` is a public, static landing (prerendered shell); the proxy lets it through without a cookie, and a Suspense-wrapped session check sends signed-in visitors to `/propiedades`.
+- **No animation library.** Every effect is an entrance, a loop or a crossfade: CSS keyframes in `@theme` (`animate-rise`, `animate-knot`…) under `motion-safe:`, plus one `IntersectionObserver` for the scroll story. A library would add ~30–40 KB of JS for nothing.
+- The scroll story's panel is `aria-hidden` (each step's text already says it), and the steps stay AA when inactive: they change color, never opacity.

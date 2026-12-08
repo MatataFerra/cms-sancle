@@ -6,6 +6,8 @@ import { NextResponse, type NextRequest } from "next/server";
  * the real check happens in getCurrentUser() on every query and Server Action.
  */
 export function proxy(request: NextRequest) {
+  // The landing is public; it sends signed-in visitors on to their properties itself.
+  if (request.nextUrl.pathname === "/") return NextResponse.next();
   if (getSessionCookie(request)) return NextResponse.next();
   const url = new URL("/ingresar", request.url);
   const next = request.nextUrl.pathname + request.nextUrl.search;
