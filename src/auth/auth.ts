@@ -4,7 +4,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, inArray } from "drizzle-orm";
 
 import { db } from "@/db/client";
 import * as schema from "@/db/schema";
@@ -26,6 +26,42 @@ export async function canSignUp(email: string): Promise<boolean> {
     ),
   });
   return invite !== undefined;
+}
+
+/**
+ * Joins a user to every live invitation for their email. Signing in with that email, once
+ * verified (the confirmation link, or Google), is the proof the invitation asks for, so the
+ * invitee doesn't have to find an extra "Aceptar" button after confirming.
+ */
+export async function acceptPendingInvitations(userId: string) {
+  const user = await db.query.user.findFirst({
+    columns: { email: true, emailVerified: true },
+    where: eq(schema.user.id, userId),
+  });
+  if (!user?.emailVerified) return;
+  await db.transaction(async (tx) => {
+    const live = await tx
+      .select()
+      .from(schema.invitation)
+      .where(
+        and(
+          eq(schema.invitation.email, user.email.toLowerCase()),
+          gt(schema.invitation.expiresAt, new Date()),
+        ),
+      )
+      .for("update");
+    if (live.length === 0) return;
+    await tx
+      .insert(schema.member)
+      .values(live.map((i) => ({ propertyId: i.propertyId, userId, role: i.role })))
+      .onConflictDoNothing();
+    await tx.delete(schema.invitation).where(
+      inArray(
+        schema.invitation.id,
+        live.map((i) => i.id),
+      ),
+    );
+  });
 }
 
 const google =
@@ -88,6 +124,17 @@ export const auth = betterAuth({
   },
   rateLimit: { enabled: true, window: 60, max: 30 },
   databaseHooks: {
+    session: {
+      create: {
+        // Every sign-in (including the one right after confirming the email) picks up the
+        // invitations waiting for that address. A failure here must not block signing in.
+        after: async (session) => {
+          await acceptPendingInvitations(session.userId).catch((error: unknown) => {
+            console.error("Couldn't accept pending invitations", error);
+          });
+        },
+      },
+    },
     user: {
       create: {
         before: async (user) => {

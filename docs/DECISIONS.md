@@ -102,3 +102,8 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 - **DNS lives in Vercel.** `administratupropiedad.com.ar` is delegated from NIC Argentina to Vercel's nameservers, so every record (the app, Resend's DKIM/SPF/MX, DMARC) is managed from the CLI by `scripts/setup-domain.sh`.
 - **One canonical host.** `BETTER_AUTH_URL` is the canonical origin. `www.` and `cms-sancle.vercel.app` redirect to it (`canonicalHostRedirects` in `next.config.ts`), because better-auth only trusts that origin.
 - **Mail from the domain.** Resend region `sa-east-1`; `EMAIL_FROM` switches to `Sancle <avisos@…>` only once Resend has verified the domain.
+
+## Invitations accept on sign-in
+
+- Signing in with the invited email, once it's verified (the confirmation link, or Google), joins every live invitation for that address (`acceptPendingInvitations`, a better-auth `session.create.after` hook). The "Aceptar invitación" button stays for someone already signed in who opens the link.
+- Why: invitees confirmed their email and stopped there, so the invitation stayed pending and the owner saw no change.
