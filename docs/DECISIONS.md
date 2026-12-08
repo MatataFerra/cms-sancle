@@ -113,3 +113,12 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 - `/` is a public, fully static landing. The proxy decides first: with a session cookie it redirects to `/propiedades`, otherwise it serves the landing. A session check inside the page would stream the landing before the redirect and make it flash.
 - **No animation library.** Every effect is an entrance, a loop or a crossfade: CSS keyframes in `@theme` (`animate-rise`, `animate-knot`…) under `motion-safe:`, plus one `IntersectionObserver` for the scroll story. A library would add ~30–40 KB of JS for nothing.
 - The scroll story's panel is `aria-hidden` (each step's text already says it), and the steps stay AA when inactive: they change color, never opacity.
+
+## Legal pages (`/terminos`, `/privacidad`)
+
+- **Public and static**, outside the proxy matcher like the auth screens, linked from the landing footer, the auth frame and the sign-up form ("Al crear tu cuenta aceptás…").
+- **Roles under Ley 25.326:** the holder is responsible for users' account data; for guest data the property owner is the responsible party and Sancle is the *encargado del tratamiento* (art. 25). That's why the terms put the duty to inform guests and minimise data on the owner.
+- **Fair use is a promise, not a policy detail:** no sale, no ads or third-party trackers, no AI training, no access to content except for support, security or a legal order. Adding analytics, a new provider or a new purpose means a new version of both texts, announced 15 days ahead.
+- International transfers (Vercel, Neon, Resend in São Paulo; R2; Google) rest on express consent (art. 12) plus the providers' contracts.
+- Holder, address, contact email, version and date live in `src/lib/legal.ts` (client-safe: no env). Bump `version` and `effectiveDate` with every substantive change.
+- Account deletion and data export are by email for now; the texts promise deletion within 30 days.

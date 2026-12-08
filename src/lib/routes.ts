@@ -37,6 +37,8 @@ export const routes = {
   signUp: ({ invitation, email }: { invitation?: string; email?: string } = {}) =>
     withQuery("/registrarse", { invitacion: invitation, email }),
   forgotPassword: () => "/recuperar",
+  terms: () => "/terminos",
+  privacy: () => "/privacidad",
   invitation: (id: string) => `/invitacion/${id}`,
   team: () => "/equipo",
   properties: () => "/propiedades",

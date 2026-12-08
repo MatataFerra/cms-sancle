@@ -8,5 +8,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: new URL("/", siteUrl).href, changeFrequency: "monthly", priority: 1 },
     { url: new URL("/ingresar", siteUrl).href, changeFrequency: "monthly", priority: 0.8 },
     { url: new URL("/registrarse", siteUrl).href, changeFrequency: "yearly", priority: 0.3 },
+    { url: new URL("/terminos", siteUrl).href, changeFrequency: "yearly", priority: 0.2 },
+    { url: new URL("/privacidad", siteUrl).href, changeFrequency: "yearly", priority: 0.2 },
   ];
 }
