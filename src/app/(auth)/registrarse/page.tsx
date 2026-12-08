@@ -41,7 +41,7 @@ export default function SignUpPage(props: PageProps<"/registrarse">) {
         title="Crear cuenta"
         subtitle="El registro está cerrado: solo para emails habilitados o invitados."
       />
-      <Suspense fallback={<AuthFallback />}>
+      <Suspense fallback={<AuthFallback google={isGoogleEnabled} fields={3} hints={1} links={1} />}>
         <SignUp searchParams={props.searchParams} />
       </Suspense>
     </>

@@ -31,7 +31,7 @@ export default function SignInPage(props: PageProps<"/ingresar">) {
   return (
     <>
       <AuthHeading title="Ingresar" subtitle="Reservas, gastos y contactos de tus propiedades." />
-      <Suspense fallback={<AuthFallback />}>
+      <Suspense fallback={<AuthFallback google={isGoogleEnabled} />}>
         <SignIn searchParams={props.searchParams} />
       </Suspense>
     </>

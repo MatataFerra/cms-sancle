@@ -110,13 +110,82 @@ export function BackToSignIn() {
   );
 }
 
-export function AuthFallback() {
+const bone = "animate-pulse bg-track motion-reduce:animate-none";
+
+/**
+ * Loading state shaped like the form that's coming: same Google button, divider, labelled
+ * fields, submit and footer links, so nothing jumps when it arrives.
+ */
+export function AuthFallback({
+  fields = 2,
+  google = false,
+  hints = 0,
+  links = 2,
+  head = false,
+  actions = 1,
+}: {
+  /** Labelled inputs in the form. */
+  fields?: number;
+  /** "Continuar con Google" plus the "o" divider above the form. */
+  google?: boolean;
+  /** How many of the last fields carry a hint line under them. */
+  hints?: number;
+  /** Text links under the form (0, 1 or 2). */
+  links?: number;
+  /** The ticket head too, when the title itself depends on the data (invitations). */
+  head?: boolean;
+  /** Full-width buttons at the end. */
+  actions?: number;
+}) {
   return (
-    <div className="flex flex-col gap-4" aria-busy="true">
-      <div className="h-8 w-40 animate-pulse rounded-input bg-track" />
-      <div className="h-11 animate-pulse rounded-input bg-track" />
-      <div className="h-11 animate-pulse rounded-input bg-track" />
-      <div className="h-12 animate-pulse rounded-input bg-track" />
+    <div aria-busy="true" aria-label="Cargando">
+      {head && (
+        <div className="relative -mx-6 -mt-6 mb-6 flex flex-col gap-3 bg-net-bg px-6 pt-6 pb-6 sm:-mx-8 sm:-mt-8 sm:mb-7 sm:px-8 sm:pt-8">
+          <div className={`h-8 w-4/5 rounded-lg ${bone}`} />
+          <div className={`h-4 w-full rounded ${bone}`} />
+          <div className={`h-4 w-2/3 rounded ${bone}`} />
+          <span className="absolute inset-x-4 -bottom-px border-t-2 border-dashed border-net-line" />
+        </div>
+      )}
+      {google && (
+        <>
+          <div className="flex h-12 items-center justify-center gap-2.5 rounded-xl border border-line-strong">
+            <div className={`size-5 rounded-full ${bone}`} />
+            <div className={`h-4 w-40 rounded ${bone}`} />
+          </div>
+          <Divider />
+        </>
+      )}
+      <div className="flex flex-col gap-4">
+        {Array.from({ length: fields }, (_, i) => (
+          <div key={i} className="flex flex-col gap-1.5">
+            <div className="flex h-5 items-center">
+              <div className={`h-3.5 w-24 rounded ${bone}`} />
+            </div>
+            <div className="h-11 rounded-input border border-line-strong" />
+            {i >= fields - hints && (
+              <div className="flex h-4 items-center">
+                <div className={`h-3 w-36 rounded ${bone}`} />
+              </div>
+            )}
+          </div>
+        ))}
+        {Array.from({ length: actions }, (_, i) => (
+          <div key={i} className={`h-12 rounded-xl ${bone}`} />
+        ))}
+      </div>
+      {links > 0 && (
+        <div className="mt-5 flex justify-between gap-2">
+          <div className="flex h-5 items-center">
+            <div className={`h-3.5 w-40 rounded ${bone}`} />
+          </div>
+          {links > 1 && (
+            <div className="flex h-5 items-center">
+              <div className={`h-3.5 w-24 rounded ${bone}`} />
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

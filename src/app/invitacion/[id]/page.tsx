@@ -94,7 +94,7 @@ async function Invitation({ params }: { params: PageProps<"/invitacion/[id]">["p
 export default function InvitationPage(props: PageProps<"/invitacion/[id]">) {
   return (
     <AuthFrame>
-      <Suspense fallback={<AuthFallback />}>
+      <Suspense fallback={<AuthFallback head fields={0} actions={2} links={0} />}>
         <Invitation params={props.params} />
       </Suspense>
     </AuthFrame>
