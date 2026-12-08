@@ -5,7 +5,7 @@ export function CalendarLegend() {
     <div className="flex flex-wrap items-center justify-between gap-2.5 px-1 pb-3.5">
       <div className="flex flex-wrap gap-4 text-[13px] text-ink-2">
         <LegendItem swatch="bg-booking-sea">Confirmada (color de la reserva)</LegendItem>
-        <LegendItem swatch="bg-booking-sea stripes-pending">Rayado: falta seña</LegendItem>
+        <LegendItem swatch="bg-booking-sea stripes-pending-dark">Rayado: falta seña</LegendItem>
         <LegendItem swatch="stripes-owner">Uso propio (color exclusivo)</LegendItem>
         <span className="flex items-center gap-1.5">
           <span className="flex size-[18px] items-center justify-center rounded-full bg-white shadow-[0_0_0_1.5px_var(--color-accent)]">

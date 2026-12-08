@@ -236,6 +236,15 @@
   );
 }
 
+/* Same pattern, darker stripes: for bars whose label is white (see pendingStripeTone). */
+@utility stripes-pending-dark {
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgb(0 0 0 / 0.22) 0 5px,
+    transparent 5px 10px
+  );
+}
+
 @utility stripes-owner {
   background-color: var(--color-owner-use);
   background-image: repeating-linear-gradient(
