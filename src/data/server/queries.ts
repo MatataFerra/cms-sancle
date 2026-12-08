@@ -215,3 +215,13 @@ export async function loadMembers(slug: string): Promise<MembersView | null> {
     })),
   };
 }
+
+/** Whether the user owns any property, i.e. has a team to manage. */
+export async function managesAnyProperty(): Promise<boolean> {
+  const user = await getCurrentUser();
+  const owned = await db.query.member.findFirst({
+    columns: { propertyId: true },
+    where: (m, { and, eq }) => and(eq(m.userId, user.id), eq(m.role, "owner")),
+  });
+  return owned !== undefined;
+}

@@ -5,7 +5,12 @@ import { refresh } from "next/cache";
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+
+import { auth } from "@/auth/auth";
 import { getCurrentUser } from "@/auth/current-user";
+import { SAMPLE_ADMIN, SAMPLE_OWNER } from "@/data/seed-team";
 import { db } from "@/db/client";
 import { deleteSampleProperties, insertSampleData } from "@/db/sample-data";
 import * as schema from "@/db/schema";
@@ -302,9 +307,26 @@ export async function deleteExpenseAction(expenseId: string) {
 export async function resetSampleDataAction() {
   if (process.env.NODE_ENV === "production") throw new ForbiddenError();
   const user = await getCurrentUser();
+  // The sample people never own the sample: it's loaded for your own account.
+  if (user.id === SAMPLE_ADMIN.id || user.id === SAMPLE_OWNER.id) throw new ForbiddenError();
   await db.transaction(async (tx) => {
-    await deleteSampleProperties(tx);
+    await deleteSampleProperties(tx, user.id);
     await insertSampleData(tx, user.id);
   });
   refresh();
+}
+
+/**
+ * Development only: switches the session to Lucas, the sample admin of a single property,
+ * to see the app as he does. The password stays on the server.
+ */
+export async function signInAsSampleAdminAction() {
+  if (process.env.NODE_ENV === "production") throw new ForbiddenError();
+  const requestHeaders = await headers();
+  await auth.api.signOut({ headers: requestHeaders }).catch(() => undefined);
+  await auth.api.signInEmail({
+    body: { email: SAMPLE_ADMIN.email, password: SAMPLE_ADMIN.password },
+    headers: requestHeaders,
+  });
+  redirect("/propiedades");
 }

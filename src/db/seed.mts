@@ -34,7 +34,7 @@ if (!owner) {
 }
 
 await db.transaction(async (tx) => {
-  await deleteSampleProperties(tx);
+  await deleteSampleProperties(tx, owner.id);
   await insertSampleData(tx, owner.id);
 });
 console.log(`Sample properties loaded for ${email}.`);

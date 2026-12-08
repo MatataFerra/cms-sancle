@@ -3,17 +3,21 @@
 import { useTransition } from "react";
 
 import { setRoleOverride } from "@/data/hooks";
-import { resetSampleDataAction } from "@/data/server/actions";
+import { resetSampleDataAction, signInAsSampleAdminAction } from "@/data/server/actions";
 import { useProperty } from "@/features/property/property-context";
+import { authClient } from "@/auth/auth-client";
 import { cn } from "@/lib/cn";
+import { routes } from "@/lib/routes";
 
 /**
  * Development-only helpers: preview the admin role and restore the sample data in the
  * Neon "dev" branch. Not rendered in production builds.
  */
 export function DevToolbar() {
-  const { role } = useProperty();
+  const { role, user } = useProperty();
+  const isSample = user.email.endsWith("@ejemplo.invalid");
   const [resetting, startReset] = useTransition();
+  const [switching, startSwitch] = useTransition();
   if (process.env.NODE_ENV === "production") return null;
 
   return (
@@ -43,18 +47,48 @@ export function DevToolbar() {
           </button>
         ))}
       </div>
-      <button
-        type="button"
-        disabled={resetting}
-        onClick={() => {
-          if (window.confirm("¿Restaurar los datos de ejemplo? Se pierden los cambios.")) {
-            startReset(() => resetSampleDataAction());
-          }
-        }}
-        className="h-8 rounded-full px-3 font-semibold text-ink-2 hover:bg-hover disabled:opacity-50 sm:ml-auto"
-      >
-        {resetting ? "Restaurando…" : "Restaurar datos de ejemplo"}
-      </button>
+      {isSample ? (
+        <span className="flex items-center gap-2 sm:ml-auto">
+          Sos {user.name}, de ejemplo.
+          <button
+            type="button"
+            onClick={() => {
+              void authClient.signOut().then(() => {
+                window.location.assign(routes.signIn());
+              });
+            }}
+            className="h-8 rounded-full px-3 font-semibold text-ink-2 hover:bg-hover"
+          >
+            Salir y volver a tu cuenta
+          </button>
+        </span>
+      ) : (
+        <>
+          <button
+            type="button"
+            disabled={switching}
+            title="Lucas Ferreyra administra solo el Dúplex San Clemente"
+            onClick={() => {
+              startSwitch(() => signInAsSampleAdminAction());
+            }}
+            className="h-8 rounded-full px-3 font-semibold text-ink-2 hover:bg-hover disabled:opacity-50 sm:ml-auto"
+          >
+            {switching ? "Entrando…" : "Entrar como Lucas (admin de 1 propiedad)"}
+          </button>
+          <button
+            type="button"
+            disabled={resetting}
+            onClick={() => {
+              if (window.confirm("¿Restaurar los datos de ejemplo? Se pierden los cambios.")) {
+                startReset(() => resetSampleDataAction());
+              }
+            }}
+            className="h-8 rounded-full px-3 font-semibold text-ink-2 hover:bg-hover disabled:opacity-50"
+          >
+            {resetting ? "Restaurando…" : "Restaurar datos de ejemplo"}
+          </button>
+        </>
+      )}
     </div>
   );
 }
