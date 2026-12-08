@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { isGoogleEnabled } from "@/auth/auth";
-import { getSession } from "@/auth/current-user";
+import { getFreshSession } from "@/auth/current-user";
 import { AuthFallback, AuthHeading } from "@/features/auth/auth-ui";
 import { SignInForm } from "@/features/auth/sign-in-form";
 import { safeNextPath } from "@/lib/routes";
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Ingresar" };
 async function SignIn({ searchParams }: { searchParams: PageProps<"/ingresar">["searchParams"] }) {
   const { volver, error } = await searchParams;
   const next = safeNextPath(typeof volver === "string" ? volver : null);
-  if (await getSession()) redirect(next);
+  if (await getFreshSession()) redirect(next);
 
   return (
     <SignInForm

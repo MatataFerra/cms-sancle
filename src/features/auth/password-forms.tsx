@@ -77,6 +77,9 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
       setError(authErrorMessage(error));
       return;
     }
+    // The reset revoked every session; drop this browser's cookies too, so the cached one
+    // doesn't keep you half signed in.
+    await authClient.signOut().catch(() => undefined);
     setDone(true);
   }
 
