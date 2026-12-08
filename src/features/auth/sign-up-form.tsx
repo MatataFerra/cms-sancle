@@ -7,6 +7,7 @@ import { authClient } from "@/auth/auth-client";
 import { PasswordField } from "@/components/ui/password-field";
 import { Button } from "@/components/ui/button";
 import { Field, FormError, TextInput } from "@/components/ui/field";
+import { throwawayEmailError } from "@/data/server/sign-up-actions";
 import { formText } from "@/lib/form";
 import { hardNavigate } from "@/lib/navigate";
 import { routes } from "@/lib/routes";
@@ -33,6 +34,12 @@ export function SignUpForm({
     setPending(true);
     setError(null);
     const email = formText(form, "email");
+    const throwaway = await throwawayEmailError(email);
+    if (throwaway) {
+      setPending(false);
+      setError(throwaway);
+      return;
+    }
     const { data, error } = await authClient.signUp.email({
       name: formText(form, "name").trim(),
       email,

@@ -7,6 +7,7 @@ import { nextCookies } from "better-auth/next-js";
 import { and, eq, gt, inArray } from "drizzle-orm";
 
 import { db } from "@/db/client";
+import { isThrowawayEmail, THROWAWAY_EMAIL_MESSAGE } from "@/domain/email";
 import * as schema from "@/db/schema";
 import { ResetPasswordEmail } from "@/emails/reset-password-email";
 import { VerifyEmail } from "@/emails/verify-email";
@@ -138,6 +139,11 @@ export const auth = betterAuth({
     user: {
       create: {
         before: async (user) => {
+          // Covers Google too. Someone the owner allowlisted by hand is let through anyway.
+          const allowlisted = env.AUTH_ALLOWED_EMAILS.includes(user.email.trim().toLowerCase());
+          if (!allowlisted && isThrowawayEmail(user.email)) {
+            throw new APIError("FORBIDDEN", { message: THROWAWAY_EMAIL_MESSAGE });
+          }
           if (!(await canSignUp(user.email))) {
             throw new APIError("FORBIDDEN", {
               message: "Este email no está habilitado. Pedile una invitación al propietario.",
