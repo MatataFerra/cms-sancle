@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { getSession } from "@/auth/current-user";
@@ -15,6 +16,10 @@ export const metadata: Metadata = { title: "Invitación" };
 async function Invitation({ params }: { params: PageProps<"/invitacion/[id]">["params"] }) {
   const { id } = await params;
   const [invitation, session] = await Promise.all([findInvitation(id), getSession()]);
+
+  // Signing in accepts the invitation (acceptPendingInvitations), so a signed-in visitor
+  // landing on a link that's already gone is usually the invitee who just joined.
+  if (!invitation && session) redirect(routes.properties());
 
   if (!invitation || invitation.expired) {
     return (
