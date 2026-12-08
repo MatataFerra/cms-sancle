@@ -1,0 +1,85 @@
+import { daysBetween, isInMonth, monthBounds, type PlainDate, type YearMonth } from "@/lib/dates";
+
+import { bookingTotal, isGuestBooking, nights } from "./booking";
+import { EXPENSE_CATEGORIES, type Booking, type Expense, type ExpenseCategory } from "./model";
+
+export type MonthlyFinance = {
+  /** Income prorated by night: each night in the month adds total / nights. Owner use adds 0. */
+  income: number;
+  /** Expenses in the month not charged to the guest. */
+  expenses: number;
+  /** Expenses charged to the guest — reported apart, not subtracted from net. */
+  recovered: number;
+  net: number;
+  /** net / income, or null when there is no income. */
+  margin: number | null;
+  rentedNights: number;
+  ownerUseNights: number;
+  daysInMonth: number;
+  /** Guest nights / days in month (owner use doesn't count). */
+  occupancy: number;
+  expensesByCategory: Record<ExpenseCategory, number>;
+};
+
+function nightsInRange(
+  booking: Pick<Booking, "checkIn" | "checkOut">,
+  start: PlainDate,
+  end: PlainDate,
+): number {
+  const from = booking.checkIn > start ? booking.checkIn : start;
+  const to = booking.checkOut < end ? booking.checkOut : end;
+  return Math.max(0, daysBetween(from, to));
+}
+
+export function monthlyFinance(
+  bookings: readonly Booking[],
+  expenses: readonly Expense[],
+  month: YearMonth,
+): MonthlyFinance {
+  const { start, end, days } = monthBounds(month);
+
+  let exactIncome = 0;
+  let rentedNights = 0;
+  let ownerUseNights = 0;
+  for (const booking of bookings) {
+    const inMonth = nightsInRange(booking, start, end);
+    if (inMonth === 0) continue;
+    if (isGuestBooking(booking)) {
+      rentedNights += inMonth;
+      exactIncome += (bookingTotal(booking) * inMonth) / nights(booking);
+    } else {
+      ownerUseNights += inMonth;
+    }
+  }
+  const income = Math.round(exactIncome);
+
+  const expensesByCategory = Object.fromEntries(EXPENSE_CATEGORIES.map((c) => [c, 0])) as Record<
+    ExpenseCategory,
+    number
+  >;
+  let costs = 0;
+  let recovered = 0;
+  for (const expense of expenses) {
+    if (!isInMonth(expense.date, month)) continue;
+    if (expense.chargedToGuest) {
+      recovered += expense.amount;
+    } else {
+      costs += expense.amount;
+      expensesByCategory[expense.category] += expense.amount;
+    }
+  }
+
+  const net = income - costs;
+  return {
+    income,
+    expenses: costs,
+    recovered,
+    net,
+    margin: income > 0 ? net / income : null,
+    rentedNights,
+    ownerUseNights,
+    daysInMonth: days,
+    occupancy: rentedNights / days,
+    expensesByCategory,
+  };
+}

@@ -1,0 +1,100 @@
+import { z } from "zod";
+
+import { plainDateSchema } from "@/lib/dates";
+
+import { BOOKING_COLOR_IDS } from "./colors";
+
+/** Entities (spec §2, translated per docs/GLOSSARY.md). Money is integer ARS. */
+
+const id = z.string().min(1);
+const money = z.int().min(0);
+const optionalText = z.string().trim().max(500).nullable();
+
+export const BOOKING_STATUSES = ["confirmed", "deposit_pending", "owner_use"] as const;
+export const bookingStatusSchema = z.enum(BOOKING_STATUSES);
+export type BookingStatus = z.infer<typeof bookingStatusSchema>;
+
+export const bookingColorSchema = z.enum(BOOKING_COLOR_IDS);
+
+export const MAX_GUESTS = 8;
+
+export const bookingSchema = z
+  .object({
+    id,
+    propertyId: id,
+    /** Visible correlative per property, e.g. "#0425"; null for owner use. */
+    code: z.string().nullable(),
+    /** Null only for owner use. */
+    contactId: id.nullable(),
+    checkIn: plainDateSchema,
+    checkOut: plainDateSchema,
+    guests: z.int().min(1).max(MAX_GUESTS),
+    status: bookingStatusSchema,
+    nightlyRate: money,
+    customTotal: money.nullable(),
+    deposit: money,
+    /** Ignored for owner use. */
+    color: bookingColorSchema,
+    notes: optionalText,
+  })
+  .refine((b) => b.checkOut > b.checkIn, {
+    error: "La salida tiene que ser después de la entrada.",
+    path: ["checkOut"],
+  })
+  .refine((b) => (b.status === "owner_use") === (b.contactId === null), {
+    error: "Solo el uso propio va sin huésped.",
+    path: ["contactId"],
+  });
+export type Booking = z.infer<typeof bookingSchema>;
+
+export const contactSchema = z.object({
+  id,
+  propertyId: id,
+  name: z.string().trim().min(1),
+  phone: optionalText,
+  email: z.email().nullable(),
+  city: optionalText,
+  createdAt: z.iso.datetime(),
+});
+export type Contact = z.infer<typeof contactSchema>;
+
+export const DOCUMENT_TYPES = ["id_card", "contract", "deposit_receipt", "other"] as const;
+export const documentTypeSchema = z.enum(DOCUMENT_TYPES);
+export type DocumentType = z.infer<typeof documentTypeSchema>;
+
+export const ACCEPTED_DOCUMENT_MIME_TYPES = ["application/pdf", "image/jpeg", "image/png"] as const;
+
+export const bookingDocumentSchema = z.object({
+  id,
+  bookingId: id,
+  type: documentTypeSchema,
+  fileName: z.string().min(1),
+  size: z.int().min(0),
+  storageKey: z.string().min(1),
+  uploadedAt: z.iso.datetime(),
+});
+export type BookingDocument = z.infer<typeof bookingDocumentSchema>;
+
+export const EXPENSE_CATEGORIES = [
+  "damage",
+  "maintenance",
+  "cleaning",
+  "utilities",
+  "issue",
+  "other",
+] as const;
+export const expenseCategorySchema = z.enum(EXPENSE_CATEGORIES);
+export type ExpenseCategory = z.infer<typeof expenseCategorySchema>;
+
+export const expenseSchema = z.object({
+  id,
+  propertyId: id,
+  date: plainDateSchema,
+  category: expenseCategorySchema,
+  description: z.string().trim().min(1),
+  /** May be 0: an issue logged before it has a cost. */
+  amount: money,
+  chargedToGuest: z.boolean(),
+  pending: z.boolean(),
+});
+export type Expense = z.infer<typeof expenseSchema>;
