@@ -258,6 +258,16 @@ for host in "$DOMAIN" "www.$DOMAIN"; do
     SKIPPED+=("vercel domains add $host $PROJECT")
   fi
 done
+# Vercel may point the apex at www; the app's canonical host is the apex (BETTER_AUTH_URL),
+# so the apex serves the app and www redirects to it.
+printf '{"redirect":null}' | vercel api -X PATCH "/v9/projects/$PROJECT/domains/$DOMAIN" --input - >/dev/null 2>&1 || true
+if printf '{"redirect":"%s","redirectStatusCode":308}' "$DOMAIN" \
+  | vercel api -X PATCH "/v9/projects/$PROJECT/domains/www.$DOMAIN" --input - >/dev/null 2>&1; then
+  ok "www.$DOMAIN redirige a $DOMAIN"
+else
+  warn "No pude configurar la redirección de www."
+  SKIPPED+=("Vercel → cms-sancle → Domains: $DOMAIN sin redirección y www → $DOMAIN (308)")
+fi
 NAMESERVERS=$(vercel domains inspect "$DOMAIN" 2>/dev/null | grep -oiE "[a-z0-9.-]*vercel-dns\.com" | sort -u | tr '\n' ' ' || true)
 [[ -n "$NAMESERVERS" ]] || NAMESERVERS="ns1.vercel-dns.com ns2.vercel-dns.com "
 note "Servidores de nombres de Vercel: $NAMESERVERS"
