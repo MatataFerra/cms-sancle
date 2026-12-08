@@ -5,7 +5,12 @@ import { useState, type DragEvent } from "react";
 import { CheckIcon, CloseIcon, ExclamationIcon, UploadIcon } from "@/components/icons";
 import { TogglePills } from "@/components/ui/toggle-pills";
 import { useRepository } from "@/data/hooks";
-import { documentChecklist, nextDocumentType } from "@/domain/documents";
+import {
+  documentChecklist,
+  MAX_DOCUMENT_BYTES,
+  MAX_DOCUMENTS_PER_UPLOAD,
+  nextDocumentType,
+} from "@/domain/documents";
 import {
   ACCEPTED_DOCUMENT_MIME_TYPES,
   type BookingDocument,
@@ -47,22 +52,40 @@ export function DocumentsSection({
   const [type, setType] = useState<DocumentType>(() => nextDocumentType(documents));
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [uploading, setUploading] = useState(0);
 
   const checklist = documentChecklist(documents);
   const done = checklist.filter((item) => item.uploaded).length;
 
   async function addFiles(fileList: FileList | null) {
     const files = Array.from(fileList ?? []);
-    if (files.length === 0) return;
-    const accepted = files.filter((file) =>
-      (ACCEPTED_DOCUMENT_MIME_TYPES as readonly string[]).includes(file.type),
-    );
-    setError(accepted.length < files.length ? "Solo se aceptan archivos PDF, JPG o PNG." : null);
+    if (files.length === 0 || uploading > 0) return;
+    const problems: string[] = [];
+    const accepted = files.filter((file) => {
+      if (!(ACCEPTED_DOCUMENT_MIME_TYPES as readonly string[]).includes(file.type)) {
+        problems.push(`${file.name}: solo PDF, JPG o PNG.`);
+        return false;
+      }
+      if (file.size > MAX_DOCUMENT_BYTES) {
+        problems.push(`${file.name}: pesa más de 10 MB.`);
+        return false;
+      }
+      return true;
+    });
+    if (accepted.length > MAX_DOCUMENTS_PER_UPLOAD) {
+      problems.push(`Subí hasta ${String(MAX_DOCUMENTS_PER_UPLOAD)} archivos por vez.`);
+      accepted.splice(MAX_DOCUMENTS_PER_UPLOAD);
+    }
+    setError(problems.length > 0 ? problems.join(" ") : null);
     if (accepted.length === 0) return;
-    await repository.addDocuments(
-      bookingId,
-      accepted.map((file) => ({ type, fileName: file.name, size: file.size })),
-    );
+
+    setUploading(accepted.length);
+    const result = await repository.uploadDocuments(bookingId, type, accepted);
+    setUploading(0);
+    if (!result.ok) {
+      setError([...problems, result.error].join(" "));
+      return;
+    }
     setType(nextDocumentType([...documents, ...accepted.map(() => ({ type }))]));
   }
 
@@ -139,13 +162,18 @@ export function DocumentsSection({
             )}
           >
             <UploadIcon size={22} className="text-positive" />
-            <span className="text-sm font-semibold text-ink">Arrastrá o elegí archivos</span>
+            <span className="text-sm font-semibold text-ink" aria-live="polite">
+              {uploading > 0
+                ? `Subiendo ${String(uploading)} ${uploading === 1 ? "archivo" : "archivos"}…`
+                : "Arrastrá o elegí archivos"}
+            </span>
             <span className="text-xs text-ink-4">
-              Se guardan como “{TYPE_LABEL[type]}” · PDF, JPG o PNG
+              Se guardan como “{TYPE_LABEL[type]}” · PDF, JPG o PNG · hasta 10 MB
             </span>
             <input
               type="file"
               multiple
+              disabled={uploading > 0}
               accept=".pdf,.jpg,.jpeg,.png"
               className="absolute size-px opacity-0"
               onChange={(event) => {
@@ -154,7 +182,11 @@ export function DocumentsSection({
               }}
             />
           </label>
-          {error && <p className="text-[13px] text-danger-fg">{error}</p>}
+          {error && (
+            <p role="alert" className="text-[13px] text-danger-fg">
+              {error}
+            </p>
+          )}
         </>
       )}
 
@@ -177,7 +209,14 @@ export function DocumentsSection({
                   {ext}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">{doc.fileName}</span>
+                  <a
+                    href={`/api/documentos/${doc.id}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block truncate text-sm font-medium text-ink underline-offset-2 hover:underline"
+                  >
+                    {doc.fileName}
+                  </a>
                   <span className="mt-0.5 block text-xs text-ink-4">
                     {TYPE_LABEL[doc.type]} · {formatFileSize(doc.size)} · subido el{" "}
                     {formatDayMonth(plainDateSchema.parse(doc.uploadedAt.slice(0, 10)))}
@@ -188,7 +227,9 @@ export function DocumentsSection({
                     type="button"
                     aria-label={`Quitar ${doc.fileName}`}
                     onClick={() => {
-                      void repository.removeDocument(doc.id);
+                      if (window.confirm(`¿Quitar ${doc.fileName}? Se borra el archivo.`)) {
+                        void repository.removeDocument(doc.id);
+                      }
                     }}
                     className="flex size-11 items-center justify-center rounded-input text-ink-3 hover:bg-hover"
                   >
