@@ -44,6 +44,11 @@ export function formatShortDate(date: PlainDate): string {
   return format(toDate(date), "EEE d MMM", { locale: es });
 }
 
+/** "martes 8 de diciembre" */
+export function formatLongDate(date: PlainDate): string {
+  return format(toDate(date), "EEEE d 'de' MMMM", { locale: es });
+}
+
 /** "3 ene 2027" */
 export function formatDateWithYear(date: PlainDate): string {
   return format(toDate(date), "d MMM yyyy", { locale: es });

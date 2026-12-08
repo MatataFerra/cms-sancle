@@ -1,12 +1,14 @@
 import "server-only";
 
-import { and, asc, count, eq, gt, inArray, isNotNull, ne } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
 
 import { getCurrentUser } from "@/auth/current-user";
 import { db } from "@/db/client";
 import * as schema from "@/db/schema";
 import type { PropertySummary, PropertyView } from "@/data/types";
+import type { Booking } from "@/domain/model";
 import { can, type MemberRole } from "@/domain/permissions";
+import { propertyOutlook } from "@/domain/property-outlook";
 import { todayInArgentina } from "@/lib/dates";
 
 import { toBooking, toContact, toDocument, toExpense, toPayment, toProperty } from "./mappers";
@@ -103,7 +105,7 @@ export async function loadPropertyView(slug: string): Promise<PropertyView | nul
   };
 }
 
-/** Properties the current user belongs to, with list counters. */
+/** Properties the current user belongs to, each with its outlook (today, next, coming nights). */
 export async function listMyProperties(): Promise<PropertySummary[]> {
   const user = await getCurrentUser();
   const today = todayInArgentina();
@@ -113,33 +115,51 @@ export async function listMyProperties(): Promise<PropertySummary[]> {
     .innerJoin(schema.member, eq(schema.member.propertyId, schema.property.id))
     .where(eq(schema.member.userId, user.id))
     .orderBy(asc(schema.property.name));
+  if (rows.length === 0) return [];
 
-  return Promise.all(
-    rows.map(async ({ property, role }) => {
-      const [stays, contacts] = await Promise.all([
-        db
-          .select({ n: count() })
-          .from(schema.booking)
-          .where(
-            and(
-              eq(schema.booking.propertyId, property.id),
-              ne(schema.booking.status, "owner_use"),
-              gt(schema.booking.checkOut, today),
-            ),
-          ),
-        db
-          .select({ n: count() })
-          .from(schema.contact)
-          .where(eq(schema.contact.addressBookId, property.addressBookId)),
-      ]);
-      return {
-        ...toProperty(property),
-        role,
-        upcomingStays: stays[0]?.n ?? 0,
-        contacts: contacts[0]?.n ?? 0,
-      };
-    }),
-  );
+  const propertyIds = rows.map((r) => r.property.id);
+  const bookingRows = await db
+    .select({ booking: schema.booking, guest: schema.contact.name })
+    .from(schema.booking)
+    .leftJoin(schema.contact, eq(schema.contact.id, schema.booking.contactId))
+    .where(inArray(schema.booking.propertyId, propertyIds));
+  const bookingIds = bookingRows.map((r) => r.booking.id);
+  const payments = bookingIds.length
+    ? (
+        await db.query.bookingPayment.findMany({
+          where: (p) => inArray(p.bookingId, bookingIds),
+        })
+      ).map(toPayment)
+    : [];
+
+  const guestById = new Map(bookingRows.map((r) => [r.booking.id, r.guest ?? "Uso propio"]));
+  const stay = (booking: Booking | null) =>
+    booking
+      ? {
+          guest: guestById.get(booking.id) ?? "—",
+          checkIn: booking.checkIn,
+          checkOut: booking.checkOut,
+          ownerUse: booking.status === "owner_use",
+        }
+      : null;
+
+  return rows.map(({ property, role }) => {
+    const bookings = bookingRows
+      .filter((r) => r.booking.propertyId === property.id)
+      .map((r) => toBooking(r.booking));
+    const outlook = propertyOutlook(bookings, payments, today);
+    return {
+      ...toProperty(property),
+      role,
+      tonight: stay(outlook.tonight),
+      nextArrival: stay(outlook.nextArrival),
+      nights: outlook.nights,
+      occupancy: outlook.occupancy,
+      upcomingStays: outlook.upcomingStays,
+      // Money is owner-only (finance:view).
+      receivable: can(role, "finance:view") ? outlook.receivable : null,
+    };
+  });
 }
 
 export type MembersView = {
