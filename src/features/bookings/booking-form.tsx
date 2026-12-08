@@ -334,8 +334,7 @@ export function BookingForm({
             <Field label="Precio por noche">
               <MoneyInput
                 value={form.nightlyRate}
-                onChange={(e) => {
-                  const nightlyRate = e.target.value;
+                onValueChange={(nightlyRate) => {
                   set(
                     form.depositFollowsRate
                       ? { nightlyRate, deposit: nightlyRate }
@@ -347,8 +346,8 @@ export function BookingForm({
             <Field label="Seña" hint={form.depositFollowsRate ? "Una noche" : undefined}>
               <MoneyInput
                 value={form.deposit}
-                onChange={(e) => {
-                  set({ deposit: e.target.value, depositFollowsRate: false });
+                onValueChange={(deposit) => {
+                  set({ deposit, depositFollowsRate: false });
                 }}
               />
             </Field>
@@ -389,8 +388,8 @@ export function BookingForm({
               <MoneyInput
                 className="border-positive"
                 value={form.customTotal}
-                onChange={(e) => {
-                  set({ customTotal: e.target.value });
+                onValueChange={(customTotal) => {
+                  set({ customTotal });
                 }}
               />
             </Field>

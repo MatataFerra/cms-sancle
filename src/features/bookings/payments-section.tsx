@@ -164,9 +164,8 @@ export function PaymentsSection({
                   <MoneyInput
                     autoFocus
                     value={amount}
-                    step={1}
-                    onChange={(e) => {
-                      setAmount(e.target.value);
+                    onValueChange={(digits) => {
+                      setAmount(digits);
                       setError(null);
                     }}
                   />
