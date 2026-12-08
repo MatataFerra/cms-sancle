@@ -75,7 +75,6 @@ function DayButton({
   return (
     <button
       type="button"
-      aria-label={aria}
       onClick={() => {
         onPick(cell);
       }}
@@ -84,7 +83,10 @@ function DayButton({
         cell.inMonth ? "bg-card" : "bg-outside",
       )}
     >
+      {/* The cell reads as one sentence; the drawn parts below are hidden from screen readers. */}
+      <span className="sr-only">{aria}</span>
       <span
+        aria-hidden="true"
         className={cn(
           "absolute top-2 left-2 flex size-7 items-center justify-center rounded-full text-sm font-semibold",
           isToday ? "bg-accent text-on-accent" : cell.inMonth ? "text-ink" : "text-day-outside",
@@ -94,7 +96,7 @@ function DayButton({
       </span>
 
       {/* Morning half (until 10:00) + afternoon half (from 15:00). */}
-      <span className="absolute right-[-1px] bottom-4 left-0 flex h-7">
+      <span aria-hidden="true" className="absolute right-[-1px] bottom-4 left-0 flex h-7">
         <span
           className={cn(
             "flex-1",
@@ -115,6 +117,7 @@ function DayButton({
 
       {label && (
         <span
+          aria-hidden="true"
           className="pointer-events-none absolute bottom-4 z-[2] h-7 truncate pl-2.5 text-[13px] leading-7 font-semibold"
           style={{
             left: label.startsHere
@@ -137,6 +140,7 @@ function DayButton({
             className="absolute top-0 bottom-11 left-[calc(50%-1px)] w-0.5 turnover-rule"
           />
           <span
+            aria-hidden="true"
             title={`Recambio: sale ${guestName(morning)} 10:00 · entra ${guestName(afternoon)} 15:00`}
             className="absolute bottom-[18px] left-[calc(50%-12px)] z-[3] flex size-6 items-center justify-center rounded-full bg-white shadow-[0_0_0_2px_var(--color-accent),0_2px_6px_rgb(16_40_46/0.25)]"
           >

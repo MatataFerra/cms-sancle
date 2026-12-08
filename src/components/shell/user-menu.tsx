@@ -27,11 +27,9 @@ export function UserMenu({
 }) {
   return (
     <Menu.Root>
-      <Menu.Trigger
-        aria-label={`Cuenta de ${user.name}`}
-        className="flex size-11 shrink-0 items-center justify-center rounded-full bg-track text-sm font-bold text-ink hover:bg-hover"
-      >
-        {initials(user.name)}
+      <Menu.Trigger className="flex size-11 shrink-0 items-center justify-center rounded-full bg-track text-sm font-bold text-ink hover:bg-hover">
+        <span aria-hidden="true">{initials(user.name)}</span>
+        <span className="sr-only">Cuenta de {user.name}</span>
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner sideOffset={6} align="end" className="z-50 outline-none">

@@ -68,7 +68,7 @@
   --color-danger: #b3361a;
   --color-on-danger: #ffffff;
   --color-scrim: rgb(16 40 46 / 0.45);
-  --color-day-outside: #8fa2a5;
+  --color-day-outside: #5f7377;
 
   /* Ticket (booking detail) */
   --color-ticket-dash: #4d6a6f;
@@ -169,7 +169,7 @@
   --color-danger: #e0684c;
   --color-on-danger: #1b0b06;
   --color-scrim: rgb(0 0 0 / 0.6);
-  --color-day-outside: #5b7377;
+  --color-day-outside: #7a9195;
 
   --color-cat-damage: #f08a5d;
   --color-cat-damage-tint: #3a1d12;

@@ -14,8 +14,9 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Everything except auth screens, the auth API, invitations and static assets.
+  // Everything except auth screens, the auth API, invitations, static assets and the files
+  // crawlers and link previews read (robots, sitemap, manifest, Open Graph image).
   matcher: [
-    "/((?!api/auth|ingresar|registrarse|recuperar|restablecer|invitacion|_next/static|_next/image|favicon.ico|icon|apple-icon|.*\\.(?:svg|png|jpg|jpeg|webp|ico)$).*)",
+    "/((?!api/auth|ingresar|registrarse|recuperar|restablecer|invitacion|_next/static|_next/image|favicon.ico|icon|apple-icon|robots\\.txt|sitemap\\.xml|manifest\\.webmanifest|opengraph-image|twitter-image|.*\\.(?:svg|png|jpg|jpeg|webp|ico)$).*)",
   ],
 };
