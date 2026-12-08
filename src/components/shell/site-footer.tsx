@@ -30,7 +30,7 @@ export function LegalLinks({ className }: { className?: string }) {
 /** The foot of the public pages: who makes it, and the legal links. */
 export function SiteFooter({ className }: { className?: string }) {
   return (
-    <footer className={cn("mx-auto box-border max-w-[1360px] px-4 pb-8 sm:px-8", className)}>
+    <footer className={cn("mx-auto box-border w-full max-w-[1360px] px-4 pb-8 sm:px-8", className)}>
       <div className="flex flex-col gap-x-8 gap-y-2 border-t border-line pt-5 text-[13px] text-ink-4 md:flex-row md:items-center md:justify-between">
         <p className="m-0 leading-relaxed">
           Sancle · administratupropiedad.com.ar · Hecho en San Clemente del Tuyú, Buenos Aires
