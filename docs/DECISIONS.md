@@ -110,6 +110,6 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 
 ## Public landing at `/`
 
-- `/` is a public, static landing (prerendered shell); the proxy lets it through without a cookie, and a Suspense-wrapped session check sends signed-in visitors to `/propiedades`.
+- `/` is a public, fully static landing. The proxy decides first: with a session cookie it redirects to `/propiedades`, otherwise it serves the landing. A session check inside the page would stream the landing before the redirect and make it flash.
 - **No animation library.** Every effect is an entrance, a loop or a crossfade: CSS keyframes in `@theme` (`animate-rise`, `animate-knot`…) under `motion-safe:`, plus one `IntersectionObserver` for the scroll story. A library would add ~30–40 KB of JS for nothing.
 - The scroll story's panel is `aria-hidden` (each step's text already says it), and the steps stay AA when inactive: they change color, never opacity.

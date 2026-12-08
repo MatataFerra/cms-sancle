@@ -1,10 +1,6 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
-import { Suspense } from "react";
 
-import { getFreshSession } from "@/auth/current-user";
 import { LandingPage } from "@/features/landing/landing-page";
-import { routes } from "@/lib/routes";
 import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -13,22 +9,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-/**
- * Signed-in visitors go straight to their properties. This reads the request (cookies), so
- * it sits in its own Suspense boundary: the landing itself stays in the prerendered shell.
- */
-async function RedirectIfSignedIn() {
-  if (await getFreshSession()) redirect(routes.properties());
-  return null;
-}
-
+/** Fully static; the proxy sends signed-in visitors to /propiedades before it's rendered. */
 export default function HomePage() {
-  return (
-    <>
-      <Suspense fallback={null}>
-        <RedirectIfSignedIn />
-      </Suspense>
-      <LandingPage />
-    </>
-  );
+  return <LandingPage />;
 }

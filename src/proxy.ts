@@ -6,9 +6,16 @@ import { NextResponse, type NextRequest } from "next/server";
  * the real check happens in getCurrentUser() on every query and Server Action.
  */
 export function proxy(request: NextRequest) {
-  // The landing is public; it sends signed-in visitors on to their properties itself.
-  if (request.nextUrl.pathname === "/") return NextResponse.next();
-  if (getSessionCookie(request)) return NextResponse.next();
+  const hasSession = Boolean(getSessionCookie(request));
+  // The landing is public. With a session it redirects here, before any HTML is sent, so the
+  // landing never flashes on the way to the app. A stale cookie lands on /propiedades, which
+  // sends it on to /ingresar (that one checks the real session, so there's no loop).
+  if (request.nextUrl.pathname === "/") {
+    return hasSession
+      ? NextResponse.redirect(new URL("/propiedades", request.url))
+      : NextResponse.next();
+  }
+  if (hasSession) return NextResponse.next();
   const url = new URL("/ingresar", request.url);
   const next = request.nextUrl.pathname + request.nextUrl.search;
   if (next !== "/" && next !== "/propiedades") url.searchParams.set("volver", next);
