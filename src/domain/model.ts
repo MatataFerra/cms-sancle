@@ -98,3 +98,31 @@ export const expenseSchema = z.object({
   pending: z.boolean(),
 });
 export type Expense = z.infer<typeof expenseSchema>;
+
+export const propertySchema = z.object({
+  id,
+  /** URL segment: /propiedades/[slug]. */
+  slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  name: z.string().trim().min(1),
+  description: optionalText,
+});
+export type Property = z.infer<typeof propertySchema>;
+
+export const memberSchema = z.object({
+  propertyId: id,
+  userId: id,
+  role: z.enum(["owner", "admin"]),
+});
+export type Member = z.infer<typeof memberSchema>;
+
+export const expenseInputSchema = z.object({
+  date: plainDateSchema,
+  category: expenseCategorySchema,
+  description: z.string().trim().min(1, "Contá brevemente qué pasó o qué se pagó."),
+  amount: z
+    .int("Monto: ingresá un número en pesos, sin decimales.")
+    .min(0, "El monto no puede ser negativo."),
+  chargedToGuest: z.boolean(),
+  pending: z.boolean(),
+});
+export type ExpenseInput = z.infer<typeof expenseInputSchema>;
