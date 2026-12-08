@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type SubmitEvent } from "react";
 
 import { authClient } from "@/auth/auth-client";
+import { PasswordField } from "@/components/ui/password-field";
 import { Button } from "@/components/ui/button";
 import { Field, FormError, TextInput } from "@/components/ui/field";
 import { formText } from "@/lib/form";
@@ -56,9 +57,12 @@ export function SignInForm({
         <Field label="Email">
           <TextInput name="email" type="email" autoComplete="email" required />
         </Field>
-        <Field label="Contraseña">
-          <TextInput name="password" type="password" autoComplete="current-password" required />
-        </Field>
+        <PasswordField
+          label="Contraseña"
+          name="password"
+          autoComplete="current-password"
+          required
+        />
         {error && <FormError>{error}</FormError>}
         <Button type="submit" variant="ink" size="lg" disabled={pending}>
           {pending ? "Ingresando…" : "Ingresar"}

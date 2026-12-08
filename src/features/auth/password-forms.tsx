@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type SubmitEvent } from "react";
 
 import { authClient } from "@/auth/auth-client";
+import { PasswordField } from "@/components/ui/password-field";
 import { Button } from "@/components/ui/button";
 import { Field, FormError, TextInput } from "@/components/ui/field";
 import { formText } from "@/lib/form";
@@ -77,16 +78,15 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
 
   return (
     <form onSubmit={(e) => void onSubmit(e)} className="flex flex-col gap-4">
-      <Field label="Contraseña nueva" hint="Al menos 10 caracteres.">
-        <TextInput
-          name="password"
-          type="password"
-          autoComplete="new-password"
-          minLength={10}
-          required
-          disabled={!token}
-        />
-      </Field>
+      <PasswordField
+        label="Contraseña nueva"
+        hint="Al menos 10 caracteres."
+        name="password"
+        autoComplete="new-password"
+        minLength={10}
+        required
+        disabled={!token}
+      />
       {error && <FormError>{error}</FormError>}
       <Button type="submit" variant="ink" size="lg" disabled={pending || !token}>
         {pending ? "Guardando…" : "Guardar contraseña"}
