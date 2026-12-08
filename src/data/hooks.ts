@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 
 import { SEED_USER } from "@/data/seed";
 import type { MemberRole } from "@/domain/permissions";
@@ -84,3 +84,12 @@ export function usePropertyData(propertyId: string) {
 }
 
 export type PropertyData = ReturnType<typeof usePropertyData>;
+
+/** Triggers the one-time localStorage rehydration and reports when it's done. */
+export function useLocalDataReady(): boolean {
+  const hydrated = useHasHydrated();
+  useEffect(() => {
+    if (!useLocalStore.persist.hasHydrated()) rehydrateLocalData();
+  }, []);
+  return hydrated;
+}

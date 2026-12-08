@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 
-import { PlaceholderPanel } from "@/components/ui/placeholder-panel";
+import { PropertyReady } from "@/features/property/property-context";
+import { ScreenFallback } from "@/features/property/property-shell";
+
+import { ExpensesScreen } from "@/features/expenses/expenses-screen";
 
 export const metadata: Metadata = { title: "Gastos y roturas" };
 
 export default function ExpensesPage() {
   return (
-    <PlaceholderPanel title="Gastos y roturas">
-      Acá va el resultado del mes, la lista de gastos y el formulario para registrar uno (etapa 3).
-    </PlaceholderPanel>
+    <PropertyReady fallback={<ScreenFallback />}>
+      <ExpensesScreen />
+    </PropertyReady>
   );
 }

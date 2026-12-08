@@ -43,7 +43,8 @@ export const useLocalStore = create<LocalData>()(
   persist(seedData, {
     name: "cms-sancle:local-data",
     version: 1,
-    storage: createJSONStorage(() => localStorage),
+    // window.* so the server (Node 26 ships an experimental global localStorage) never touches it.
+    storage: createJSONStorage(() => window.localStorage),
     skipHydration: true,
   }),
 );

@@ -25,6 +25,16 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 - `admin` may delete documents (to fix wrong uploads); deleting bookings and expenses stays owner-only.
 - Domain functions are pure and take `today` explicitly; callers pass `todayInArgentina()`.
 
+## Local-data stage (stage 3)
+- Reads come from hooks in `src/data/hooks.ts` and flow to screens through a property context; writes go through the async `Repository` (`src/data/repository.ts`). Stage 4 swaps the local implementation for Server Actions.
+- Pure save logic (`planBookingSave`) lives in the domain so the server can reuse it.
+- The property layout always renders `{children}`; screens wait for hydrated data with `<PropertyReady>`. This keeps Next 16 instant-navigation validation working.
+- "Today" is computed on the client after hydration, never during prerender.
+- The dev toolbar (role preview as admin, restore sample data) only renders in development.
+- Booking create and edit reuse the calendar screen with the form in the side panel (`/reservas/nueva`, `/reservas/[id]/editar`), with no intercepted routes.
+- Local documents store metadata only. Download arrives with R2 in stage 4.
+- Tests live in `__tests__/` folders next to the code they cover.
+
 ## Repo & deploy
 - Public GitHub repo `cms-sancle`; `main` + `feat/...`; Conventional Commits in English. No license (all rights reserved).
 - `docs/prototipo.html` and `.env*` never committed.
@@ -34,5 +44,5 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 ## Stages
 1. Infra + visual shell ✅
 2. Domain logic in `src/domain/` with tests (incl. Jan 2027 acceptance: net $2.136.000) and permissions ✅
-3. Calendar and all screens on local data (two seeded properties, simulated user with role switcher).
+3. Calendar and all screens on local data (two seeded properties, simulated user with role switcher) ✅
 4. Neon + Drizzle → better-auth + organizations + Resend → R2 documents.

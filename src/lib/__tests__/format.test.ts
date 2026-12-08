@@ -1,15 +1,54 @@
 import { describe, expect, it } from "vitest";
 
-import { formatInteger, formatMoney } from "../format";
+import { plainDateSchema, yearMonthSchema } from "../dates";
+import {
+  formatDateWithYear,
+  formatFileSize,
+  formatInteger,
+  formatMoney,
+  formatMonthName,
+  formatPercent,
+  formatShortDate,
+  formatSignedMoney,
+  initials,
+  plural,
+} from "../format";
 
-describe("formatMoney", () => {
+const nbsp = (value: string) => value.replace(/\s/g, " ");
+const d = (value: string) => plainDateSchema.parse(value);
+
+describe("money and numbers", () => {
   it("formats integer pesos with es-AR separators and no decimals", () => {
-    expect(formatMoney(2136000).replace(/\s/g, " ")).toBe("$ 2.136.000");
+    expect(nbsp(formatMoney(2136000))).toBe("$ 2.136.000");
+  });
+
+  it("uses a typographic minus for negatives", () => {
+    expect(nbsp(formatSignedMoney(-15000))).toBe("− $ 15.000");
+  });
+
+  it("formats integers and percents", () => {
+    expect(formatInteger(720000)).toBe("720.000");
+    expect(formatPercent(0.9032)).toBe("90 %");
+  });
+
+  it("formats file sizes", () => {
+    expect(formatFileSize(1.3 * 1_048_576)).toBe("1,3 MB");
+    expect(formatFileSize(20_000)).toBe("20 KB");
   });
 });
 
-describe("formatInteger", () => {
-  it("uses dots as thousands separators", () => {
-    expect(formatInteger(720000)).toBe("720.000");
+describe("dates in Spanish", () => {
+  it("formats short and full dates", () => {
+    expect(formatShortDate(d("2027-01-03"))).toBe("dom 3 ene");
+    expect(formatDateWithYear(d("2027-01-03"))).toBe("3 ene 2027");
+    expect(formatMonthName(yearMonthSchema.parse("2027-01"))).toBe("enero");
+  });
+});
+
+describe("text helpers", () => {
+  it("pluralizes and builds initials", () => {
+    expect(plural(1, "noche", "noches")).toBe("1 noche");
+    expect(plural(7, "noche", "noches")).toBe("7 noches");
+    expect(initials("Lucía Fernández")).toBe("LF");
   });
 });

@@ -1,23 +1,35 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
 
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon, WrenchIcon } from "@/components/icons";
-import { formatYearMonth, shiftYearMonth, todayInArgentina, yearMonthOf } from "@/lib/dates";
+import { useCan, useProperty } from "@/features/property/property-context";
+import { formatYearMonth, shiftYearMonth, yearMonthOf, type YearMonth } from "@/lib/dates";
 import { routes } from "@/lib/routes";
 
-import { useShellContext } from "./use-shell-context";
+import { useSection } from "./use-section";
 
 const roundButton =
   "flex h-11 items-center justify-center rounded-full text-on-inverse no-underline transition-colors hover:bg-inverse-raised";
 
 /** Spec §5: floating dock — month navigation, "Gasto" and "Nueva reserva". */
 export function Dock() {
-  const { property, section, month } = useShellContext();
-  const currentMonth = yearMonthOf(todayInArgentina());
+  const { property, today } = useProperty();
+  const { section, month } = useSection();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const canCreateBooking = useCan("booking:create");
+  const canCreateExpense = useCan("expense:create");
+
+  const currentMonth = yearMonthOf(today);
   const shownMonth = month ?? currentMonth;
-  const monthHref = (m: typeof shownMonth) =>
-    section === "gastos" ? routes.expenses(property.slug, m) : routes.calendar(property.slug, m);
+  /** Same screen, another month. */
+  const monthHref = (m: YearMonth) => {
+    const params = new URLSearchParams(searchParams);
+    params.set("mes", m);
+    return `${pathname}?${params.toString()}`;
+  };
 
   return (
     <nav
@@ -49,24 +61,30 @@ export function Dock() {
               <ChevronRightIcon />
             </Link>
           </div>
-          <span aria-hidden="true" className="mx-1 h-[26px] w-px bg-inverse-line" />
+          {(canCreateExpense || canCreateBooking) && (
+            <span aria-hidden="true" className="mx-1 h-[26px] w-px bg-inverse-line" />
+          )}
         </>
       )}
-      <Link
-        href={routes.newExpense(property.slug, month)}
-        aria-label="Registrar gasto o rotura"
-        className="flex h-11 items-center gap-2 rounded-full bg-inverse-raised px-3.5 text-sm font-semibold whitespace-nowrap text-on-inverse no-underline sm:px-4"
-      >
-        <WrenchIcon size={16} className="text-on-inverse-accent" />
-        <span className="hidden sm:inline">Gasto</span>
-      </Link>
-      <Link
-        href={routes.newBooking(property.slug)}
-        className="flex h-11 items-center gap-2 rounded-full bg-accent px-3.5 text-sm font-semibold whitespace-nowrap text-on-accent no-underline sm:px-[18px]"
-      >
-        <PlusIcon size={16} />
-        <span className="sr-only sm:not-sr-only">Nueva reserva</span>
-      </Link>
+      {canCreateExpense && (
+        <Link
+          href={routes.expenses(property.slug, { month, isNew: true })}
+          aria-label="Registrar gasto o rotura"
+          className="flex h-11 items-center gap-2 rounded-full bg-inverse-raised px-3.5 text-sm font-semibold whitespace-nowrap text-on-inverse no-underline sm:px-4"
+        >
+          <WrenchIcon size={16} className="text-on-inverse-accent" />
+          <span className="hidden sm:inline">Gasto</span>
+        </Link>
+      )}
+      {canCreateBooking && (
+        <Link
+          href={routes.newBooking(property.slug, { month })}
+          className="flex h-11 items-center gap-2 rounded-full bg-accent px-3.5 text-sm font-semibold whitespace-nowrap text-on-accent no-underline sm:px-[18px]"
+        >
+          <PlusIcon size={16} />
+          <span className="sr-only sm:not-sr-only">Nueva reserva</span>
+        </Link>
+      )}
     </nav>
   );
 }

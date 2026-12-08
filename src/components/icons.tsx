@@ -64,3 +64,75 @@ export const MonitorIcon = (p: IconProps) => (
     <path d="M8 20h8M12 16v4" />
   </Icon>
 );
+
+export const SwapIcon = (p: IconProps) => (
+  <Icon strokeWidth={2.4} {...p}>
+    <path d="M4 9h13l-4-4M20 15H7l4 4" />
+  </Icon>
+);
+
+export const CloseIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M6 6l12 12M18 6L6 18" />
+  </Icon>
+);
+
+export const PencilIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 20h4L19 9l-4-4L4 16v4z" />
+  </Icon>
+);
+
+export const UploadIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 15V4M7.5 8.5L12 4l4.5 4.5" />
+    <path d="M4 14v4a2 2 0 002 2h12a2 2 0 002-2v-4" />
+  </Icon>
+);
+
+export const SearchIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="10.5" cy="10.5" r="6" />
+    <path d="M16 16l4 4" />
+  </Icon>
+);
+
+export const CheckIcon = (p: IconProps) => (
+  <Icon strokeWidth={2.6} {...p}>
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </Icon>
+);
+
+export const ExclamationIcon = (p: IconProps) => (
+  <Icon strokeWidth={2.6} {...p}>
+    <path d="M12 6v8M12 18.5v.01" />
+  </Icon>
+);
+
+export const TrashIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+  </Icon>
+);
+
+/** Expense category glyphs from the prototype. */
+export const CATEGORY_ICON_PATHS = {
+  damage: "M12 3l2 6-4 3 3 9M5 8l4 4M19 10l-5 2",
+  maintenance: "M14.5 4.5a4 4 0 00-5 5L4 15v5h5l5.5-5.5a4 4 0 005-5l-2.5 2.5-3-3 2.5-2.5z",
+  cleaning: "M12 3v8M7 11h10l1 10H6l1-10z",
+  utilities: "M13 2L5 14h6l-1 8 8-12h-6l1-8z",
+  issue:
+    "M12 8v5M12 16.5v.01M10.3 3.9L2.4 18a2 2 0 001.7 3h15.8a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z",
+  other: "M5 12h.01M12 12h.01M19 12h.01",
+} as const;
+
+export function CategoryIcon({
+  category,
+  ...p
+}: IconProps & { category: keyof typeof CATEGORY_ICON_PATHS }) {
+  return (
+    <Icon {...p}>
+      <path d={CATEGORY_ICON_PATHS[category]} />
+    </Icon>
+  );
+}

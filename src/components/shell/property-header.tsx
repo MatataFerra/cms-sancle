@@ -3,44 +3,42 @@
 import Link from "next/link";
 
 import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { upcomingStays } from "@/domain/booking";
+import { useProperty } from "@/features/property/property-context";
 import { cn } from "@/lib/cn";
 import { routes } from "@/lib/routes";
 
 import { Logo } from "./logo";
-import { useShellContext, type Section } from "./use-shell-context";
+import { useSection, type Section } from "./use-section";
 
 export function PropertyHeader() {
-  const { property, section, month } = useShellContext();
+  const { property, data, today } = useProperty();
+  const { section, month } = useSection();
+  const activeTab: Section = section === "reservas" ? "calendario" : section;
 
-  const tabs: {
-    id: Section;
-    label: string;
-    shortLabel: string;
-    href: string;
-    count: number;
-  }[] = [
+  const tabs = [
     {
       id: "calendario",
       label: "Calendario",
       shortLabel: "Calendario",
-      href: routes.calendar(property.slug, month),
-      count: property.counts.upcoming,
+      href: routes.calendar(property.slug, { month }),
+      count: upcomingStays(data.bookings, today).length,
     },
     {
       id: "gastos",
       label: "Gastos y roturas",
       shortLabel: "Gastos",
-      href: routes.expenses(property.slug, month),
-      count: property.counts.pendingExpenses,
+      href: routes.expenses(property.slug, { month }),
+      count: data.expenses.filter((e) => e.pending).length,
     },
     {
       id: "contactos",
       label: "Contactos",
       shortLabel: "Contactos",
       href: routes.contacts(property.slug),
-      count: property.counts.contacts,
+      count: data.contacts.length,
     },
-  ];
+  ] satisfies { id: Section; label: string; shortLabel: string; href: string; count: number }[];
 
   return (
     <header className="flex flex-wrap items-center justify-between gap-4">
@@ -49,11 +47,13 @@ export function PropertyHeader() {
         className="order-1 flex min-w-0 flex-1 items-center gap-3.5 rounded-card-sm text-ink no-underline sm:flex-none"
       >
         <Logo />
-        <div>
+        <div className="min-w-0">
           <div className="font-display text-2xl leading-tight font-extrabold tracking-[-0.02em]">
             {property.name}
           </div>
-          <div className="mt-0.5 text-[13px] text-ink-3">{property.subtitle}</div>
+          {property.description && (
+            <div className="mt-0.5 text-[13px] text-ink-3">{property.description}</div>
+          )}
         </div>
       </Link>
 
@@ -62,7 +62,7 @@ export function PropertyHeader() {
         className="order-3 flex basis-full gap-1 rounded-full bg-track p-1 sm:order-2 sm:ml-auto sm:basis-auto"
       >
         {tabs.map((tab) => {
-          const active = tab.id === section;
+          const active = tab.id === activeTab;
           return (
             <Link
               key={tab.id}
