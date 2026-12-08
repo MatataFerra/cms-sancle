@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { MailIcon } from "@/components/icons";
 import { Logo } from "@/components/shell/logo";
+import { LegalLinks } from "@/components/shell/site-footer";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { buttonClass } from "@/components/ui/button";
 import { routes } from "@/lib/routes";
@@ -30,6 +31,7 @@ export function AuthFrame({ children }: { children: ReactNode }) {
           {children}
         </main>
       </div>
+      <LegalLinks className="flex justify-center text-[13px]" />
     </div>
   );
 }
