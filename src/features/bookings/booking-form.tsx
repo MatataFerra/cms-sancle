@@ -164,7 +164,7 @@ export function BookingForm({
   ].filter(Boolean);
 
   const close = () => {
-    router.push(routes.calendar(property.slug, { month, booking: booking?.id }));
+    router.push(routes.calendar(property.slug, { month, booking: booking?.id }), { scroll: false });
   };
 
   async function onSubmit(event: SubmitEvent<HTMLFormElement>) {
@@ -220,6 +220,7 @@ export function BookingForm({
         month: yearMonthOf(result.value.checkIn),
         booking: result.value.id,
       }),
+      { scroll: false },
     );
   }
 
