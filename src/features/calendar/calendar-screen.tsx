@@ -1,6 +1,7 @@
 "use client";
 
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef } from "react";
 
 import { buildMonthGrid, countTurnovers, type DayCell } from "@/domain/calendar-grid";
 import { isGuestBooking, nextCheckIn, sortByCheckIn } from "@/domain/booking";
@@ -22,9 +23,17 @@ import { UpcomingStays } from "./upcoming-stays";
 
 export type CalendarPanel = { mode: "detail" | "new" | "edit" };
 
+/** Which side panel the URL asks for (all three routes share the calendar layout). */
+function panelFor(pathname: string): CalendarPanel {
+  if (pathname.endsWith("/reservas/nueva")) return { mode: "new" };
+  if (/\/reservas\/[^/]+\/editar$/.test(pathname)) return { mode: "edit" };
+  return { mode: "detail" };
+}
+
 /** Spec §5 "Calendario": summary, month grid, upcoming stays and the side panel. */
-export function CalendarScreen({ panel }: { panel: CalendarPanel }) {
+export function CalendarScreen() {
   const router = useRouter();
+  const panel = panelFor(usePathname());
   const searchParams = useSearchParams();
   const params = useParams<{ id?: string }>();
   const { property, data, today } = useProperty();
@@ -41,6 +50,20 @@ export function CalendarScreen({ panel }: { panel: CalendarPanel }) {
       ? (params.id ?? null)
       : (searchParams.get("reserva") ?? upcoming[0]?.id ?? null);
   const selected = bookings.find((b) => b.id === selectedId);
+
+  // On narrow screens the panel sits under the calendar: after tapping a day or a stay, bring
+  // it into view instead of leaving the change off-screen. Not on first load.
+  const panelRef = useRef<HTMLElement>(null);
+  const panelKey = `${panel.mode}:${selected?.id ?? ""}:${searchParams.get("entrada") ?? ""}`;
+  const firstPanel = useRef(panelKey);
+  useEffect(() => {
+    const aside = panelRef.current;
+    if (!aside || firstPanel.current === panelKey) return;
+    firstPanel.current = "";
+    if (aside.getBoundingClientRect().top < window.innerHeight) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    aside.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+  }, [panelKey]);
 
   const finance = monthlyFinance(bookings, data.expenses, data.payments, month);
   const owed = receivables(bookings, data.payments, today);
@@ -61,6 +84,7 @@ export function CalendarScreen({ panel }: { panel: CalendarPanel }) {
           month,
           checkIn: cell.date < today ? today : cell.date,
         }),
+        { scroll: false },
       );
     }
   };
@@ -114,7 +138,11 @@ export function CalendarScreen({ panel }: { panel: CalendarPanel }) {
           />
         </div>
 
-        <aside aria-label="Ficha" className="max-w-full min-w-0 flex-[1_1_360px]">
+        <aside
+          ref={panelRef}
+          aria-label="Ficha"
+          className="max-w-full min-w-0 flex-[1_1_360px] scroll-mt-4"
+        >
           <Panel panel={panel} month={month} selected={selected} />
         </aside>
       </div>
@@ -154,7 +182,7 @@ function Panel({
       booking={selected}
       month={month}
       onDeleted={() => {
-        router.push(routes.calendar(property.slug, { month }));
+        router.push(routes.calendar(property.slug, { month }), { scroll: false });
       }}
     />
   );
