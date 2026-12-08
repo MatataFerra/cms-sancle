@@ -50,7 +50,7 @@ export function LandingPage() {
         <div className="relative mx-auto box-border flex max-w-[1360px] flex-col gap-10 px-4 pt-[22px] pb-[72px] sm:px-8">
           <header className="flex flex-wrap items-center justify-between gap-4">
             <Link
-              href="/"
+              href={routes.home()}
               className={`flex items-center gap-3 rounded-logo no-underline ${landingFocus}`}
             >
               <Logo />
