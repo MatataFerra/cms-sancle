@@ -11,6 +11,8 @@ const VARIANTS = {
   soft: "bg-page text-ink hover:bg-hover",
   ghost: "bg-transparent text-ink hover:bg-hover",
   danger: "bg-transparent text-danger-fg hover:bg-danger-bg",
+  /** Solid red — the confirm button of a destructive dialog. */
+  destructive: "bg-danger text-on-danger hover:brightness-110",
   warning: "border border-warning-border bg-warning-bg text-warning-fg hover:brightness-[0.98]",
 } as const;
 

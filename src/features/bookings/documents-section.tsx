@@ -3,6 +3,7 @@
 import { useState, type DragEvent } from "react";
 
 import { CheckIcon, CloseIcon, ExclamationIcon, UploadIcon } from "@/components/icons";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { TogglePills } from "@/components/ui/toggle-pills";
 import { useRepository } from "@/data/hooks";
 import {
@@ -223,18 +224,30 @@ export function DocumentsSection({
                   </span>
                 </span>
                 {canDelete && (
-                  <button
-                    type="button"
-                    aria-label={`Quitar ${doc.fileName}`}
-                    onClick={() => {
-                      if (window.confirm(`¿Quitar ${doc.fileName}? Se borra el archivo.`)) {
-                        void repository.removeDocument(doc.id);
-                      }
-                    }}
-                    className="flex size-11 items-center justify-center rounded-input text-ink-3 hover:bg-hover"
-                  >
-                    <CloseIcon size={16} />
-                  </button>
+                  <ConfirmDialog
+                    trigger={
+                      <button
+                        type="button"
+                        aria-label={`Quitar ${doc.fileName}`}
+                        className="flex size-11 items-center justify-center rounded-input text-ink-3 hover:bg-hover"
+                      >
+                        <CloseIcon size={16} />
+                      </button>
+                    }
+                    title="¿Borrar el documento?"
+                    description="Se borra el archivo guardado. No se puede recuperar."
+                    details={
+                      <>
+                        <div className="truncate font-semibold">{doc.fileName}</div>
+                        <div className="text-[13px] text-ink-3">
+                          {TYPE_LABEL[doc.type]} · {formatFileSize(doc.size)}
+                        </div>
+                      </>
+                    }
+                    confirmLabel="Borrar documento"
+                    pendingLabel="Borrando…"
+                    onConfirm={() => repository.removeDocument(doc.id)}
+                  />
                 )}
               </li>
             );
