@@ -8,7 +8,12 @@ import { AuthFallback, AuthHeading } from "@/features/auth/auth-ui";
 import { SignInForm } from "@/features/auth/sign-in-form";
 import { safeNextPath } from "@/lib/routes";
 
-export const metadata: Metadata = { title: "Ingresar" };
+export const metadata: Metadata = {
+  title: "Ingresar",
+  // The one page meant to be found: the app's front door.
+  robots: { index: true, follow: true },
+  alternates: { canonical: "/ingresar" },
+};
 
 async function SignIn({ searchParams }: { searchParams: PageProps<"/ingresar">["searchParams"] }) {
   const { volver, error } = await searchParams;

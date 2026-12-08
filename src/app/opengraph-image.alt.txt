@@ -1,0 +1,1 @@
+Sancle: el calendario de reservas de una casa de alquiler temporario, con la estadía, el saldo a cobrar y los documentos del huésped.
