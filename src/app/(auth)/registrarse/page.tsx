@@ -1,0 +1,49 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
+
+import { isGoogleEnabled } from "@/auth/auth";
+import { getSession } from "@/auth/current-user";
+import { findInvitation } from "@/data/server/invitations";
+import { AuthFallback, AuthHeading } from "@/features/auth/auth-ui";
+import { SignUpForm } from "@/features/auth/sign-up-form";
+import { routes } from "@/lib/routes";
+
+export const metadata: Metadata = { title: "Crear cuenta" };
+
+async function SignUp({
+  searchParams,
+}: {
+  searchParams: PageProps<"/registrarse">["searchParams"];
+}) {
+  const { invitacion } = await searchParams;
+  const invitation = typeof invitacion === "string" ? await findInvitation(invitacion) : null;
+  const next = invitation ? routes.invitation(invitation.id) : routes.properties();
+  if (await getSession()) redirect(next);
+
+  return (
+    <>
+      {invitation && (
+        <p className="mb-5 rounded-input bg-net-bg px-3 py-2.5 text-[13px] text-net-fg">
+          Te invitaron a <strong>{invitation.propertyName}</strong>. Creá tu cuenta con este email
+          para aceptar.
+        </p>
+      )}
+      <SignUpForm next={next} email={invitation?.email ?? null} googleEnabled={isGoogleEnabled} />
+    </>
+  );
+}
+
+export default function SignUpPage(props: PageProps<"/registrarse">) {
+  return (
+    <>
+      <AuthHeading
+        title="Crear cuenta"
+        subtitle="El registro está cerrado: solo para emails habilitados o invitados."
+      />
+      <Suspense fallback={<AuthFallback />}>
+        <SignUp searchParams={props.searchParams} />
+      </Suspense>
+    </>
+  );
+}

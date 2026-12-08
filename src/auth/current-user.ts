@@ -1,16 +1,25 @@
 import "server-only";
 
-import { connection } from "next/server";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { cache } from "react";
 
-import { SEED_USER } from "@/data/seed";
+import { routes } from "@/lib/routes";
+
+import { auth } from "./auth";
+
+export type CurrentUser = { id: string; name: string; email: string };
+
+/** The session for this request (deduplicated per render), or null when signed out. */
+export const getSession = cache(async () => auth.api.getSession({ headers: await headers() }));
 
 /**
- * The signed-in user. Until better-auth lands (feat/auth) this is the simulated owner from
- * the seed, so the database stage can run end to end. This branch must not reach `main`
- * before auth replaces it.
+ * The signed-in user. Redirects to /ingresar when there's no valid session — every data
+ * query and Server Action goes through this, so the proxy's cookie check is only a shortcut.
  */
-export async function getCurrentUser(): Promise<{ id: string; name: string; email: string }> {
-  // Per-request, like reading the session cookie will be.
-  await connection();
-  return SEED_USER;
+export async function getCurrentUser(): Promise<CurrentUser> {
+  const session = await getSession();
+  if (!session) redirect(routes.signIn());
+  const { id, name, email } = session.user;
+  return { id, name, email };
 }

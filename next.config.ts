@@ -18,7 +18,8 @@ const nextConfig: NextConfig = {
     return Promise.resolve([
       { source: "/", destination: "/propiedades", permanent: false },
       {
-        source: "/propiedades/:slug",
+        // Any slug except "nueva" (the new-property form).
+        source: "/propiedades/:slug((?!nueva$)[^/]+)",
         destination: "/propiedades/:slug/calendario",
         permanent: false,
       },

@@ -7,41 +7,31 @@ import { z } from "zod";
 
 import { getCurrentUser } from "@/auth/current-user";
 import { db } from "@/db/client";
-import { deleteOwnedProperties, insertSampleData } from "@/db/sample-data";
+import { deleteSampleProperties, insertSampleData } from "@/db/sample-data";
 import * as schema from "@/db/schema";
 import { bookingInputSchema, planBookingSave, type BookingSaveError } from "@/domain/booking-input";
 import { findOverlap } from "@/domain/booking";
 import {
-  bookingColorSchema,
-  documentTypeSchema,
-  expenseInputSchema,
-  type Booking,
-  type Expense,
-} from "@/domain/model";
-import { can, type Action } from "@/domain/permissions";
+  detectContentType,
+  documentStorageKey,
+  documentUploadSchema,
+  documentUploadsSchema,
+  MAX_DOCUMENTS_PER_UPLOAD,
+  SNIFF_BYTES,
+} from "@/domain/documents";
+import { getStorage } from "@/storage";
+import { bookingColorSchema, expenseInputSchema, type Booking, type Expense } from "@/domain/model";
 
 import type { Result } from "../repository";
 import { toBooking, toContact, toExpense } from "./mappers";
-import { getMembership } from "./queries";
+import { authorize, ForbiddenError } from "./authorize";
 
 /**
  * Server side of the Repository. Every action re-validates its input, checks the caller's
  * role on the property with `can()`, and refreshes the current route afterwards.
  */
 
-class ForbiddenError extends Error {
-  constructor() {
-    super("No tenés permiso para hacer esto en esta propiedad.");
-  }
-}
-
 const uuid = z.uuid();
-
-async function authorize(propertyId: string, action: Action) {
-  const membership = await getMembership(propertyId);
-  if (!membership || !can(membership.role, action)) throw new ForbiddenError();
-  return membership;
-}
 
 async function propertyOfBooking(bookingId: string) {
   const row = await db.query.booking.findFirst({
@@ -151,46 +141,125 @@ export async function setBookingColorAction(bookingId: string, color: unknown) {
 export async function deleteBookingAction(bookingId: string) {
   const propertyId = await propertyOfBooking(bookingId);
   await authorize(propertyId, "booking:delete");
-  await db.delete(schema.booking).where(eq(schema.booking.id, bookingId));
+  const docs = await db.query.bookingDocument.findMany({
+    columns: { storageKey: true },
+    where: (d, { eq }) => eq(d.bookingId, bookingId),
+  });
+  await db.delete(schema.booking).where(eq(schema.booking.id, bookingId)); // cascades to rows
+  await deleteStoredFiles(docs.map((d) => d.storageKey));
   refresh();
 }
 
-const newDocumentsSchema = z
-  .array(
-    z.object({
-      type: documentTypeSchema,
-      fileName: z.string().trim().min(1).max(255),
-      size: z
-        .int()
-        .min(0)
-        .max(25 * 1_048_576),
-    }),
-  )
-  .min(1)
-  .max(20);
+/** Removes stored files after their rows are gone. A failure only leaves an orphan file. */
+async function deleteStoredFiles(keys: string[]) {
+  try {
+    await getStorage().delete(keys);
+  } catch (error) {
+    console.error("Could not delete stored files", keys, error);
+  }
+}
 
-export async function addDocumentsAction(bookingId: string, files: unknown) {
+export type PreparedUpload = {
+  id: string;
+  url: string;
+  headers: Record<string, string>;
+};
+
+/**
+ * Step 1 of an upload: validates what the browser declares and returns one signed PUT URL
+ * per file. Nothing is saved until `confirmDocumentUploadsAction` checks the stored bytes.
+ */
+export async function prepareDocumentUploadsAction(
+  bookingId: string,
+  files: unknown,
+): Promise<Result<PreparedUpload[], string>> {
   const propertyId = await propertyOfBooking(bookingId);
   await authorize(propertyId, "document:upload");
-  const parsed = newDocumentsSchema.parse(files);
-  // Metadata only until R2 lands (feat/documents).
-  await db.insert(schema.bookingDocument).values(
-    parsed.map((file) => {
+  const parsed = documentUploadsSchema.safeParse(files);
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Archivo inválido." };
+  }
+  const storage = getStorage();
+  const prepared = await Promise.all(
+    parsed.data.map(async (file) => {
       const id = uuidv7();
-      return { id, bookingId, ...file, storageKey: `pending/${bookingId}/${id}` };
+      const key = documentStorageKey(propertyId, bookingId, id);
+      return { id, ...(await storage.presignUpload(key, file)) };
     }),
   );
-  refresh();
+  return { ok: true, value: prepared };
+}
+
+const confirmedUploadsSchema = z
+  .array(documentUploadSchema.extend({ id: uuid }))
+  .min(1)
+  .max(MAX_DOCUMENTS_PER_UPLOAD);
+
+/**
+ * Step 2: for each uploaded file, checks that the object exists, has the declared size and
+ * really is a PDF/JPG/PNG (magic bytes), then saves the row. Files that fail are deleted.
+ */
+export async function confirmDocumentUploadsAction(
+  bookingId: string,
+  files: unknown,
+): Promise<Result<{ saved: number }, string>> {
+  const propertyId = await propertyOfBooking(bookingId);
+  await authorize(propertyId, "document:upload");
+  const parsed = confirmedUploadsSchema.parse(files);
+  const storage = getStorage();
+
+  const checked = await Promise.all(
+    parsed.map(async (file) => {
+      // The key is rebuilt from trusted ids, so a client can't claim someone else's object.
+      const storageKey = documentStorageKey(propertyId, bookingId, file.id);
+      const stored = await storage.inspect(storageKey, SNIFF_BYTES);
+      const valid =
+        stored !== null &&
+        stored.size === file.size &&
+        detectContentType(stored.head) === file.contentType;
+      return { file, storageKey, stored, valid };
+    }),
+  );
+
+  const invalid = checked.filter((c) => !c.valid);
+  await deleteStoredFiles(invalid.filter((c) => c.stored !== null).map((c) => c.storageKey));
+  const valid = checked.filter((c) => c.valid);
+  if (valid.length > 0) {
+    await db
+      .insert(schema.bookingDocument)
+      .values(
+        valid.map(({ file, storageKey }) => ({
+          id: file.id,
+          bookingId,
+          type: file.type,
+          fileName: file.fileName,
+          size: file.size,
+          contentType: file.contentType,
+          storageKey,
+        })),
+      )
+      .onConflictDoNothing();
+    refresh();
+  }
+  if (invalid.length > 0) {
+    const names = invalid.map((c) => c.file.fileName).join(", ");
+    return {
+      ok: false,
+      error: `No se guardó ${names}: el contenido no es un PDF, JPG o PNG válido, o la subida no terminó.`,
+    };
+  }
+  return { ok: true, value: { saved: valid.length } };
 }
 
 export async function removeDocumentAction(documentId: string) {
   const doc = await db.query.bookingDocument.findFirst({
-    columns: { bookingId: true },
+    columns: { bookingId: true, storageKey: true },
     where: (d, { eq }) => eq(d.id, uuid.parse(documentId)),
   });
   if (!doc) throw new ForbiddenError();
   await authorize(await propertyOfBooking(doc.bookingId), "document:delete");
   await db.delete(schema.bookingDocument).where(eq(schema.bookingDocument.id, documentId));
+  await deleteStoredFiles([doc.storageKey]);
   refresh();
 }
 
@@ -221,12 +290,12 @@ export async function deleteExpenseAction(expenseId: string) {
   refresh();
 }
 
-/** Development only: replaces the current user's properties with the sample data. */
+/** Development only: (re)loads the sample properties, owned by the signed-in user. */
 export async function resetSampleDataAction() {
   if (process.env.NODE_ENV === "production") throw new ForbiddenError();
   const user = await getCurrentUser();
   await db.transaction(async (tx) => {
-    await deleteOwnedProperties(tx, user.id);
+    await deleteSampleProperties(tx);
     await insertSampleData(tx, user.id);
   });
   refresh();

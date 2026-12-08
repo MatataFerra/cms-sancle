@@ -1,0 +1,40 @@
+import { z } from "zod";
+
+import { MEMBER_ROLES } from "./permissions";
+
+/** "Dúplex San Clemente" → "duplex-san-clemente". */
+export function slugify(name: string): string {
+  return name
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48)
+    .replace(/-+$/, "");
+}
+
+export const propertyInputSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Poné un nombre de al menos 2 letras.")
+    .max(80, "El nombre es muy largo."),
+  description: z
+    .string()
+    .trim()
+    .max(160, "La descripción es muy larga.")
+    .nullable()
+    .transform((value) => (value === null || value === "" ? null : value)),
+});
+export type PropertyInput = z.input<typeof propertyInputSchema>;
+
+export const invitationInputSchema = z.object({
+  email: z.string().trim().toLowerCase().pipe(z.email("El email no es válido.")),
+  role: z.enum(MEMBER_ROLES),
+});
+export type InvitationInput = z.input<typeof invitationInputSchema>;
+
+export const INVITATION_TTL_DAYS = 7;
+
+export const ROLE_LABEL = { owner: "Propietario", admin: "Administrador" } as const;

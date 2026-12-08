@@ -1,9 +1,11 @@
 /**
- * Seeds the database in DATABASE_URL with the spec §8 sample data (two properties).
- * Meant for the Neon "dev" branch; refuses to run when NODE_ENV=production.
+ * Loads the spec §8 sample data (two properties) into the database in DATABASE_URL, owned
+ * by an existing user. Meant for the Neon "dev" branch; refuses NODE_ENV=production.
  *
- *   pnpm db:seed            # inserts if the sample property doesn't exist yet
- *   pnpm db:seed --reset    # wipes the sample owner's properties first
+ *   pnpm db:seed you@example.com
+ *
+ * Sign up first, then seed. Re-running replaces the sample properties. In the app, the
+ * dev toolbar's "Restaurar datos de ejemplo" does the same for the signed-in user.
  */
 import nextEnv from "@next/env";
 
@@ -13,23 +15,27 @@ if (process.env.NODE_ENV === "production") {
   throw new Error("Refusing to seed with NODE_ENV=production.");
 }
 
-const { db } = await import("./client");
-const { insertSampleData, deleteOwnedProperties } = await import("./sample-data");
-const { SEED_USER } = await import("../data/seed");
+const email = process.argv
+  .slice(2)
+  .find((arg) => arg.includes("@"))
+  ?.toLowerCase();
+if (!email) {
+  console.error("Usage: pnpm db:seed <email of an existing user>");
+  process.exit(1);
+}
 
-const reset = process.argv.includes("--reset");
+const { db } = await import("./client");
+const { deleteSampleProperties, insertSampleData } = await import("./sample-data");
+
+const owner = await db.query.user.findFirst({ where: (u, { eq }) => eq(u.email, email) });
+if (!owner) {
+  console.error(`No user with email ${email}. Sign up in the app first.`);
+  process.exit(1);
+}
 
 await db.transaction(async (tx) => {
-  if (reset) await deleteOwnedProperties(tx, SEED_USER.id);
-  const existing = await tx.query.property.findFirst({
-    where: (p, { eq }) => eq(p.slug, "duplex-san-clemente"),
-  });
-  if (existing) {
-    console.log("Sample data already present — use --reset to reload it.");
-    return;
-  }
-  await insertSampleData(tx);
-  console.log("Seeded the sample properties.");
+  await deleteSampleProperties(tx);
+  await insertSampleData(tx, owner.id);
 });
-
+console.log(`Sample properties loaded for ${email}.`);
 process.exit(0);

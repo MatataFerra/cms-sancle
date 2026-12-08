@@ -4,15 +4,17 @@ import Link from "next/link";
 
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { upcomingStays } from "@/domain/booking";
-import { useProperty } from "@/features/property/property-context";
+import { useCan, useProperty } from "@/features/property/property-context";
 import { cn } from "@/lib/cn";
 import { routes } from "@/lib/routes";
 
 import { Logo } from "./logo";
+import { UserMenu } from "./user-menu";
 import { useSection, type Section } from "./use-section";
 
 export function PropertyHeader() {
-  const { property, data, today } = useProperty();
+  const { property, data, today, user } = useProperty();
+  const canManageMembers = useCan("member:manage");
   const { section, month } = useSection();
   const activeTab: Section = section === "reservas" ? "calendario" : section;
 
@@ -87,7 +89,13 @@ export function PropertyHeader() {
           );
         })}
       </nav>
-      <ThemeToggle className="order-2 sm:order-3" />
+      <div className="order-2 flex items-center gap-2 sm:order-3">
+        <ThemeToggle />
+        <UserMenu
+          user={user}
+          membersHref={canManageMembers ? routes.members(property.slug) : undefined}
+        />
+      </div>
     </header>
   );
 }

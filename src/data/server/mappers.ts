@@ -56,6 +56,7 @@ export const toDocument = (row: typeof schema.bookingDocument.$inferSelect): Boo
   type: row.type,
   fileName: row.fileName,
   size: row.size,
+  contentType: row.contentType,
   storageKey: row.storageKey,
   uploadedAt: row.uploadedAt.toISOString(),
 });
