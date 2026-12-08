@@ -268,6 +268,8 @@ stage "Resend · dominio y registros DNS"
 say "Para mandar mails desde @$DOMAIN, Resend tiene que conocer el dominio y el DNS"
 say "tiene que tener sus registros. Creo el dominio en Resend y cargo los registros en Vercel."
 note "La key que usa la app solo puede enviar; para crear el dominio hace falta una de acceso completo."
+note "Tiene que ser de la cuenta de Resend donde va a vivir $DOMAIN. Si cambiaste de cuenta,"
+note "pegá la key nueva en vez de apretar Enter: al final creo la key de envío en esa misma cuenta."
 RESEND_DOMAIN_ID=""
 if [[ -z "$(_existing RESEND_SETUP_KEY || true)" ]]; then
   open_url "https://resend.com/api-keys"
@@ -442,7 +444,31 @@ else
       else warn "No pude cargar $1"; SKIPPED+=("Vercel: $1=$2"); fi
     }
     set_vercel BETTER_AUTH_URL "$APP_URL"
-    (( RESEND_VERIFIED )) && set_vercel EMAIL_FROM "$EMAIL_FROM_VALUE"
+    if (( RESEND_VERIFIED )); then
+      # Resend only sends from a domain with a key of the account that verified it, so the
+      # app gets its own sending-only key, limited to this domain, from that account.
+      if [[ "$(_existing RESEND_KEY_DOMAIN_ID || true)" == "$RESEND_DOMAIN_ID" ]]; then
+        ok "La key de envío para $DOMAIN ya estaba creada"
+        sending_key=$(_existing RESEND_API_KEY || true)
+      else
+        created_key=$(resend POST /api-keys "$(jq -nc --arg d "$RESEND_DOMAIN_ID"           '{name: "cms-sancle-production", permission: "sending_access", domain_id: $d}')" || true)
+        sending_key=$(jq -r '.token // empty' <<<"$created_key" 2>/dev/null || true)
+        if [[ -n "$sending_key" ]]; then
+          write_env RESEND_API_KEY "$sending_key"
+          write_env RESEND_KEY_DOMAIN_ID "$RESEND_DOMAIN_ID"
+          ok "Key de envío creada en Resend (solo para $DOMAIN)"
+        else
+          warn "No pude crear la key de envío: $(jq -r '.message // "sin respuesta"' <<<"$created_key" 2>/dev/null)"
+        fi
+      fi
+      if [[ -n "${sending_key:-}" ]]         && printf '%s' "$sending_key" | vercel env add RESEND_API_KEY --environment production --force --sensitive >/dev/null 2>&1; then
+        ok "Vercel: RESEND_API_KEY"
+        set_vercel EMAIL_FROM "$EMAIL_FROM_VALUE"
+      else
+        warn "Sigo mandando desde la cuenta vieja: sin key nueva no cambio el remitente."
+        SKIPPED+=("Resend: key de envío de la cuenta nueva y EMAIL_FROM (volvé a correr el asistente)")
+      fi
+    fi
     latest=$(vercel ls "$PROJECT" --prod 2>/dev/null | grep -oE 'https://[a-z0-9-]+\.vercel\.app' | head -1 || true)
     say "Vuelvo a publicar la última versión con las variables nuevas (≈1 minuto)…"
     if [[ -n "$latest" ]] && vercel redeploy "$latest" --environment production >/dev/null 2>&1; then
