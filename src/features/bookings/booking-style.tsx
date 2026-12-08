@@ -1,4 +1,10 @@
-import { BOOKING_COLORS, OWNER_USE_HEX, textColorOn, type BookingColor } from "@/domain/colors";
+import {
+  BOOKING_COLORS,
+  OWNER_USE_HEX,
+  pendingStripeTone,
+  textColorOn,
+  type BookingColor,
+} from "@/domain/colors";
 import type { Booking, BookingStatus } from "@/domain/model";
 
 /** Literal class names so Tailwind can see them. */
@@ -17,7 +23,10 @@ export const BOOKING_BG: Record<BookingColor, string> = {
 export function bookingBarClass(booking: Pick<Booking, "status" | "color">): string {
   if (booking.status === "owner_use") return "stripes-owner";
   const fill = BOOKING_BG[booking.color];
-  return booking.status === "deposit_pending" ? `${fill} stripes-pending` : fill;
+  if (booking.status !== "deposit_pending") return fill;
+  return pendingStripeTone(BOOKING_COLORS[booking.color].hex) === "dark"
+    ? `${fill} stripes-pending-dark`
+    : `${fill} stripes-pending`;
 }
 
 export function bookingTextColor(booking: Pick<Booking, "status" | "color">): string {

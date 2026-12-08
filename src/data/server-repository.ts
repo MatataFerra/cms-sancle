@@ -11,11 +11,14 @@ import {
   setBookingColorAction,
   toggleExpensePendingAction,
 } from "./server/actions";
+import { recordPaymentAction, removePaymentAction } from "./server/payment-actions";
 
 /** Repository backed by Server Actions (Neon + Drizzle). */
 export const serverRepository: Repository = {
   saveBooking: (args) => saveBookingAction(args),
   markDepositPaid: (bookingId) => markDepositPaidAction(bookingId),
+  recordPayment: (bookingId, input) => recordPaymentAction(bookingId, input),
+  removePayment: (paymentId) => removePaymentAction(paymentId),
   setBookingColor: (bookingId, color) => setBookingColorAction(bookingId, color),
   deleteBooking: (bookingId) => deleteBookingAction(bookingId),
   uploadDocuments: async (bookingId, type, files) => {

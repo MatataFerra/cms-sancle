@@ -45,3 +45,25 @@ export function textColorOn(backgroundHex: string): typeof LIGHT_TEXT | typeof D
     ? LIGHT_TEXT
     : DARK_TEXT;
 }
+
+/**
+ * "Falta seña" draws stripes over the bar. They must not eat the label's contrast: bars
+ * with light text get dark stripes, bars with dark text get light ones.
+ */
+export const PENDING_STRIPES = {
+  light: { rgb: 255, alpha: 0.42 },
+  dark: { rgb: 0, alpha: 0.22 },
+} as const;
+
+export function pendingStripeTone(backgroundHex: string): keyof typeof PENDING_STRIPES {
+  return textColorOn(backgroundHex) === LIGHT_TEXT ? "dark" : "light";
+}
+
+/** `hex` seen through a stripe of gray `rgb` at `alpha` (for contrast checks). */
+export function overlay(hex: string, rgb: number, alpha: number): string {
+  const channel = (i: number) =>
+    Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - alpha) + rgb * alpha)
+      .toString(16)
+      .padStart(2, "0");
+  return `#${channel(1)}${channel(3)}${channel(5)}`;
+}

@@ -9,11 +9,12 @@ import { cn } from "@/lib/cn";
 import { routes } from "@/lib/routes";
 
 import { Logo } from "./logo";
+import { PropertySwitcher } from "./property-switcher";
 import { UserMenu } from "./user-menu";
 import { useSection, type Section } from "./use-section";
 
 export function PropertyHeader() {
-  const { property, data, today, user } = useProperty();
+  const { property, properties, data, today, user } = useProperty();
   const canManageMembers = useCan("member:manage");
   const { section, month } = useSection();
   const activeTab: Section = section === "reservas" ? "calendario" : section;
@@ -44,20 +45,21 @@ export function PropertyHeader() {
 
   return (
     <header className="flex flex-wrap items-center justify-between gap-4">
-      <Link
-        href={routes.properties()}
-        className="order-1 flex min-w-0 flex-1 items-center gap-3.5 rounded-card-sm text-ink no-underline sm:flex-none"
-      >
-        <Logo />
+      <div className="order-1 flex min-w-0 flex-1 items-center gap-3.5 sm:flex-none">
+        <Link
+          href={routes.properties()}
+          aria-label="Tus propiedades"
+          className="shrink-0 rounded-logo"
+        >
+          <Logo />
+        </Link>
         <div className="min-w-0">
-          <div className="font-display text-2xl leading-tight font-extrabold tracking-[-0.02em]">
-            {property.name}
-          </div>
+          <PropertySwitcher current={property} properties={properties} />
           {property.description && (
-            <div className="mt-0.5 text-[13px] text-ink-3">{property.description}</div>
+            <div className="mt-0.5 truncate text-[13px] text-ink-3">{property.description}</div>
           )}
         </div>
-      </Link>
+      </div>
 
       <nav
         aria-label="Secciones"

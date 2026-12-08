@@ -2,6 +2,8 @@ import type { ComponentProps, ReactNode } from "react";
 
 import { cn } from "@/lib/cn";
 
+export { MoneyInput } from "./money-input";
+
 export const inputClass =
   "h-11 w-full min-w-0 rounded-input border border-line-strong bg-card px-3 text-sm font-normal text-ink placeholder:text-ink-4 focus-visible:border-positive";
 
@@ -45,20 +47,6 @@ export function Field({
 
 export function TextInput({ className, ...props }: ComponentProps<"input">) {
   return <input className={cn(inputClass, className)} {...props} />;
-}
-
-/** Integer peso amount; keeps the raw string so the field can be empty while typing. */
-export function MoneyInput({ className, ...props }: Omit<ComponentProps<"input">, "type">) {
-  return (
-    <input
-      type="number"
-      inputMode="numeric"
-      min={0}
-      step={1000}
-      className={cn(inputClass, className)}
-      {...props}
-    />
-  );
 }
 
 export function TextArea({ className, ...props }: ComponentProps<"textarea">) {

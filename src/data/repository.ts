@@ -1,6 +1,6 @@
 import type { BookingInput, BookingSaveError } from "@/domain/booking-input";
 import type { BookingColor } from "@/domain/colors";
-import type { Booking, DocumentType, Expense, ExpenseInput } from "@/domain/model";
+import type { Booking, DocumentType, Expense, ExpenseInput, PaymentInput } from "@/domain/model";
 
 export type Result<T, E = never> = { ok: true; value: T } | { ok: false; error: E };
 
@@ -16,6 +16,9 @@ export type Repository = {
     input: BookingInput;
   }): Promise<Result<Booking, BookingSaveError>>;
   markDepositPaid(bookingId: string): Promise<void>;
+  /** Money received for the balance; fails with a message when it's more than what's owed. */
+  recordPayment(bookingId: string, input: PaymentInput): Promise<Result<void, string>>;
+  removePayment(paymentId: string): Promise<void>;
   setBookingColor(bookingId: string, color: BookingColor): Promise<void>;
   deleteBooking(bookingId: string): Promise<void>;
 

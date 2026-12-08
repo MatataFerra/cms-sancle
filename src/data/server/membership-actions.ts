@@ -50,7 +50,8 @@ export async function createPropertyAction(input: unknown): Promise<FormResult> 
 
     const [created] = await tx
       .insert(schema.property)
-      .values({ ...parsed.data, slug: candidate })
+      // The creator's agenda: their other properties' guests show up here too.
+      .values({ ...parsed.data, slug: candidate, addressBookId: user.id })
       .returning({ id: schema.property.id });
     if (!created) throw new Error("No se pudo crear la propiedad.");
     await tx

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 import { buttonClass } from "@/components/ui/button";
 import { listMyProperties } from "@/data/server/queries";
@@ -9,6 +10,9 @@ import { LoadSampleDataButton } from "./load-sample-data-button";
 
 export async function PropertiesList() {
   const properties = await listMyProperties();
+  // With a single property there's nothing to choose: go straight to its calendar.
+  const only = properties.length === 1 ? properties[0] : undefined;
+  if (only) redirect(routes.calendar(only.slug));
 
   if (properties.length === 0) {
     return (

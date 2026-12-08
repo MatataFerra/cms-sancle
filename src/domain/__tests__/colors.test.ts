@@ -5,7 +5,10 @@ import {
   contrastRatio,
   DARK_TEXT,
   LIGHT_TEXT,
+  overlay,
   OWNER_USE_HEX,
+  PENDING_STRIPES,
+  pendingStripeTone,
   textColorOn,
 } from "../colors";
 
@@ -27,5 +30,14 @@ describe("palette", () => {
   it("never includes the owner-use color", () => {
     const hexes = Object.values(BOOKING_COLORS).map((c) => c.hex);
     expect(hexes).not.toContain(OWNER_USE_HEX);
+  });
+});
+
+describe("booking bar labels stay readable (WCAG AA, 4.5:1)", () => {
+  it.each(Object.entries(BOOKING_COLORS))("%s: solid and with pending stripes", (_id, { hex }) => {
+    const text = textColorOn(hex);
+    expect(contrastRatio(hex, text)).toBeGreaterThanOrEqual(4.5);
+    const { rgb, alpha } = PENDING_STRIPES[pendingStripeTone(hex)];
+    expect(contrastRatio(overlay(hex, rgb, alpha), text)).toBeGreaterThanOrEqual(4.5);
   });
 });

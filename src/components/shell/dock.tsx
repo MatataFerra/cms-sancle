@@ -79,6 +79,8 @@ export function Dock() {
       {canCreateBooking && (
         <Link
           href={routes.newBooking(property.slug, { month })}
+          // Inside the calendar only the side panel changes: don't jump to the top.
+          scroll={section !== "calendario" && section !== "reservas"}
           className="flex h-11 items-center gap-2 rounded-full bg-accent px-3.5 text-sm font-semibold whitespace-nowrap text-on-accent no-underline sm:px-[18px]"
         >
           <PlusIcon size={16} />

@@ -53,7 +53,7 @@ export function ExpensesScreen() {
   const [filter, setFilter] = useState<Filter>("all");
 
   const month = parseYearMonth(searchParams.get("mes")) ?? yearMonthOf(today);
-  const finance = monthlyFinance(data.bookings, data.expenses, month);
+  const finance = monthlyFinance(data.bookings, data.expenses, data.payments, month);
   const monthExpenses = data.expenses
     .filter((e) => isInMonth(e.date, month))
     .filter((e) =>
@@ -113,12 +113,13 @@ function MonthResult({
     <section aria-label="Resultado del mes" className="flex flex-wrap gap-3.5">
       {showFinance && (
         <div className="flex-[1_1_210px] rounded-card-sm border border-line bg-card px-5 py-[18px]">
-          <div className="section-label text-ink-4">Ingresos de {monthName}</div>
+          <div className="section-label text-ink-4">Cobrado de {monthName}</div>
           <div className="mt-2.5 font-display text-[30px] leading-tight font-extrabold">
             {formatMoney(finance.income)}
           </div>
           <div className="mt-1.5 text-[13px] text-ink-3">
             {finance.rentedNights} noches alquiladas
+            {finance.receivable > 0 && ` · ${formatMoney(finance.receivable)} por cobrar`}
           </div>
         </div>
       )}
@@ -357,11 +358,10 @@ function ExpenseForm({ defaultDate }: { defaultDate: string }) {
         </Field>
         <Field label="Monto (ARS)">
           <MoneyInput
-            step={500}
             placeholder="0 si aún no hay costo"
             value={form.amount}
-            onChange={(e) => {
-              set({ amount: e.target.value });
+            onValueChange={(amount) => {
+              set({ amount });
             }}
           />
         </Field>

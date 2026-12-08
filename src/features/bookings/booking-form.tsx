@@ -3,6 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useState, type SubmitEvent } from "react";
 
+import { defaultStay } from "@/domain/date-range";
+
+import { DateRangePicker } from "./date-range-picker";
+
 import { CloseIcon, SwapIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Field, FormError, MoneyInput, TextArea, TextInput } from "@/components/ui/field";
@@ -14,7 +18,6 @@ import type { BookingColor } from "@/domain/colors";
 import { MAX_GUESTS, type Booking, type BookingStatus } from "@/domain/model";
 import { useGuestName, useProperty } from "@/features/property/property-context";
 import {
-  addDays,
   daysBetween,
   plainDateSchema,
   yearMonthOf,
@@ -38,6 +41,8 @@ type FormState = {
   guests: string;
   nightlyRate: string;
   deposit: string;
+  /** Until the deposit is edited by hand it follows the nightly rate (one night, the custom). */
+  depositFollowsRate: boolean;
   useCustomTotal: boolean;
   customTotal: string;
   color: BookingColor;
@@ -55,6 +60,7 @@ function initialState(
   booking: Booking | undefined,
   contact: { name: string; phone: string | null; email: string | null } | undefined,
   checkIn: PlainDate,
+  others: readonly Booking[],
 ): FormState {
   if (!booking) {
     return {
@@ -62,11 +68,11 @@ function initialState(
       guestName: "",
       phone: "",
       email: "",
-      checkIn,
-      checkOut: addDays(checkIn, 7),
+      ...defaultStay(checkIn, others),
       guests: "2",
       nightlyRate: "100000",
-      deposit: "",
+      deposit: "100000",
+      depositFollowsRate: true,
       useCustomTotal: false,
       customTotal: "",
       color: "sea",
@@ -83,6 +89,7 @@ function initialState(
     guests: String(booking.guests),
     nightlyRate: String(booking.nightlyRate),
     deposit: booking.deposit ? String(booking.deposit) : "",
+    depositFollowsRate: false,
     useCustomTotal: booking.customTotal !== null,
     customTotal: booking.customTotal === null ? "" : String(booking.customTotal),
     color: booking.color,
@@ -110,8 +117,16 @@ export function BookingForm({
       booking,
       data.contacts.find((c) => c.id === booking?.contactId),
       defaultCheckIn,
+      data.bookings,
     ),
   );
+  // Tapping another free day while the new-booking form is open moves its dates there and
+  // keeps everything else already typed.
+  const [shownCheckIn, setShownCheckIn] = useState(defaultCheckIn);
+  if (!booking && defaultCheckIn !== shownCheckIn) {
+    setShownCheckIn(defaultCheckIn);
+    setForm((current) => ({ ...current, ...defaultStay(defaultCheckIn, data.bookings) }));
+  }
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -124,6 +139,7 @@ export function BookingForm({
   const checkIn = plainDateSchema.safeParse(form.checkIn).data;
   const checkOut = plainDateSchema.safeParse(form.checkOut).data;
   const nightCount = checkIn && checkOut ? daysBetween(checkIn, checkOut) : 0;
+  const otherStays = data.bookings.filter((b) => b.id !== booking?.id);
   const suggested = toInt(form.nightlyRate) * Math.max(nightCount, 0);
   const finalTotal =
     form.useCustomTotal && form.customTotal !== "" ? toInt(form.customTotal) : suggested;
@@ -131,7 +147,7 @@ export function BookingForm({
 
   const match = findContactByName(data.contacts, form.guestName);
   const previousStays = match
-    ? data.bookings.filter((b) => b.contactId === match.id && b.id !== booking?.id).length
+    ? data.guestStays.filter((b) => b.contactId === match.id && b.id !== booking?.id).length
     : 0;
 
   const adjacent =
@@ -148,7 +164,7 @@ export function BookingForm({
   ].filter(Boolean);
 
   const close = () => {
-    router.push(routes.calendar(property.slug, { month, booking: booking?.id }));
+    router.push(routes.calendar(property.slug, { month, booking: booking?.id }), { scroll: false });
   };
 
   async function onSubmit(event: SubmitEvent<HTMLFormElement>) {
@@ -204,6 +220,7 @@ export function BookingForm({
         month: yearMonthOf(result.value.checkIn),
         booking: result.value.id,
       }),
+      { scroll: false },
     );
   }
 
@@ -286,27 +303,20 @@ export function BookingForm({
         </div>
       )}
 
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_76px] gap-3">
-        <Field label="Entra">
-          <TextInput
-            type="date"
-            className="px-2"
-            value={form.checkIn}
-            onChange={(e) => {
-              set({ checkIn: e.target.value });
+      <div className="grid grid-cols-[minmax(0,1fr)_76px] gap-3">
+        <div className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-ink-2">
+          <label htmlFor="booking-dates">Fechas</label>
+          <DateRangePicker
+            id="booking-dates"
+            checkIn={checkIn ?? null}
+            checkOut={checkOut ?? null}
+            others={otherStays}
+            fallbackMonth={month}
+            onChange={(nextCheckIn, nextCheckOut) => {
+              set({ checkIn: nextCheckIn, checkOut: nextCheckOut });
             }}
           />
-        </Field>
-        <Field label="Sale">
-          <TextInput
-            type="date"
-            className="px-2"
-            value={form.checkOut}
-            onChange={(e) => {
-              set({ checkOut: e.target.value });
-            }}
-          />
-        </Field>
+        </div>
         <Field label="Personas">
           <TextInput
             type="number"
@@ -334,16 +344,20 @@ export function BookingForm({
             <Field label="Precio por noche">
               <MoneyInput
                 value={form.nightlyRate}
-                onChange={(e) => {
-                  set({ nightlyRate: e.target.value });
+                onValueChange={(nightlyRate) => {
+                  set(
+                    form.depositFollowsRate
+                      ? { nightlyRate, deposit: nightlyRate }
+                      : { nightlyRate },
+                  );
                 }}
               />
             </Field>
-            <Field label="Seña">
+            <Field label="Seña" hint={form.depositFollowsRate ? "Una noche" : undefined}>
               <MoneyInput
                 value={form.deposit}
-                onChange={(e) => {
-                  set({ deposit: e.target.value });
+                onValueChange={(deposit) => {
+                  set({ deposit, depositFollowsRate: false });
                 }}
               />
             </Field>
@@ -384,8 +398,8 @@ export function BookingForm({
               <MoneyInput
                 className="border-positive"
                 value={form.customTotal}
-                onChange={(e) => {
-                  set({ customTotal: e.target.value });
+                onValueChange={(customTotal) => {
+                  set({ customTotal });
                 }}
               />
             </Field>
