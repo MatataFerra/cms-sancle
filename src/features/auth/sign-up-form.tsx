@@ -11,7 +11,7 @@ import { Field, FormError, TextInput } from "@/components/ui/field";
 import { formText } from "@/lib/form";
 import { routes } from "@/lib/routes";
 
-import { authErrorMessage, Divider } from "./auth-ui";
+import { AuthSent, authErrorMessage, Divider } from "./auth-ui";
 import { GoogleButton } from "./google-button";
 
 export function SignUpForm({
@@ -56,10 +56,19 @@ export function SignUpForm({
 
   if (sentTo) {
     return (
-      <p role="status" className="text-sm text-ink-2">
-        Si <strong>{sentTo}</strong> está habilitado, te llega un mail con un enlace para
-        confirmarlo y entrar. Vence en 24 horas. Si no llega, pedile una invitación al propietario.
-      </p>
+      <AuthSent
+        email={sentTo}
+        onRetry={
+          email === null
+            ? () => {
+                setSentTo(null);
+              }
+            : undefined
+        }
+      >
+        Si ese email está habilitado, te llega un enlace para confirmarlo y entrar. Vence en 24
+        horas. Si no llega, pedile una invitación al propietario.
+      </AuthSent>
     );
   }
 
