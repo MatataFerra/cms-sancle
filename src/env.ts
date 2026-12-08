@@ -1,12 +1,14 @@
 import { createEnv } from "@t3-oss/env-nextjs";
+import { z } from "zod";
 
 /**
- * Typed, validated environment variables. Server-only variables (DATABASE_URL,
- * BETTER_AUTH_SECRET, R2_*, RESEND_API_KEY, AUTH_ALLOWED_EMAILS…) are added here
- * as each phase lands; the build fails if one is missing.
+ * Typed, validated environment variables. The build fails if one is missing.
+ * Auth (better-auth, Google, Resend) and R2 variables are added in their branches.
  */
 export const env = createEnv({
-  server: {},
+  server: {
+    DATABASE_URL: z.url(),
+  },
   client: {},
   experimental__runtimeEnv: {},
   skipValidation: !!process.env.SKIP_ENV_VALIDATION,

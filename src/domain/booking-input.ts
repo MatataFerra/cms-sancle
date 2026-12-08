@@ -8,16 +8,16 @@ import { bookingColorSchema, MAX_GUESTS, type Booking, type Contact } from "./mo
 
 /** Form payload shared by the booking form (client) and the save command (server later). */
 
+/** Blank optional text is stored as null. */
+const emptyToNull = (value: string | null) => (value === null || value === "" ? null : value);
+
 const amount = (label: string) =>
   z
     .int(`${label}: ingresá un monto en pesos, sin decimales.`)
     .min(0, `${label}: no puede ser negativo.`);
 
-const optionalTrimmed = z
-  .string()
-  .trim()
-  .max(200)
-  .transform((value) => value || null);
+// Accepts "" or null so already-parsed input (client → server action) parses again.
+const optionalTrimmed = z.string().trim().max(200).nullable().transform(emptyToNull);
 
 const common = {
   checkIn: plainDateSchema,
@@ -26,11 +26,7 @@ const common = {
     .int("Personas: ingresá un número.")
     .min(1, "Tiene que haber al menos una persona.")
     .max(MAX_GUESTS, `El máximo es de ${MAX_GUESTS} personas.`),
-  notes: z
-    .string()
-    .trim()
-    .max(500)
-    .transform((value) => value || null),
+  notes: z.string().trim().max(500).nullable().transform(emptyToNull),
 };
 
 const guestBookingInput = z.object({
@@ -40,7 +36,8 @@ const guestBookingInput = z.object({
   phone: optionalTrimmed,
   email: z
     .union([z.literal(""), z.email("El email no es válido.")])
-    .transform((value) => value || null),
+    .nullable()
+    .transform(emptyToNull),
   nightlyRate: amount("Precio por noche"),
   deposit: amount("Seña"),
   customTotal: amount("Total acordado").nullable(),

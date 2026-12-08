@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 
 import { Logo } from "@/components/shell/logo";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
-import { PropertiesList } from "@/features/property/properties-list";
+import { Suspense } from "react";
+
+import { PropertiesList, PropertiesListFallback } from "@/features/property/properties-list";
 
 export const metadata: Metadata = { title: "Propiedades" };
 
@@ -18,7 +20,9 @@ export default function PropertiesPage() {
         </div>
         <ThemeToggle />
       </header>
-      <PropertiesList />
+      <Suspense fallback={<PropertiesListFallback />}>
+        <PropertiesList />
+      </Suspense>
     </main>
   );
 }

@@ -1,0 +1,150 @@
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  check,
+  date,
+  foreignKey,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+import { BOOKING_COLOR_IDS } from "@/domain/colors";
+import { BOOKING_STATUSES, DOCUMENT_TYPES, EXPENSE_CATEGORIES } from "@/domain/model";
+import { MEMBER_ROLES } from "@/domain/permissions";
+
+/**
+ * Domain tables. Every row hangs from a property, so isolation is a `property_id` filter.
+ * Users and sessions belong to better-auth (added in feat/auth); `member.user_id` will
+ * reference its `user` table then.
+ */
+
+export const bookingStatus = pgEnum("booking_status", BOOKING_STATUSES);
+export const bookingColor = pgEnum("booking_color", BOOKING_COLOR_IDS);
+export const documentType = pgEnum("document_type", DOCUMENT_TYPES);
+export const expenseCategory = pgEnum("expense_category", EXPENSE_CATEGORIES);
+export const memberRole = pgEnum("member_role", MEMBER_ROLES);
+
+const id = () =>
+  uuid("id")
+    .primaryKey()
+    .default(sql`uuidv7()`);
+const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+const plainDate = (name: string) => date(name, { mode: "string" });
+
+export const property = pgTable("property", {
+  id: id(),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  description: text("description"),
+  createdAt: createdAt(),
+});
+
+export const member = pgTable(
+  "member",
+  {
+    propertyId: uuid("property_id")
+      .notNull()
+      .references(() => property.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull(),
+    role: memberRole("role").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.propertyId, t.userId] }), index().on(t.userId)],
+);
+
+export const contact = pgTable(
+  "contact",
+  {
+    id: id(),
+    propertyId: uuid("property_id")
+      .notNull()
+      .references(() => property.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    phone: text("phone"),
+    email: text("email"),
+    city: text("city"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    // Names identify returning guests: unique per property, case-insensitively.
+    uniqueIndex("contact_property_name_unique").on(t.propertyId, sql`lower(${t.name})`),
+  ],
+);
+
+export const booking = pgTable(
+  "booking",
+  {
+    id: id(),
+    propertyId: uuid("property_id")
+      .notNull()
+      .references(() => property.id, { onDelete: "cascade" }),
+    code: text("code"),
+    contactId: uuid("contact_id"),
+    checkIn: plainDate("check_in").notNull(),
+    checkOut: plainDate("check_out").notNull(),
+    guests: integer("guests").notNull(),
+    status: bookingStatus("status").notNull(),
+    nightlyRate: integer("nightly_rate").notNull().default(0),
+    customTotal: integer("custom_total"),
+    deposit: integer("deposit").notNull().default(0),
+    color: bookingColor("color").notNull().default("sea"),
+    notes: text("notes"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    foreignKey({ columns: [t.contactId], foreignColumns: [contact.id] }).onDelete("restrict"),
+    index().on(t.propertyId, t.checkIn),
+    uniqueIndex("booking_property_code_unique").on(t.propertyId, t.code),
+    check("booking_dates", sql`${t.checkOut} > ${t.checkIn}`),
+    check("booking_guests", sql`${t.guests} between 1 and 8`),
+    check(
+      "booking_owner_use_has_no_contact",
+      sql`(${t.status} = 'owner_use') = (${t.contactId} is null)`,
+    ),
+    check(
+      "booking_amounts",
+      sql`${t.nightlyRate} >= 0 and ${t.deposit} >= 0 and coalesce(${t.customTotal}, 0) >= 0`,
+    ),
+  ],
+);
+
+export const bookingDocument = pgTable(
+  "booking_document",
+  {
+    id: id(),
+    bookingId: uuid("booking_id")
+      .notNull()
+      .references(() => booking.id, { onDelete: "cascade" }),
+    type: documentType("type").notNull(),
+    fileName: text("file_name").notNull(),
+    size: integer("size").notNull(),
+    storageKey: text("storage_key").notNull(),
+    uploadedAt: timestamp("uploaded_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index().on(t.bookingId)],
+);
+
+export const expense = pgTable(
+  "expense",
+  {
+    id: id(),
+    propertyId: uuid("property_id")
+      .notNull()
+      .references(() => property.id, { onDelete: "cascade" }),
+    date: plainDate("date").notNull(),
+    category: expenseCategory("category").notNull(),
+    description: text("description").notNull(),
+    amount: integer("amount").notNull().default(0),
+    chargedToGuest: boolean("charged_to_guest").notNull().default(false),
+    pending: boolean("pending").notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.propertyId, t.date), check("expense_amount", sql`${t.amount} >= 0`)],
+);
