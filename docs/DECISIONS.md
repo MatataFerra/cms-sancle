@@ -18,6 +18,13 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 - Auth: **better-auth** — email/password + Google, `organization` plugin modelling properties; mail via **Resend** + React Email.
 - Quality: ESLint (typescript-eslint strictTypeChecked), Prettier + Tailwind plugin, simple-git-hooks + lint-staged + commitlint, Vitest now / Playwright later.
 
+## Domain (stage 2)
+- Bookings store the **palette id** (`sea`, `ocean`…), not the hex, so colors map to theme tokens and adapt to dark mode. Owner use has its own reserved color outside the palette.
+- Owner-use bookings have `code: null` (shown as `—`) and `contactId: null`; the schema enforces both.
+- Monthly income is prorated with exact fractions and rounded once at the end (integer ARS).
+- `admin` may delete documents (to fix wrong uploads); deleting bookings and expenses stays owner-only.
+- Domain functions are pure and take `today` explicitly; callers pass `todayInArgentina()`.
+
 ## Repo & deploy
 - Public GitHub repo `cms-sancle`; `main` + `feat/...`; Conventional Commits in English. No license (all rights reserved).
 - `docs/prototipo.html` and `.env*` never committed.
@@ -26,6 +33,6 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 
 ## Stages
 1. Infra + visual shell ✅
-2. Domain logic in `src/domain/` with tests (incl. Jan 2027 acceptance: net $2.136.000) and permissions.
+2. Domain logic in `src/domain/` with tests (incl. Jan 2027 acceptance: net $2.136.000) and permissions ✅
 3. Calendar and all screens on local data (two seeded properties, simulated user with role switcher).
 4. Neon + Drizzle → better-auth + organizations + Resend → R2 documents.

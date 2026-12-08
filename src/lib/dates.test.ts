@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  addDays,
+  daysBetween,
   formatYearMonth,
+  fromEpochDay,
+  monthBounds,
   parseYearMonth,
   plainDateSchema,
   shiftYearMonth,
+  toEpochDay,
   todayInArgentina,
   type YearMonth,
 } from "./dates";
@@ -45,5 +50,26 @@ describe("year-month helpers", () => {
 
   it("formats in Spanish", () => {
     expect(formatYearMonth("2026-12" as YearMonth)).toBe("diciembre 2026");
+  });
+});
+
+describe("plain date arithmetic", () => {
+  const d = (value: string) => plainDateSchema.parse(value);
+
+  it("counts days across month and year boundaries", () => {
+    expect(daysBetween(d("2026-12-26"), d("2027-01-02"))).toBe(7);
+  });
+
+  it("adds days without time-zone drift", () => {
+    expect(addDays(d("2027-02-28"), 1)).toBe("2027-03-01");
+    expect(fromEpochDay(toEpochDay(d("2027-01-31")))).toBe("2027-01-31");
+  });
+
+  it("gives half-open month bounds", () => {
+    expect(monthBounds("2027-02" as YearMonth)).toEqual({
+      start: "2027-02-01",
+      end: "2027-03-01",
+      days: 28,
+    });
   });
 });
