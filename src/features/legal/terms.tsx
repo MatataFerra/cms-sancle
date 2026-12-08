@@ -376,11 +376,12 @@ const SECTIONS: LegalSection[] = [
           diferencia, te proponemos primero escribirnos a {mail} para buscar una solución.
         </P>
         <P>
-          Si usás el Servicio como consumidor, son competentes los tribunales de tu domicilio, según
-          el artículo 36 de la Ley 24.240 y el artículo 2654 del Código Civil y Comercial. En los
-          demás casos, son competentes los tribunales ordinarios del Departamento Judicial de
-          Dolores, provincia de Buenos Aires. También podés acudir a la autoridad de defensa del
-          consumidor de tu jurisdicción.
+          Si usás el Servicio como consumidor, son competentes los tribunales del lugar donde
+          recibís el Servicio, que es tu domicilio, según el artículo 1109 del Código Civil y
+          Comercial; cualquier pacto en contrario se tiene por no escrito. En los demás casos, son
+          competentes los tribunales ordinarios del Departamento Judicial de Dolores, provincia de
+          Buenos Aires. También podés acudir a la autoridad de defensa del consumidor de tu
+          jurisdicción.
         </P>
       </>
     ),

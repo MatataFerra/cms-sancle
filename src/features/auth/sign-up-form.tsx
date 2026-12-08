@@ -112,10 +112,12 @@ export function SignUpForm({
           Al crear tu cuenta aceptás los{" "}
           <Link href={routes.terms()} target="_blank">
             Términos y condiciones
+            <span className="sr-only"> (se abre en otra pestaña)</span>
           </Link>{" "}
           y la{" "}
           <Link href={routes.privacy()} target="_blank">
             Política de privacidad
+            <span className="sr-only"> (se abre en otra pestaña)</span>
           </Link>
           .
         </p>
