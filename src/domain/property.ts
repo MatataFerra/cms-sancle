@@ -38,3 +38,9 @@ export type InvitationInput = z.input<typeof invitationInputSchema>;
 export const INVITATION_TTL_DAYS = 7;
 
 export const ROLE_LABEL = { owner: "Propietario", admin: "Administrador" } as const;
+
+/** What each role can do, as the invite forms explain it. */
+export const ROLE_HINT = {
+  owner: "Todo, incluido el resultado del mes y borrar.",
+  admin: "Reservas, gastos, contactos y documentos. No ve ingresos ni neto, ni borra.",
+} as const;

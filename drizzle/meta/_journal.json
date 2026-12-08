@@ -43,6 +43,13 @@
       "when": 1796704053143,
       "tag": "0005_shared_contacts",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796708971056,
+      "tag": "0006_invitation_batch",
+      "breakpoints": true
     }
   ]
 }

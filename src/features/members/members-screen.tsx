@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { use, useState, useTransition, type SubmitEvent } from "react";
 
@@ -14,16 +15,12 @@ import {
   removeMemberAction,
 } from "@/data/server/membership-actions";
 import type { MemberRole } from "@/domain/permissions";
-import { ROLE_LABEL } from "@/domain/property";
+import { ROLE_HINT, ROLE_LABEL } from "@/domain/property";
 import { useProperty } from "@/features/property/property-context";
 import { formatDateWithYear, initials } from "@/lib/format";
 import type { PlainDate } from "@/lib/dates";
 import { formText } from "@/lib/form";
-
-const ROLE_HINT: Record<MemberRole, string> = {
-  owner: "Todo, incluido el resultado del mes y borrar.",
-  admin: "Reservas, gastos, contactos y documentos. No ve ingresos ni neto, ni borra.",
-};
+import { routes } from "@/lib/routes";
 
 export function MembersScreen({ view }: { view: Promise<MembersView | null> }) {
   const data = use(view);
@@ -34,7 +31,10 @@ export function MembersScreen({ view }: { view: Promise<MembersView | null> }) {
     <div className="grid items-start gap-[22px] lg:grid-cols-[minmax(0,1fr)_380px]">
       <SectionCard className="p-[22px]">
         <h2 className="font-display text-[22px] font-extrabold">Miembros</h2>
-        <p className="mb-3 text-[13px] text-ink-3">Quiénes gestionan {property.name}.</p>
+        <p className="mb-3 text-[13px] text-ink-3">
+          Quiénes gestionan {property.name}. Para dar acceso a varias propiedades a la vez, usá{" "}
+          <Link href={routes.team()}>Equipo</Link>.
+        </p>
         <ul className="flex flex-col">
           {data.members.map((m) => (
             <MemberRow
