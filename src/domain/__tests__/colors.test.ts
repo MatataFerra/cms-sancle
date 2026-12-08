@@ -7,7 +7,7 @@ import {
   LIGHT_TEXT,
   OWNER_USE_HEX,
   textColorOn,
-} from "./colors";
+} from "../colors";
 
 describe("textColorOn", () => {
   it("uses white on dark palette colors and dark text on light ones", () => {

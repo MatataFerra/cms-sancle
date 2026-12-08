@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { seedBookings, seedExpenses } from "@/data/seed";
 
-import { canChargeToGuest, stayForDate, stayIncidents } from "./expense-stay";
+import { canChargeToGuest, stayForDate, stayIncidents } from "../expense-stay";
 import { date } from "./test-utils";
 
 describe("stayForDate", () => {

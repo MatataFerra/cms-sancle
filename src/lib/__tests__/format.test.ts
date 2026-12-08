@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatInteger, formatMoney } from "./format";
+import { formatInteger, formatMoney } from "../format";
 
 describe("formatMoney", () => {
   it("formats integer pesos with es-AR separators and no decimals", () => {

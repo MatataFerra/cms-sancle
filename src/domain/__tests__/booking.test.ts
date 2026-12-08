@@ -13,8 +13,8 @@ import {
   overlaps,
   turnoverOn,
   upcomingStays,
-} from "./booking";
-import { bookingSchema, type Booking } from "./model";
+} from "../booking";
+import { bookingSchema, type Booking } from "../model";
 import { date } from "./test-utils";
 
 const byId = (id: string) => {

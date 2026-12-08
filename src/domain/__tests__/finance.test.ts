@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { seedBookings, seedExpenses } from "@/data/seed";
 
-import { monthlyFinance } from "./finance";
+import { monthlyFinance } from "../finance";
 import { month } from "./test-utils";
 
 describe("monthlyFinance — spec §8 acceptance (January 2027)", () => {

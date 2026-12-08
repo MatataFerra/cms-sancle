@@ -12,7 +12,7 @@ import {
   toEpochDay,
   todayInArgentina,
   type YearMonth,
-} from "./dates";
+} from "../dates";
 
 describe("todayInArgentina", () => {
   it("keeps the Argentine date after 21:00 local, when UTC has already rolled over", () => {
