@@ -12,8 +12,19 @@ import { routes } from "@/lib/routes";
 const item =
   "flex min-h-11 w-full cursor-pointer items-center rounded-lg px-3 text-left text-sm font-medium text-ink no-underline outline-none data-[highlighted]:bg-hover";
 
-/** Avatar button with the account menu: properties, team, members (owners) and sign out. */
-export function UserMenu({ user, membersHref }: { user: CurrentUser; membersHref?: string }) {
+/**
+ * Avatar button with the account menu: properties, team (only for owners: an admin has no
+ * one to manage), members and sign out.
+ */
+export function UserMenu({
+  user,
+  membersHref,
+  showTeam,
+}: {
+  user: CurrentUser;
+  membersHref?: string;
+  showTeam: boolean;
+}) {
   const router = useRouter();
   return (
     <Menu.Root>
@@ -38,9 +49,11 @@ export function UserMenu({ user, membersHref }: { user: CurrentUser; membersHref
             >
               Mis propiedades
             </Menu.LinkItem>
-            <Menu.LinkItem closeOnClick render={<Link href={routes.team()} />} className={item}>
-              Equipo
-            </Menu.LinkItem>
+            {showTeam && (
+              <Menu.LinkItem closeOnClick render={<Link href={routes.team()} />} className={item}>
+                Equipo
+              </Menu.LinkItem>
+            )}
             {membersHref && (
               <Menu.LinkItem closeOnClick render={<Link href={membersHref} />} className={item}>
                 Miembros e invitaciones

@@ -13,7 +13,7 @@ import { routes } from "@/lib/routes";
 export const metadata: Metadata = { title: "Equipo" };
 
 async function AccountMenu() {
-  return <UserMenu user={await getCurrentUser()} />;
+  return <UserMenu user={await getCurrentUser()} showTeam />;
 }
 
 async function Team() {

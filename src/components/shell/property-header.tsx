@@ -6,6 +6,7 @@ import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { upcomingStays } from "@/domain/booking";
 import { useCan, useProperty } from "@/features/property/property-context";
 import { cn } from "@/lib/cn";
+import { can } from "@/domain/permissions";
 import { routes } from "@/lib/routes";
 
 import { Logo } from "./logo";
@@ -96,6 +97,7 @@ export function PropertyHeader() {
         <UserMenu
           user={user}
           membersHref={canManageMembers ? routes.members(property.slug) : undefined}
+          showTeam={properties.some((p) => can(p.role, "member:manage"))}
         />
       </div>
     </header>

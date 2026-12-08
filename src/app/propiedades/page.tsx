@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { getCurrentUser } from "@/auth/current-user";
+import { managesAnyProperty } from "@/data/server/queries";
 import { PlusIcon } from "@/components/icons";
 import { Logo } from "@/components/shell/logo";
 import { UserMenu } from "@/components/shell/user-menu";
@@ -17,7 +18,7 @@ import { routes } from "@/lib/routes";
 export const metadata: Metadata = { title: "Propiedades" };
 
 async function AccountMenu() {
-  return <UserMenu user={await getCurrentUser()} />;
+  return <UserMenu user={await getCurrentUser()} showTeam={await managesAnyProperty()} />;
 }
 
 /** "Martes 8 de diciembre": today in Argentina, computed per request. */
