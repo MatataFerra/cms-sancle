@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState, type SubmitEvent } from "react";
 
+import { defaultStay } from "@/domain/date-range";
+
 import { DateRangePicker } from "./date-range-picker";
 
 import { CloseIcon, SwapIcon } from "@/components/icons";
@@ -16,7 +18,6 @@ import type { BookingColor } from "@/domain/colors";
 import { MAX_GUESTS, type Booking, type BookingStatus } from "@/domain/model";
 import { useGuestName, useProperty } from "@/features/property/property-context";
 import {
-  addDays,
   daysBetween,
   plainDateSchema,
   yearMonthOf,
@@ -59,6 +60,7 @@ function initialState(
   booking: Booking | undefined,
   contact: { name: string; phone: string | null; email: string | null } | undefined,
   checkIn: PlainDate,
+  others: readonly Booking[],
 ): FormState {
   if (!booking) {
     return {
@@ -66,8 +68,7 @@ function initialState(
       guestName: "",
       phone: "",
       email: "",
-      checkIn,
-      checkOut: addDays(checkIn, 7),
+      ...defaultStay(checkIn, others),
       guests: "2",
       nightlyRate: "100000",
       deposit: "100000",
@@ -116,8 +117,16 @@ export function BookingForm({
       booking,
       data.contacts.find((c) => c.id === booking?.contactId),
       defaultCheckIn,
+      data.bookings,
     ),
   );
+  // Tapping another free day while the new-booking form is open moves its dates there and
+  // keeps everything else already typed.
+  const [shownCheckIn, setShownCheckIn] = useState(defaultCheckIn);
+  if (!booking && defaultCheckIn !== shownCheckIn) {
+    setShownCheckIn(defaultCheckIn);
+    setForm((current) => ({ ...current, ...defaultStay(defaultCheckIn, data.bookings) }));
+  }
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -155,7 +164,7 @@ export function BookingForm({
   ].filter(Boolean);
 
   const close = () => {
-    router.push(routes.calendar(property.slug, { month, booking: booking?.id }));
+    router.push(routes.calendar(property.slug, { month, booking: booking?.id }), { scroll: false });
   };
 
   async function onSubmit(event: SubmitEvent<HTMLFormElement>) {
@@ -211,6 +220,7 @@ export function BookingForm({
         month: yearMonthOf(result.value.checkIn),
         booking: result.value.id,
       }),
+      { scroll: false },
     );
   }
 
