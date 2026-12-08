@@ -43,5 +43,7 @@ next-env.d.ts
 
 # design prototype (kept local, not published)
 /docs/prototipo.html
+/docs/landing.html
+/docs/landing-brief.md
 /TODO.md
 /.data/
