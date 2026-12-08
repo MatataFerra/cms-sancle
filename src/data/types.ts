@@ -1,6 +1,7 @@
 import type { CurrentUser } from "@/auth/current-user";
 import type { Booking, BookingDocument, Contact, Expense, Payment, Property } from "@/domain/model";
 import type { MemberRole } from "@/domain/permissions";
+import type { NightKind } from "@/domain/property-outlook";
 import type { PlainDate } from "@/lib/dates";
 
 /** Everything a property screen reads, scoped to one property. */
@@ -32,8 +33,22 @@ export type PropertyView = {
   today: PlainDate;
 };
 
+/** A stay as the properties list shows it. */
+export type OutlookStay = {
+  guest: string;
+  checkIn: PlainDate;
+  checkOut: PlainDate;
+  ownerUse: boolean;
+};
+
 export type PropertySummary = Property & {
   role: MemberRole;
+  tonight: OutlookStay | null;
+  nextArrival: OutlookStay | null;
+  /** From tonight, one per night (see OUTLOOK_DAYS). */
+  nights: NightKind[];
+  occupancy: number;
   upcomingStays: number;
-  contacts: number;
+  /** Null when the role can't see money. */
+  receivable: number | null;
 };
