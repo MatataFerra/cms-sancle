@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState, type SubmitEvent } from "react";
 
 import { authClient } from "@/auth/auth-client";
@@ -9,6 +8,7 @@ import { PasswordField } from "@/components/ui/password-field";
 import { Button } from "@/components/ui/button";
 import { Field, FormError, TextInput } from "@/components/ui/field";
 import { formText } from "@/lib/form";
+import { hardNavigate } from "@/lib/navigate";
 import { routes } from "@/lib/routes";
 
 import { AuthSent, authErrorMessage, Divider } from "./auth-ui";
@@ -23,7 +23,6 @@ export function SignUpForm({
   email: string | null;
   googleEnabled: boolean;
 }) {
-  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -47,8 +46,7 @@ export function SignUpForm({
       return;
     }
     if (data.token) {
-      router.replace(next);
-      router.refresh();
+      hardNavigate(next);
     } else {
       setSentTo(email);
     }

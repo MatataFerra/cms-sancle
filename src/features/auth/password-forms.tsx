@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState, type SubmitEvent } from "react";
 
 import { authClient } from "@/auth/auth-client";
@@ -9,6 +8,7 @@ import { PasswordField } from "@/components/ui/password-field";
 import { Button } from "@/components/ui/button";
 import { Field, FormError, TextInput } from "@/components/ui/field";
 import { formText } from "@/lib/form";
+import { hardNavigate } from "@/lib/navigate";
 import { routes } from "@/lib/routes";
 
 import { AuthSent, authErrorMessage, BackToSignIn } from "./auth-ui";
@@ -58,7 +58,6 @@ export function ForgotPasswordForm() {
 }
 
 export function ResetPasswordForm({ token }: { token: string | null }) {
-  const router = useRouter();
   const [error, setError] = useState<string | null>(
     token ? null : "El enlace no es válido o venció. Pedí uno nuevo.",
   );
@@ -94,7 +93,7 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
           variant="ink"
           size="lg"
           onClick={() => {
-            router.replace(routes.signIn());
+            hardNavigate(routes.signIn());
           }}
         >
           Ingresar
