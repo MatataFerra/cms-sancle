@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type SubmitEvent } from "react";
 
 import { CategoryIcon } from "@/components/icons";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Field, FormError, MoneyInput, TextInput } from "@/components/ui/field";
 import { TogglePills } from "@/components/ui/toggle-pills";
@@ -240,18 +241,30 @@ function ExpenseRow({ expense }: { expense: Expense }) {
         {expense.pending ? "Pendiente" : "Resuelto"}
       </button>
       {canDelete && (
-        <button
-          type="button"
-          aria-label={`Eliminar ${expense.description}`}
-          onClick={() => {
-            if (window.confirm(`¿Eliminar “${expense.description}”?`)) {
-              void repository.deleteExpense(expense.id);
-            }
-          }}
-          className="flex size-[34px] items-center justify-center rounded-full text-ink-4 hover:bg-hover hover:text-danger-fg"
-        >
-          ×
-        </button>
+        <ConfirmDialog
+          trigger={
+            <button
+              type="button"
+              aria-label={`Eliminar ${expense.description}`}
+              className="flex size-[34px] items-center justify-center rounded-full text-ink-4 hover:bg-hover hover:text-danger-fg"
+            >
+              ×
+            </button>
+          }
+          title="¿Eliminar el gasto?"
+          description="Sale de la lista y de las cuentas del mes."
+          details={
+            <div className="flex justify-between gap-3">
+              <span className="min-w-0 truncate">{expense.description}</span>
+              <span className="font-semibold">
+                {expense.amount === 0 ? "sin costo" : formatMoney(expense.amount)}
+              </span>
+            </div>
+          }
+          confirmLabel="Eliminar gasto"
+          pendingLabel="Eliminando…"
+          onConfirm={() => repository.deleteExpense(expense.id)}
+        />
       )}
     </li>
   );

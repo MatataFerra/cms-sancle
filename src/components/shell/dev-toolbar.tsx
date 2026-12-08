@@ -6,6 +6,7 @@ import { setRoleOverride } from "@/data/hooks";
 import { resetSampleDataAction, signInAsSampleAdminAction } from "@/data/server/actions";
 import { useProperty } from "@/features/property/property-context";
 import { authClient } from "@/auth/auth-client";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { cn } from "@/lib/cn";
 import { hardNavigate } from "@/lib/navigate";
 import { routes } from "@/lib/routes";
@@ -17,7 +18,6 @@ import { routes } from "@/lib/routes";
 export function DevToolbar() {
   const { role, user } = useProperty();
   const isSample = user.email.endsWith("@ejemplo.invalid");
-  const [resetting, startReset] = useTransition();
   const [switching, startSwitch] = useTransition();
   if (process.env.NODE_ENV === "production") return null;
 
@@ -76,18 +76,21 @@ export function DevToolbar() {
           >
             {switching ? "Entrando…" : "Entrar como Lucas (admin de 1 propiedad)"}
           </button>
-          <button
-            type="button"
-            disabled={resetting}
-            onClick={() => {
-              if (window.confirm("¿Restaurar los datos de ejemplo? Se pierden los cambios.")) {
-                startReset(() => resetSampleDataAction());
-              }
-            }}
-            className="h-8 rounded-full px-3 font-semibold text-ink-2 hover:bg-hover disabled:opacity-50"
-          >
-            {resetting ? "Restaurando…" : "Restaurar datos de ejemplo"}
-          </button>
+          <ConfirmDialog
+            trigger={
+              <button
+                type="button"
+                className="h-8 rounded-full px-3 font-semibold text-ink-2 hover:bg-hover disabled:opacity-50"
+              >
+                Restaurar datos de ejemplo
+              </button>
+            }
+            title="¿Restaurar los datos de ejemplo?"
+            description="Vuelven las propiedades de ejemplo como al principio. Se pierde lo que cambiaste en ellas."
+            confirmLabel="Restaurar"
+            pendingLabel="Restaurando…"
+            onConfirm={() => resetSampleDataAction()}
+          />
         </>
       )}
     </div>

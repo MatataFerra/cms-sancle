@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { PencilIcon, SwapIcon, TrashIcon } from "@/components/icons";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Button, buttonClass } from "@/components/ui/button";
 import { useRepository } from "@/data/hooks";
 import { adjacentStays } from "@/domain/booking-input";
@@ -193,18 +194,31 @@ export function BookingDetail({
 
       {canDelete && (
         <div className="flex justify-end px-[22px] pt-2 pb-[18px]">
-          <Button
-            variant="danger"
-            size="sm"
-            onClick={() => {
-              if (window.confirm(`¿Eliminar la reserva de ${guestName(booking)}?`)) {
-                void repository.deleteBooking(booking.id).then(onDeleted);
-              }
+          <ConfirmDialog
+            trigger={
+              <Button variant="danger" size="sm">
+                <TrashIcon size={14} />
+                Eliminar reserva
+              </Button>
+            }
+            title="¿Eliminar la reserva?"
+            description="Se borran también sus pagos y documentos. No se puede deshacer."
+            details={
+              <>
+                <div className="font-semibold">{guestName(booking)}</div>
+                <div className="text-[13px] text-ink-3">
+                  {formatShortDate(booking.checkIn)} → {formatShortDate(booking.checkOut)} · {n}{" "}
+                  {n === 1 ? "noche" : "noches"}
+                </div>
+              </>
+            }
+            confirmLabel="Eliminar reserva"
+            pendingLabel="Eliminando…"
+            onConfirm={async () => {
+              await repository.deleteBooking(booking.id);
+              onDeleted();
             }}
-          >
-            <TrashIcon size={14} />
-            Eliminar reserva
-          </Button>
+          />
         </div>
       )}
     </article>

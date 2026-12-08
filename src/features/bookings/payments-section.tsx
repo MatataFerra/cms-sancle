@@ -3,6 +3,7 @@
 import { useState, type SubmitEvent } from "react";
 
 import { CheckIcon, CloseIcon } from "@/components/icons";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Field, FormError, MoneyInput, TextInput } from "@/components/ui/field";
 import { useRepository } from "@/data/hooks";
@@ -94,18 +95,28 @@ export function PaymentsSection({
             <span className="flex items-center gap-1">
               {formatMoney(payment.amount)}
               {canUpdate && (
-                <button
-                  type="button"
-                  aria-label={`Borrar el pago de ${formatMoney(payment.amount)} del ${formatShortDate(payment.paidOn)}`}
-                  className="-mr-2 flex size-9 items-center justify-center rounded-lg text-ink-4 hover:bg-hover hover:text-danger-fg"
-                  onClick={() => {
-                    if (window.confirm(`¿Borrar el pago de ${formatMoney(payment.amount)}?`)) {
-                      void repository.removePayment(payment.id);
-                    }
-                  }}
-                >
-                  <CloseIcon size={14} />
-                </button>
+                <ConfirmDialog
+                  trigger={
+                    <button
+                      type="button"
+                      aria-label={`Borrar el pago de ${formatMoney(payment.amount)} del ${formatShortDate(payment.paidOn)}`}
+                      className="-mr-2 flex size-9 items-center justify-center rounded-lg text-ink-4 hover:bg-hover hover:text-danger-fg"
+                    >
+                      <CloseIcon size={14} />
+                    </button>
+                  }
+                  title="¿Borrar el pago?"
+                  description="Vuelve a sumarse a lo que falta cobrar de esta reserva."
+                  details={
+                    <div className="flex justify-between gap-3">
+                      <span>Pago del {formatShortDate(payment.paidOn)}</span>
+                      <span className="font-semibold">{formatMoney(payment.amount)}</span>
+                    </div>
+                  }
+                  confirmLabel="Borrar pago"
+                  pendingLabel="Borrando…"
+                  onConfirm={() => repository.removePayment(payment.id)}
+                />
               )}
             </span>
           </li>

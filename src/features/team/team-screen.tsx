@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useOptimistic, useState, useTransition, type SubmitEvent } from "react";
 
 import { CheckIcon } from "@/components/icons";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { FormError, TextInput } from "@/components/ui/field";
 import { SectionCard } from "@/components/ui/section-card";
@@ -326,17 +327,26 @@ function InvitationCard({
           >
             Reenviar
           </Button>
-          <Button
-            variant="danger"
-            size="sm"
-            disabled={pending}
-            onClick={() => {
-              if (!window.confirm(`¿Cancelar la invitación de ${invitation.email}?`)) return;
-              start(() => cancelTeamInvitationAction(invitation.batchId));
-            }}
-          >
-            Cancelar
-          </Button>
+          <ConfirmDialog
+            trigger={
+              <Button variant="danger" size="sm" disabled={pending}>
+                Cancelar
+              </Button>
+            }
+            title="¿Cancelar la invitación?"
+            description="El link del mail deja de funcionar. Si cambiás de idea, mandás una nueva."
+            details={
+              <>
+                <div className="font-semibold">{invitation.email}</div>
+                <div className="text-[13px] text-ink-3">
+                  {ROLE_LABEL[invitation.role]} de {names}
+                </div>
+              </>
+            }
+            confirmLabel="Cancelar invitación"
+            pendingLabel="Cancelando…"
+            onConfirm={() => cancelTeamInvitationAction(invitation.batchId)}
+          />
         </div>
       </div>
       {notice &&
