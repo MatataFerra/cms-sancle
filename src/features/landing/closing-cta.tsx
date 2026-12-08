@@ -6,7 +6,7 @@ export function ClosingCta() {
   return (
     <section
       aria-labelledby="cierre-titulo"
-      className="mx-auto mb-12 box-border max-w-[1360px] px-4 sm:px-8"
+      className="mx-auto mb-10 box-border max-w-[1360px] px-4 sm:px-8"
     >
       <div className="relative flex flex-wrap items-center justify-between gap-6 overflow-hidden rounded-[28px] bg-inverse px-7 pt-9 pb-10 text-on-inverse sm:px-11 sm:py-10">
         {/* The lifeguard stripe, along the bottom edge this time. */}
@@ -32,9 +32,6 @@ export function ClosingCta() {
           <SignInCta className="shadow-none" />
         </div>
       </div>
-      <p className="mx-1 mt-5 mb-0 text-[13px] text-ink-4">
-        Sancle · administratupropiedad.com.ar · Hecho en San Clemente del Tuyú, Buenos Aires
-      </p>
     </section>
   );
 }

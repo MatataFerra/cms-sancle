@@ -1,17 +1,9 @@
-import Link from "next/link";
+import type { Metadata } from "next";
 
-import { routes } from "@/lib/routes";
+import { NotFoundPage } from "@/features/not-found/not-found-page";
+
+export const metadata: Metadata = { title: "Página no encontrada" };
 
 export default function NotFound() {
-  return (
-    <main className="mx-auto flex max-w-xl flex-col items-start gap-3 px-4 py-24 sm:px-8">
-      <p className="section-label text-ink-3">Error 404</p>
-      <h1 className="font-display text-3xl font-extrabold tracking-[-0.02em]">
-        No encontramos esa página
-      </h1>
-      <Link href={routes.properties()} className="font-semibold">
-        Volver a tus propiedades
-      </Link>
-    </main>
-  );
+  return <NotFoundPage />;
 }

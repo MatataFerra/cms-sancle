@@ -108,6 +108,19 @@ export function SignUpForm({
           required
         />
         {error && <FormError>{error}</FormError>}
+        <p className="text-[13px] leading-relaxed text-ink-3">
+          Al crear tu cuenta aceptás los{" "}
+          <Link href={routes.terms()} target="_blank">
+            Términos y condiciones
+            <span className="sr-only"> (se abre en otra pestaña)</span>
+          </Link>{" "}
+          y la{" "}
+          <Link href={routes.privacy()} target="_blank">
+            Política de privacidad
+            <span className="sr-only"> (se abre en otra pestaña)</span>
+          </Link>
+          .
+        </p>
         <Button type="submit" variant="ink" size="lg" disabled={pending}>
           {pending ? "Creando cuenta…" : "Crear cuenta"}
         </Button>

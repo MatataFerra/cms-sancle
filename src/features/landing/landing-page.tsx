@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { LockIcon, SwapIcon } from "@/components/icons";
 import { Logo } from "@/components/shell/logo";
+import { SiteFooter } from "@/components/shell/site-footer";
 import { routes } from "@/lib/routes";
 
 import { ClosingCta } from "./closing-cta";
@@ -147,6 +148,7 @@ export function LandingPage() {
       </section>
 
       <ClosingCta />
+      <SiteFooter />
     </div>
   );
 }
