@@ -210,8 +210,8 @@ importers:
         specifier: ^4.4.0
         version: 4.4.0
       disposable-check:
-        specifier: 0.2.2
-        version: 0.2.2
+        specifier: 0.2.3
+        version: 0.2.3
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@neondatabase/serverless@1.2.2)(kysely@0.29.9)
@@ -2521,8 +2521,8 @@ packages:
     resolution: {integrity: sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==}
     engines: {node: '>=8'}
 
-  disposable-check@0.2.2:
-    resolution: {integrity: sha512-tpchpymLIR4sA1V+c1OUfFjLNPJ8uoH2zMX403nlWOC6SOML+nqN6dxPKAByGy91DKPHrSS5/9Y4o6NZby51dg==}
+  disposable-check@0.2.3:
+    resolution: {integrity: sha512-WwjXbs2RbtL4a5hZVF3afqD+5AT8UrqXDVqVNr9mIbZLPJ5a7UuVZxIgFEjBxgTGNWRK8IVbjTWaaA5MwYuGDw==}
     engines: {node: '>=22.12'}
 
   doctrine@2.1.0:
@@ -6034,7 +6034,7 @@ snapshots:
 
   detect-libc@2.1.2: {}
 
-  disposable-check@0.2.2: {}
+  disposable-check@0.2.3: {}
 
   doctrine@2.1.0:
     dependencies:
