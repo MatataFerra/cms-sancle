@@ -21,6 +21,7 @@ Node 26 (`nvm use`), pnpm 12.
 | `pnpm db:generate --name x`     | new SQL migration from `src/db/schema.ts` (commit it)            |
 | `pnpm db:migrate`               | apply migrations to `DATABASE_URL_UNPOOLED` (local: Neon `dev`)  |
 | `scripts/setup-production.sh`   | guided setup of Google, Resend, R2 and Vercel production env     |
+| `scripts/setup-domain.sh`       | custom domain: Vercel DNS, Resend, Google, R2 CORS, switch-over  |
 | `pnpm db:seed <email>`          | load the spec sample data for an existing user (dev branch only) |
 
 ## Conventions
