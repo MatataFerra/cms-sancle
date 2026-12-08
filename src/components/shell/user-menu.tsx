@@ -2,11 +2,11 @@
 
 import { Menu } from "@base-ui/react/menu";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 
 import { authClient } from "@/auth/auth-client";
 import type { CurrentUser } from "@/auth/current-user";
 import { initials } from "@/lib/format";
+import { hardNavigate } from "@/lib/navigate";
 import { routes } from "@/lib/routes";
 
 const item =
@@ -25,7 +25,6 @@ export function UserMenu({
   membersHref?: string;
   showTeam: boolean;
 }) {
-  const router = useRouter();
   return (
     <Menu.Root>
       <Menu.Trigger
@@ -64,8 +63,7 @@ export function UserMenu({
               className={item}
               onClick={() => {
                 void authClient.signOut().then(() => {
-                  router.replace(routes.signIn());
-                  router.refresh();
+                  hardNavigate(routes.signIn());
                 });
               }}
             >

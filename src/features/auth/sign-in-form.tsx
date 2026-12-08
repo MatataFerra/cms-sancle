@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState, type SubmitEvent } from "react";
 
 import { authClient } from "@/auth/auth-client";
@@ -9,6 +8,7 @@ import { PasswordField } from "@/components/ui/password-field";
 import { Button } from "@/components/ui/button";
 import { Field, FormError, TextInput } from "@/components/ui/field";
 import { formText } from "@/lib/form";
+import { hardNavigate } from "@/lib/navigate";
 import { routes } from "@/lib/routes";
 
 import { authErrorMessage, Divider } from "./auth-ui";
@@ -23,7 +23,6 @@ export function SignInForm({
   googleEnabled: boolean;
   initialError: string | null;
 }) {
-  const router = useRouter();
   const [error, setError] = useState(initialError);
   const [pending, setPending] = useState(false);
 
@@ -41,8 +40,7 @@ export function SignInForm({
       setError(authErrorMessage(error));
       return;
     }
-    router.replace(next);
-    router.refresh();
+    hardNavigate(next);
   }
 
   return (

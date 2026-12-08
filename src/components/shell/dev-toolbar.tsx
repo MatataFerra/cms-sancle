@@ -7,6 +7,7 @@ import { resetSampleDataAction, signInAsSampleAdminAction } from "@/data/server/
 import { useProperty } from "@/features/property/property-context";
 import { authClient } from "@/auth/auth-client";
 import { cn } from "@/lib/cn";
+import { hardNavigate } from "@/lib/navigate";
 import { routes } from "@/lib/routes";
 
 /**
@@ -54,7 +55,7 @@ export function DevToolbar() {
             type="button"
             onClick={() => {
               void authClient.signOut().then(() => {
-                window.location.assign(routes.signIn());
+                hardNavigate(routes.signIn());
               });
             }}
             className="h-8 rounded-full px-3 font-semibold text-ink-2 hover:bg-hover"

@@ -3,11 +3,10 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { getSession } from "@/auth/current-user";
-import { Logo } from "@/components/shell/logo";
 import { buttonClass } from "@/components/ui/button";
 import { findInvitation } from "@/data/server/invitations";
 import { ROLE_LABEL } from "@/domain/property";
-import { AuthFallback } from "@/features/auth/auth-ui";
+import { AuthFallback, AuthFrame, AuthHeading } from "@/features/auth/auth-ui";
 import { AcceptInvitation, SignOutAndContinue } from "@/features/members/accept-invitation";
 import { routes } from "@/lib/routes";
 
@@ -20,24 +19,33 @@ async function Invitation({ params }: { params: PageProps<"/invitacion/[id]">["p
   if (!invitation || invitation.expired) {
     return (
       <>
-        <h1 className="font-display text-[26px] font-extrabold">La invitación no es válida</h1>
-        <p className="mt-2 text-sm text-ink-3">
-          Venció, ya se usó o fue cancelada. Pedile al propietario que te mande una nueva.
-        </p>
+        <AuthHeading
+          title="La invitación no es válida"
+          subtitle="Venció, ya se usó o fue cancelada. Pedile al propietario que te mande una nueva."
+        />
+        <Link
+          href={routes.signIn()}
+          className={buttonClass({ variant: "outline", size: "lg", className: "w-full" })}
+        >
+          Volver a ingresar
+        </Link>
       </>
     );
   }
 
   const intro = (
     <>
-      <h1 className="font-display text-[26px] leading-tight font-extrabold">
-        Te invitaron a {invitation.propertyNames}
-      </h1>
-      <p className="mt-2 mb-6 text-sm text-ink-3">
-        {invitation.inviterName} te sumó como {ROLE_LABEL[invitation.role].toLowerCase()}
-        {invitation.propertyCount > 1 && ` de las ${String(invitation.propertyCount)} propiedades`}.
-        La invitación es para <strong className="text-ink">{invitation.email}</strong>.
-      </p>
+      <AuthHeading
+        title={`Te invitaron a ${invitation.propertyNames}`}
+        subtitle={
+          <>
+            {invitation.inviterName} te sumó como {ROLE_LABEL[invitation.role].toLowerCase()}
+            {invitation.propertyCount > 1 &&
+              ` de las ${String(invitation.propertyCount)} propiedades`}
+            . La invitación es para <strong className="text-ink">{invitation.email}</strong>.
+          </>
+        }
+      />
     </>
   );
 
@@ -85,13 +93,10 @@ async function Invitation({ params }: { params: PageProps<"/invitacion/[id]">["p
 
 export default function InvitationPage(props: PageProps<"/invitacion/[id]">) {
   return (
-    <div className="mx-auto flex max-w-[440px] flex-col gap-6 px-4 py-8">
-      <Logo />
-      <main className="rounded-card border border-line bg-card p-6 sm:p-8">
-        <Suspense fallback={<AuthFallback />}>
-          <Invitation params={props.params} />
-        </Suspense>
-      </main>
-    </div>
+    <AuthFrame>
+      <Suspense fallback={<AuthFallback head fields={0} actions={2} links={0} />}>
+        <Invitation params={props.params} />
+      </Suspense>
+    </AuthFrame>
   );
 }

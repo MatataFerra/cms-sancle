@@ -19,7 +19,7 @@ export default function ResetPasswordPage(props: PageProps<"/restablecer">) {
   return (
     <>
       <AuthHeading title="Contraseña nueva" />
-      <Suspense fallback={<AuthFallback />}>
+      <Suspense fallback={<AuthFallback fields={1} hints={1} links={1} />}>
         <Reset searchParams={props.searchParams} />
       </Suspense>
     </>

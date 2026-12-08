@@ -14,6 +14,18 @@ export type CurrentUser = { id: string; name: string; email: string };
 export const getSession = cache(async () => auth.api.getSession({ headers: await headers() }));
 
 /**
+ * The session checked against the database, skipping the 5-minute cookie cache. For the
+ * signed-out screens, which redirect when you're already in: a cached session can outlive a
+ * revoked one (password reset) and send you back and forth between /ingresar and the app.
+ */
+export async function getFreshSession() {
+  return auth.api.getSession({
+    headers: await headers(),
+    query: { disableCookieCache: true },
+  });
+}
+
+/**
  * The signed-in user. Redirects to /ingresar when there's no valid session — every data
  * query and Server Action goes through this, so the proxy's cookie check is only a shortcut.
  */

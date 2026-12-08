@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState, type SubmitEvent } from "react";
 
 import { authClient } from "@/auth/auth-client";
@@ -9,9 +8,10 @@ import { PasswordField } from "@/components/ui/password-field";
 import { Button } from "@/components/ui/button";
 import { Field, FormError, TextInput } from "@/components/ui/field";
 import { formText } from "@/lib/form";
+import { hardNavigate } from "@/lib/navigate";
 import { routes } from "@/lib/routes";
 
-import { authErrorMessage } from "./auth-ui";
+import { AuthSent, authErrorMessage, BackToSignIn } from "./auth-ui";
 
 export function ForgotPasswordForm() {
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -31,10 +31,15 @@ export function ForgotPasswordForm() {
 
   if (sentTo) {
     return (
-      <p role="status" className="text-sm text-ink-2">
-        Si <strong>{sentTo}</strong> tiene una cuenta, te llega un mail con un enlace para elegir
-        una contraseña nueva. Vence en 1 hora.
-      </p>
+      <AuthSent
+        email={sentTo}
+        onRetry={() => {
+          setSentTo(null);
+        }}
+      >
+        Si ese email tiene una cuenta, te llega un enlace para elegir una contraseña nueva. Vence en
+        1 hora.
+      </AuthSent>
     );
   }
 
@@ -47,19 +52,17 @@ export function ForgotPasswordForm() {
       <Button type="submit" variant="ink" size="lg" disabled={pending}>
         {pending ? "Enviando…" : "Enviar enlace"}
       </Button>
-      <Link href={routes.signIn()} className="text-sm">
-        Volver a ingresar
-      </Link>
+      <BackToSignIn />
     </form>
   );
 }
 
 export function ResetPasswordForm({ token }: { token: string | null }) {
-  const router = useRouter();
   const [error, setError] = useState<string | null>(
     token ? null : "El enlace no es válido o venció. Pedí uno nuevo.",
   );
   const [pending, setPending] = useState(false);
+  const [done, setDone] = useState(false);
 
   async function onSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -73,7 +76,30 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
       setError(authErrorMessage(error));
       return;
     }
-    router.replace(routes.signIn());
+    // The reset revoked every session; drop this browser's cookies too, so the cached one
+    // doesn't keep you half signed in.
+    await authClient.signOut().catch(() => undefined);
+    setDone(true);
+  }
+
+  if (done) {
+    return (
+      <div role="status" className="flex flex-col gap-5">
+        <p className="text-sm leading-relaxed text-ink-2">
+          Listo, guardamos tu contraseña nueva. Por seguridad cerramos las sesiones abiertas:
+          ingresá de nuevo.
+        </p>
+        <Button
+          variant="ink"
+          size="lg"
+          onClick={() => {
+            hardNavigate(routes.signIn());
+          }}
+        >
+          Ingresar
+        </Button>
+      </div>
+    );
   }
 
   return (
@@ -91,11 +117,10 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
       <Button type="submit" variant="ink" size="lg" disabled={pending || !token}>
         {pending ? "Guardando…" : "Guardar contraseña"}
       </Button>
-      {!token && (
-        <Link href={routes.forgotPassword()} className="text-sm">
-          Pedir un enlace nuevo
-        </Link>
-      )}
+      <div className="mt-1 flex flex-wrap justify-between gap-2 text-sm">
+        {!token && <Link href={routes.forgotPassword()}>Pedir un enlace nuevo</Link>}
+        <Link href={routes.signIn()}>Volver a ingresar</Link>
+      </div>
     </form>
   );
 }

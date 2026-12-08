@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { isGoogleEnabled } from "@/auth/auth";
-import { getSession } from "@/auth/current-user";
+import { getFreshSession } from "@/auth/current-user";
 import { findInvitation } from "@/data/server/invitations";
 import { AuthFallback, AuthHeading } from "@/features/auth/auth-ui";
 import { SignUpForm } from "@/features/auth/sign-up-form";
@@ -19,7 +19,7 @@ async function SignUp({
   const { invitacion } = await searchParams;
   const invitation = typeof invitacion === "string" ? await findInvitation(invitacion) : null;
   const next = invitation ? routes.invitation(invitation.id) : routes.properties();
-  if (await getSession()) redirect(next);
+  if (await getFreshSession()) redirect(next);
 
   return (
     <>
@@ -41,7 +41,7 @@ export default function SignUpPage(props: PageProps<"/registrarse">) {
         title="Crear cuenta"
         subtitle="El registro está cerrado: solo para emails habilitados o invitados."
       />
-      <Suspense fallback={<AuthFallback />}>
+      <Suspense fallback={<AuthFallback google={isGoogleEnabled} fields={3} hints={1} links={1} />}>
         <SignUp searchParams={props.searchParams} />
       </Suspense>
     </>

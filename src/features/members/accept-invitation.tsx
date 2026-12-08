@@ -1,12 +1,12 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { authClient } from "@/auth/auth-client";
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/field";
 import { acceptInvitationAction } from "@/data/server/membership-actions";
+import { hardNavigate } from "@/lib/navigate";
 import { routes } from "@/lib/routes";
 
 export function AcceptInvitation({ invitationId }: { invitationId: string }) {
@@ -34,7 +34,6 @@ export function AcceptInvitation({ invitationId }: { invitationId: string }) {
 }
 
 export function SignOutAndContinue({ next }: { next: string }) {
-  const router = useRouter();
   const [pending, setPending] = useState(false);
   return (
     <Button
@@ -44,7 +43,7 @@ export function SignOutAndContinue({ next }: { next: string }) {
       onClick={() => {
         setPending(true);
         void authClient.signOut().then(() => {
-          router.replace(routes.signIn(next));
+          hardNavigate(routes.signIn(next));
         });
       }}
     >
