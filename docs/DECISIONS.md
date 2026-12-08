@@ -76,3 +76,10 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 2. Domain logic in `src/domain/` with tests (incl. Jan 2027 acceptance: net $2.136.000) and permissions ✅
 3. Calendar and all screens on local data (two seeded properties, simulated user with role switcher) ✅
 4. Neon + Drizzle → better-auth + organizations + Resend → R2 documents.
+
+## Payments (balance tracking)
+
+- **The deposit is not a payment row.** A `confirmed` booking has its deposit collected; `deposit_pending` doesn't. Only money received after the deposit is a `booking_payment` (amount + date). This keeps the existing status flow and needs no backfill.
+- **Partial payments are allowed**, but the common case (whole balance at check-in) is one tap: "Cobrar saldo". The server locks the booking row and rejects payments above what's owed.
+- **Monthly net counts money collected**, prorated by night like before; what's still owed is reported as "Por cobrar". Collected + por cobrar equals the old booked income, so the spec §8 numbers hold once everything is paid.
+- **"Por cobrar" list in the calendar**: every stay that still owes, oldest first, so past balances don't get lost.

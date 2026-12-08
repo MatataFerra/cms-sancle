@@ -1,5 +1,5 @@
 import type { CurrentUser } from "@/auth/current-user";
-import type { Booking, BookingDocument, Contact, Expense, Property } from "@/domain/model";
+import type { Booking, BookingDocument, Contact, Expense, Payment, Property } from "@/domain/model";
 import type { MemberRole } from "@/domain/permissions";
 import type { PlainDate } from "@/lib/dates";
 
@@ -9,6 +9,7 @@ export type PropertyData = {
   contacts: Contact[];
   expenses: Expense[];
   documents: BookingDocument[];
+  payments: Payment[];
 };
 
 export type PropertyLink = { slug: string; name: string; role: MemberRole };

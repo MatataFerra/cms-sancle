@@ -148,6 +148,21 @@ export const bookingDocument = pgTable(
   ],
 );
 
+/** Balance payments (the deposit is implied by a confirmed booking; see domain/payments.ts). */
+export const bookingPayment = pgTable(
+  "booking_payment",
+  {
+    id: id(),
+    bookingId: uuid("booking_id")
+      .notNull()
+      .references(() => booking.id, { onDelete: "cascade" }),
+    amount: integer("amount").notNull(),
+    paidOn: plainDate("paid_on").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.bookingId), check("booking_payment_amount", sql`${t.amount} > 0`)],
+);
+
 export const expense = pgTable(
   "expense",
   {
@@ -207,4 +222,8 @@ export const propertyRelations = relations(property, ({ many }) => ({
 
 export const bookingDocumentRelations = relations(bookingDocument, ({ one }) => ({
   booking: one(booking, { fields: [bookingDocument.bookingId], references: [booking.id] }),
+}));
+
+export const bookingPaymentRelations = relations(bookingPayment, ({ one }) => ({
+  booking: one(booking, { fields: [bookingPayment.bookingId], references: [booking.id] }),
 }));

@@ -78,6 +78,26 @@ export const bookingDocumentSchema = z.object({
 });
 export type BookingDocument = z.infer<typeof bookingDocumentSchema>;
 
+/**
+ * Money received for a booking's balance (after the deposit). The deposit itself is not a
+ * payment row: a "confirmed" booking has its deposit collected (spec §4.2).
+ */
+export const paymentSchema = z.object({
+  id,
+  bookingId: id,
+  amount: z.int().min(1),
+  paidOn: plainDateSchema,
+});
+export type Payment = z.infer<typeof paymentSchema>;
+
+export const paymentInputSchema = z.object({
+  amount: z
+    .int("Monto: ingresá un número en pesos, sin decimales.")
+    .min(1, "El monto tiene que ser mayor a cero."),
+  paidOn: plainDateSchema,
+});
+export type PaymentInput = z.infer<typeof paymentInputSchema>;
+
 export const EXPENSE_CATEGORIES = [
   "damage",
   "maintenance",

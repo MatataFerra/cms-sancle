@@ -1,7 +1,7 @@
 import "server-only";
 
 import type * as schema from "@/db/schema";
-import type { Booking, BookingDocument, Contact, Expense, Property } from "@/domain/model";
+import type { Booking, BookingDocument, Contact, Expense, Payment, Property } from "@/domain/model";
 import type { PlainDate } from "@/lib/dates";
 
 /** Database rows → domain types (dates as plain strings, timestamps as ISO). */
@@ -59,4 +59,11 @@ export const toDocument = (row: typeof schema.bookingDocument.$inferSelect): Boo
   contentType: row.contentType,
   storageKey: row.storageKey,
   uploadedAt: row.uploadedAt.toISOString(),
+});
+
+export const toPayment = (row: typeof schema.bookingPayment.$inferSelect): Payment => ({
+  id: row.id,
+  bookingId: row.bookingId,
+  amount: row.amount,
+  paidOn: row.paidOn as PlainDate,
 });

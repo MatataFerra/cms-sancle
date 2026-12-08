@@ -5,6 +5,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { buildMonthGrid, countTurnovers, type DayCell } from "@/domain/calendar-grid";
 import { isGuestBooking, nextCheckIn, sortByCheckIn } from "@/domain/booking";
 import { monthlyFinance } from "@/domain/finance";
+import { amountDue, receivables } from "@/domain/payments";
 import type { Booking } from "@/domain/model";
 import { BookingDetail } from "@/features/bookings/booking-detail";
 import { BookingForm } from "@/features/bookings/booking-form";
@@ -15,6 +16,7 @@ import { routes } from "@/lib/routes";
 
 import { CalendarLegend } from "./calendar-legend";
 import { MonthGrid } from "./month-grid";
+import { Receivables } from "./receivables";
 import { SummaryCards } from "./summary-cards";
 import { UpcomingStays } from "./upcoming-stays";
 
@@ -40,7 +42,8 @@ export function CalendarScreen({ panel }: { panel: CalendarPanel }) {
       : (searchParams.get("reserva") ?? upcoming[0]?.id ?? null);
   const selected = bookings.find((b) => b.id === selectedId);
 
-  const finance = monthlyFinance(bookings, data.expenses, month);
+  const finance = monthlyFinance(bookings, data.expenses, data.payments, month);
+  const owed = receivables(bookings, data.payments, today);
   const arrivals = bookings.filter((b) => isGuestBooking(b) && isInMonth(b.checkIn, month));
   const next = nextCheckIn(bookings, today);
 
@@ -96,8 +99,15 @@ export function CalendarScreen({ panel }: { panel: CalendarPanel }) {
               onPickDay={onPickDay}
             />
           </section>
+          <Receivables
+            items={owed}
+            selectedId={selected?.id ?? null}
+            guestName={guestName}
+            onPick={select}
+          />
           <UpcomingStays
             stays={upcoming}
+            dueOf={(booking) => amountDue(booking, data.payments)}
             selectedId={selected?.id ?? null}
             guestName={guestName}
             onPick={select}

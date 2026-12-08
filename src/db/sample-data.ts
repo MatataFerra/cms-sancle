@@ -53,6 +53,9 @@ export async function insertSampleData(tx: Tx, ownerUserId: string) {
     })),
   );
   await tx
+    .insert(schema.bookingPayment)
+    .values(seed.seedPayments.map((p) => ({ ...p, id: uuid(p.id), bookingId: uuid(p.bookingId) })));
+  await tx
     .insert(schema.expense)
     .values(
       seed.seedExpenses.map((e) => ({ ...e, id: uuid(e.id), propertyId: uuid(e.propertyId) })),

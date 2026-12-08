@@ -71,8 +71,13 @@ export function SummaryCards({
             {formatSignedMoney(finance.net)}
           </div>
           <div className="mt-1.5 text-[13px] text-net-fg">
-            {formatMoney(finance.income)} ingresos − {formatMoney(finance.expenses)} gastos
+            {formatMoney(finance.income)} cobrado − {formatMoney(finance.expenses)} gastos
           </div>
+          {finance.receivable > 0 && (
+            <div className="mt-1 text-[13px] font-semibold text-warning-fg">
+              Por cobrar {formatMoney(finance.receivable)}
+            </div>
+          )}
         </div>
       )}
 

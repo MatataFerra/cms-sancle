@@ -9,7 +9,7 @@ import type { PropertySummary, PropertyView } from "@/data/types";
 import { can, type MemberRole } from "@/domain/permissions";
 import { todayInArgentina } from "@/lib/dates";
 
-import { toBooking, toContact, toDocument, toExpense, toProperty } from "./mappers";
+import { toBooking, toContact, toDocument, toExpense, toPayment, toProperty } from "./mappers";
 
 /** The caller's role on a property, or null when they aren't a member. */
 export async function getMembership(propertyId: string) {
@@ -47,16 +47,19 @@ export async function loadPropertyView(slug: string): Promise<PropertyView | nul
     db.query.contact.findMany({ where: (c, { eq }) => eq(c.propertyId, propertyId) }),
     db.query.expense.findMany({ where: (e, { eq }) => eq(e.propertyId, propertyId) }),
   ]);
-  const documents = bookings.length
-    ? await db.query.bookingDocument.findMany({
-        where: (d) =>
-          inArray(
-            d.bookingId,
-            bookings.map((b) => b.id),
-          ),
-        orderBy: (d) => asc(d.uploadedAt),
-      })
-    : [];
+  const bookingIds = bookings.map((b) => b.id);
+  const [documents, payments] = bookingIds.length
+    ? await Promise.all([
+        db.query.bookingDocument.findMany({
+          where: (d) => inArray(d.bookingId, bookingIds),
+          orderBy: (d) => asc(d.uploadedAt),
+        }),
+        db.query.bookingPayment.findMany({
+          where: (p) => inArray(p.bookingId, bookingIds),
+          orderBy: (p) => asc(p.paidOn),
+        }),
+      ])
+    : [[], []];
 
   return {
     user,
@@ -69,6 +72,7 @@ export async function loadPropertyView(slug: string): Promise<PropertyView | nul
       contacts: contacts.map(toContact),
       expenses: expenses.map(toExpense),
       documents: documents.map(toDocument),
+      payments: payments.map(toPayment),
     },
   };
 }
