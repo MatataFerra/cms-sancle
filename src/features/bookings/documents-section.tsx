@@ -12,15 +12,12 @@ import {
   MAX_DOCUMENTS_PER_UPLOAD,
   nextDocumentType,
 } from "@/domain/documents";
-import {
-  ACCEPTED_DOCUMENT_MIME_TYPES,
-  type BookingDocument,
-  type DocumentType,
-} from "@/domain/model";
+import type { BookingDocument, DocumentType } from "@/domain/model";
+import { ACCEPTED_DOCUMENT_MIME_TYPES } from "@/domain/vocabulary";
 import { useCan } from "@/features/property/property-context";
 import { cn } from "@/lib/cn";
 import { formatDayMonth, formatFileSize } from "@/lib/format";
-import { plainDateSchema } from "@/lib/dates";
+import type { PlainDate } from "@/lib/dates";
 
 const TYPE_LABEL: Record<DocumentType, string> = {
   id_card: "DNI",
@@ -220,7 +217,7 @@ export function DocumentsSection({
                   </a>
                   <span className="mt-0.5 block text-xs text-ink-4">
                     {TYPE_LABEL[doc.type]} · {formatFileSize(doc.size)} · subido el{" "}
-                    {formatDayMonth(plainDateSchema.parse(doc.uploadedAt.slice(0, 10)))}
+                    {formatDayMonth(doc.uploadedAt.slice(0, 10) as PlainDate)}
                   </span>
                 </span>
                 {canDelete && (

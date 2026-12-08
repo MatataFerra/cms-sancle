@@ -33,6 +33,7 @@ Node 26 (`nvm use`), pnpm 12.
 - Auth: every query and Server Action gets the user from `getCurrentUser()` (`src/auth/current-user.ts`) and the role from the `member` table; never trust the client or the proxy alone.
 - Accessibility: real `<button>`/`<a>`, 44px touch targets, `aria-label` on icon-only buttons, AA contrast, visible focus.
 - Data: reads run on the server (`src/data/server/queries.ts`) and reach client screens as a promise in the property context (`use()`); writes go through the async `Repository`, backed by Server Actions (`src/data/server/actions.ts`) that validate with Zod, check `can(role, action)` and call `refresh()`. Schema and migrations: `src/db/`, `drizzle/`.
+- Client bundle: modules client screens import (`src/lib/dates.ts`, `src/domain/vocabulary.ts`, most of `src/domain/`) stay free of zod; schemas live in `src/lib/date-schemas.ts`, `src/domain/model.ts`, `document-upload.ts`, `booking-input.ts`. UI that isn't on screen at first load (the booking form) is loaded with `next/dynamic`.
 - Pure business logic lives in `src/domain/`. Tests live in a `__tests__/` folder next to the code they cover (`src/domain/__tests__/finance.test.ts`), never beside the source file.
 - Git: `main` + `feat/...` branches, Conventional Commits in English (enforced by commitlint). Only `main` deploys to Vercel.
 

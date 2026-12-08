@@ -89,7 +89,11 @@ function DayButton({
         aria-hidden="true"
         className={cn(
           "absolute top-2 left-2 flex size-7 items-center justify-center rounded-full text-sm font-semibold",
-          isToday ? "bg-accent text-on-accent" : cell.inMonth ? "text-ink" : "text-day-outside",
+          isToday
+            ? "bg-accent-strong text-on-accent"
+            : cell.inMonth
+              ? "text-ink"
+              : "text-day-outside",
         )}
       >
         {cell.day}

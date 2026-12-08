@@ -97,3 +97,15 @@ export function nextBookingCode(existingCodes: readonly (string | null)[]): stri
   }, 0);
   return `#${String(max + 1).padStart(4, "0")}`;
 }
+
+/** Same-day turnovers around a stay, for the form and booking-detail notices. */
+export function adjacentStays<T extends Pick<Booking, "id" | "checkIn" | "checkOut">>(
+  stay: { id?: string; checkIn: PlainDate; checkOut: PlainDate },
+  bookings: readonly T[],
+): { before: T | undefined; after: T | undefined } {
+  const others = bookings.filter((b) => b.id !== stay.id);
+  return {
+    before: others.find((b) => b.checkOut === stay.checkIn),
+    after: others.find((b) => b.checkIn === stay.checkOut),
+  };
+}

@@ -19,11 +19,10 @@ import { findOverlap } from "@/domain/booking";
 import {
   detectContentType,
   documentStorageKey,
-  documentUploadSchema,
-  documentUploadsSchema,
   MAX_DOCUMENTS_PER_UPLOAD,
   SNIFF_BYTES,
 } from "@/domain/documents";
+import { documentUploadSchema, documentUploadsSchema } from "@/domain/document-upload";
 import { getStorage } from "@/storage";
 import { bookingColorSchema, expenseInputSchema, type Booking, type Expense } from "@/domain/model";
 

@@ -1,8 +1,23 @@
 import { z } from "zod";
 
-import { plainDateSchema } from "@/lib/dates";
+import { plainDateSchema } from "@/lib/date-schemas";
 
 import { BOOKING_COLOR_IDS } from "./colors";
+import {
+  ACCEPTED_DOCUMENT_MIME_TYPES,
+  BOOKING_STATUSES,
+  DOCUMENT_TYPES,
+  EXPENSE_CATEGORIES,
+  MAX_GUESTS,
+} from "./vocabulary";
+
+export {
+  ACCEPTED_DOCUMENT_MIME_TYPES,
+  BOOKING_STATUSES,
+  DOCUMENT_TYPES,
+  EXPENSE_CATEGORIES,
+  MAX_GUESTS,
+};
 
 /** Entities (spec §2, translated per docs/GLOSSARY.md). Money is integer ARS. */
 
@@ -10,13 +25,10 @@ const id = z.string().min(1);
 const money = z.int().min(0);
 const optionalText = z.string().trim().max(500).nullable();
 
-export const BOOKING_STATUSES = ["confirmed", "deposit_pending", "owner_use"] as const;
 export const bookingStatusSchema = z.enum(BOOKING_STATUSES);
 export type BookingStatus = z.infer<typeof bookingStatusSchema>;
 
 export const bookingColorSchema = z.enum(BOOKING_COLOR_IDS);
-
-export const MAX_GUESTS = 8;
 
 export const bookingSchema = z
   .object({
@@ -59,11 +71,9 @@ export const contactSchema = z.object({
 });
 export type Contact = z.infer<typeof contactSchema>;
 
-export const DOCUMENT_TYPES = ["id_card", "contract", "deposit_receipt", "other"] as const;
 export const documentTypeSchema = z.enum(DOCUMENT_TYPES);
 export type DocumentType = z.infer<typeof documentTypeSchema>;
 
-export const ACCEPTED_DOCUMENT_MIME_TYPES = ["application/pdf", "image/jpeg", "image/png"] as const;
 export const documentContentTypeSchema = z.enum(ACCEPTED_DOCUMENT_MIME_TYPES);
 export type DocumentContentType = z.infer<typeof documentContentTypeSchema>;
 
@@ -99,14 +109,6 @@ export const paymentInputSchema = z.object({
 });
 export type PaymentInput = z.infer<typeof paymentInputSchema>;
 
-export const EXPENSE_CATEGORIES = [
-  "damage",
-  "maintenance",
-  "cleaning",
-  "utilities",
-  "issue",
-  "other",
-] as const;
 export const expenseCategorySchema = z.enum(EXPENSE_CATEGORIES);
 export type ExpenseCategory = z.infer<typeof expenseCategorySchema>;
 

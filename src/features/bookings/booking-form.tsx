@@ -12,14 +12,16 @@ import { Button } from "@/components/ui/button";
 import { Checkbox, Field, FormError, MoneyInput, TextArea, TextInput } from "@/components/ui/field";
 import { TogglePills } from "@/components/ui/toggle-pills";
 import { useRepository } from "@/data/hooks";
-import { adjacentStays, bookingInputSchema, type BookingFormValues } from "@/domain/booking-input";
+import { adjacentStays } from "@/domain/booking";
+import { bookingInputSchema, type BookingFormValues } from "@/domain/booking-input";
 import { findContactByName } from "@/domain/contacts";
 import type { BookingColor } from "@/domain/colors";
-import { MAX_GUESTS, type Booking, type BookingStatus } from "@/domain/model";
+import type { Booking, BookingStatus } from "@/domain/model";
+import { MAX_GUESTS } from "@/domain/vocabulary";
 import { useGuestName, useProperty } from "@/features/property/property-context";
 import {
   daysBetween,
-  plainDateSchema,
+  parsePlainDate,
   yearMonthOf,
   type PlainDate,
   type YearMonth,
@@ -136,8 +138,8 @@ export function BookingForm({
   };
 
   const ownerUse = form.status === "owner_use";
-  const checkIn = plainDateSchema.safeParse(form.checkIn).data;
-  const checkOut = plainDateSchema.safeParse(form.checkOut).data;
+  const checkIn = parsePlainDate(form.checkIn);
+  const checkOut = parsePlainDate(form.checkOut);
   const nightCount = checkIn && checkOut ? daysBetween(checkIn, checkOut) : 0;
   const otherStays = data.bookings.filter((b) => b.id !== booking?.id);
   const suggested = toInt(form.nightlyRate) * Math.max(nightCount, 0);
