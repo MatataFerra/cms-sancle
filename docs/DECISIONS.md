@@ -96,3 +96,9 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 - **Access stays per property** (`member` rows). The team screen (`/equipo`) is a view over the properties the user owns: one row per person, one toggle per property.
 - **Invitations come in batches.** `invitation.batch_id` groups the rows sent together: one email, one link (`/invitacion/<batch_id>`), accepted once for every property in it. Existing invitations became batches of one with their own id, so links already sent keep working (migration `0006`).
 - **Toggles only grant admin, only to people already in the team.** Adding someone new always goes through an invitation (it doesn't reveal who has an account). Owners are removed from the property's Miembros screen, so a toggle can't strip an owner by accident.
+
+## Custom domain
+
+- **DNS lives in Vercel.** `administratupropiedad.com.ar` is delegated from NIC Argentina to Vercel's nameservers, so every record (the app, Resend's DKIM/SPF/MX, DMARC) is managed from the CLI by `scripts/setup-domain.sh`.
+- **One canonical host.** `BETTER_AUTH_URL` is the canonical origin. `www.` and `cms-sancle.vercel.app` redirect to it (`canonicalHostRedirects` in `next.config.ts`), because better-auth only trusts that origin.
+- **Mail from the domain.** Resend region `sa-east-1`; `EMAIL_FROM` switches to `Sancle <avisos@…>` only once Resend has verified the domain.
