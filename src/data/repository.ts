@@ -1,0 +1,30 @@
+import type { BookingInput, BookingSaveError } from "@/domain/booking-input";
+import type { BookingColor } from "@/domain/colors";
+import type { Booking, DocumentType, Expense, ExpenseInput } from "@/domain/model";
+
+export type Result<T, E = never> = { ok: true; value: T } | { ok: false; error: E };
+
+export type NewDocumentFile = { type: DocumentType; fileName: string; size: number };
+
+/**
+ * Write side of the data layer. Every method is async so the local implementation (stage 3)
+ * can be swapped for Drizzle + Server Actions (stage 4) without touching the UI.
+ * Reads are exposed as hooks in `src/data/hooks.ts`; screens pass data down as props.
+ */
+export type Repository = {
+  saveBooking(args: {
+    propertyId: string;
+    bookingId?: string;
+    input: BookingInput;
+  }): Promise<Result<Booking, BookingSaveError>>;
+  markDepositPaid(bookingId: string): Promise<void>;
+  setBookingColor(bookingId: string, color: BookingColor): Promise<void>;
+  deleteBooking(bookingId: string): Promise<void>;
+
+  addDocuments(bookingId: string, files: NewDocumentFile[]): Promise<void>;
+  removeDocument(documentId: string): Promise<void>;
+
+  createExpense(propertyId: string, input: ExpenseInput): Promise<Expense>;
+  toggleExpensePending(expenseId: string): Promise<void>;
+  deleteExpense(expenseId: string): Promise<void>;
+};

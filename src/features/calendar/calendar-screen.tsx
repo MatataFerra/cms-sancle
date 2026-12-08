@@ -1,0 +1,159 @@
+"use client";
+
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+
+import { buildMonthGrid, countTurnovers, type DayCell } from "@/domain/calendar-grid";
+import { isGuestBooking, nextCheckIn, sortByCheckIn } from "@/domain/booking";
+import { monthlyFinance } from "@/domain/finance";
+import type { Booking } from "@/domain/model";
+import { BookingDetail } from "@/features/bookings/booking-detail";
+import { BookingForm } from "@/features/bookings/booking-form";
+import { useCan, useGuestName, useProperty } from "@/features/property/property-context";
+import { isInMonth, parseYearMonth, plainDateSchema, yearMonthOf } from "@/lib/dates";
+import { formatShortDate } from "@/lib/format";
+import { routes } from "@/lib/routes";
+
+import { CalendarLegend } from "./calendar-legend";
+import { MonthGrid } from "./month-grid";
+import { SummaryCards } from "./summary-cards";
+import { UpcomingStays } from "./upcoming-stays";
+
+export type CalendarPanel = { mode: "detail" | "new" | "edit" };
+
+/** Spec §5 "Calendario": summary, month grid, upcoming stays and the side panel. */
+export function CalendarScreen({ panel }: { panel: CalendarPanel }) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const params = useParams<{ id?: string }>();
+  const { property, data, today } = useProperty();
+  const guestName = useGuestName();
+  const canSeeFinance = useCan("finance:view");
+  const canCreate = useCan("booking:create");
+
+  const month = parseYearMonth(searchParams.get("mes")) ?? yearMonthOf(today);
+  const { bookings } = data;
+
+  const upcoming = sortByCheckIn(bookings.filter((b) => b.checkOut > today)).slice(0, 6);
+  const selectedId =
+    panel.mode === "edit"
+      ? (params.id ?? null)
+      : (searchParams.get("reserva") ?? upcoming[0]?.id ?? null);
+  const selected = bookings.find((b) => b.id === selectedId);
+
+  const finance = monthlyFinance(bookings, data.expenses, month);
+  const arrivals = bookings.filter((b) => isGuestBooking(b) && isInMonth(b.checkIn, month));
+  const next = nextCheckIn(bookings, today);
+
+  const select = (booking: Booking) => {
+    router.push(routes.calendar(property.slug, { month, booking: booking.id }), { scroll: false });
+  };
+
+  const onPickDay = (cell: DayCell<Booking>) => {
+    const occupant = cell.afternoon ?? cell.morning;
+    if (occupant) {
+      select(occupant);
+    } else if (canCreate) {
+      router.push(
+        routes.newBooking(property.slug, {
+          month,
+          checkIn: cell.date < today ? today : cell.date,
+        }),
+      );
+    }
+  };
+
+  return (
+    <>
+      <SummaryCards
+        month={month}
+        finance={finance}
+        bookings={bookings}
+        arrivals={arrivals}
+        turnovers={countTurnovers(month, bookings)}
+        showFinance={canSeeFinance}
+        nextArrival={
+          next
+            ? {
+                date: formatShortDate(next.checkIn),
+                who: `${guestName(next)} · ${String(next.guests)} personas`,
+              }
+            : null
+        }
+      />
+
+      <div className="flex flex-wrap items-start gap-[22px]">
+        <div className="flex min-w-0 flex-[999_1_640px] flex-col gap-[22px]">
+          <section
+            aria-label="Calendario"
+            className="rounded-[22px] border border-line bg-card px-[18px] pt-[18px] pb-3.5"
+          >
+            <CalendarLegend />
+            <MonthGrid
+              grid={buildMonthGrid(month, bookings)}
+              today={today}
+              selectedId={selected?.id ?? null}
+              guestName={guestName}
+              onPickDay={onPickDay}
+            />
+          </section>
+          <UpcomingStays
+            stays={upcoming}
+            selectedId={selected?.id ?? null}
+            guestName={guestName}
+            onPick={select}
+          />
+        </div>
+
+        <aside aria-label="Ficha" className="max-w-full min-w-0 flex-[1_1_360px]">
+          <Panel panel={panel} month={month} selected={selected} />
+        </aside>
+      </div>
+    </>
+  );
+}
+
+function Panel({
+  panel,
+  month,
+  selected,
+}: {
+  panel: CalendarPanel;
+  month: ReturnType<typeof yearMonthOf>;
+  selected: Booking | undefined;
+}) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { property, today } = useProperty();
+
+  if (panel.mode === "new") {
+    const requested = plainDateSchema.safeParse(searchParams.get("entrada")).data;
+    return <BookingForm key="new" month={month} defaultCheckIn={requested ?? today} />;
+  }
+  if (panel.mode === "edit") {
+    if (!selected) return <EmptyPanel>No encontramos esa reserva.</EmptyPanel>;
+    return (
+      <BookingForm key={selected.id} booking={selected} month={month} defaultCheckIn={today} />
+    );
+  }
+  if (!selected) {
+    return <EmptyPanel>Tocá una reserva del calendario para ver su ficha.</EmptyPanel>;
+  }
+  return (
+    <BookingDetail
+      key={selected.id}
+      booking={selected}
+      month={month}
+      onDeleted={() => {
+        router.push(routes.calendar(property.slug, { month }));
+      }}
+    />
+  );
+}
+
+function EmptyPanel({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="rounded-[22px] border border-dashed border-line-strong p-6 text-sm text-ink-3">
+      {children}
+    </div>
+  );
+}

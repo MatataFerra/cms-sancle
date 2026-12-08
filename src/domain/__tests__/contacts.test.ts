@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { seedBookings, seedContacts } from "@/data/seed";
 
-import { contactStats, contactTag, findContactByName } from "./contacts";
+import { contactStats, contactTag, findContactByName } from "../contacts";
 import { date } from "./test-utils";
 
 describe("findContactByName", () => {

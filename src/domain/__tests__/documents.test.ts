@@ -5,8 +5,8 @@ import {
   isDocumentationComplete,
   missingDocumentTypes,
   nextDocumentType,
-} from "./documents";
-import type { DocumentType } from "./model";
+} from "../documents";
+import type { DocumentType } from "../model";
 
 const docs = (...types: DocumentType[]) => types.map((type) => ({ type }));
 

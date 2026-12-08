@@ -1,3 +1,8 @@
+import { format } from "date-fns";
+import { es } from "date-fns/locale";
+
+import { toEpochDay, type PlainDate, type YearMonth } from "./dates";
+
 const moneyFormatter = new Intl.NumberFormat("es-AR", {
   style: "currency",
   currency: "ARS",
@@ -5,12 +10,75 @@ const moneyFormatter = new Intl.NumberFormat("es-AR", {
 });
 
 const integerFormatter = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 });
+const decimalFormatter = new Intl.NumberFormat("es-AR", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
 
 /** Amounts are integer pesos: 90000 → "$ 90.000". */
 export function formatMoney(amount: number): string {
   return moneyFormatter.format(amount);
 }
 
+/** Signed amount with a typographic minus: −90000 → "− $ 90.000". */
+export function formatSignedMoney(amount: number): string {
+  return amount < 0 ? `− ${formatMoney(-amount)}` : formatMoney(amount);
+}
+
 export function formatInteger(value: number): string {
   return integerFormatter.format(value);
+}
+
+/** 0.9032 → "90 %". */
+export function formatPercent(ratio: number): string {
+  return `${String(Math.round(ratio * 100))} %`;
+}
+
+function toDate(date: PlainDate): Date {
+  // Noon UTC keeps the calendar day stable in any local zone.
+  return new Date(toEpochDay(date) * 86_400_000 + 43_200_000);
+}
+
+/** "dom 3 ene" */
+export function formatShortDate(date: PlainDate): string {
+  return format(toDate(date), "EEE d MMM", { locale: es });
+}
+
+/** "3 ene 2027" */
+export function formatDateWithYear(date: PlainDate): string {
+  return format(toDate(date), "d MMM yyyy", { locale: es });
+}
+
+/** "3 ene" */
+export function formatDayMonth(date: PlainDate): string {
+  return format(toDate(date), "d MMM", { locale: es });
+}
+
+/** "ene" */
+export function formatMonthAbbr(date: PlainDate): string {
+  return format(toDate(date), "MMM", { locale: es });
+}
+
+/** "enero" */
+export function formatMonthName(month: YearMonth): string {
+  return format(toDate(`${month}-01` as PlainDate), "LLLL", { locale: es });
+}
+
+/** 1363149 → "1,3 MB" */
+export function formatFileSize(bytes: number): string {
+  if (bytes < 1_048_576) return `${String(Math.max(1, Math.round(bytes / 1024)))} KB`;
+  return `${decimalFormatter.format(bytes / 1_048_576)} MB`;
+}
+
+export function plural(count: number, singular: string, pluralForm: string): string {
+  return `${formatInteger(count)} ${count === 1 ? singular : pluralForm}`;
+}
+
+export function initials(name: string): string {
+  return name
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0]?.toUpperCase() ?? "")
+    .join("");
 }

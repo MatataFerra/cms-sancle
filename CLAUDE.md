@@ -27,7 +27,7 @@ Node 26 (`nvm use`), pnpm 12.
 - Components are hand-built from the prototype; use **Base UI** (`@base-ui/react`) only for hard-to-make-accessible primitives (dialog, combobox, popover, tooltip).
 - Accessibility: real `<button>`/`<a>`, 44px touch targets, `aria-label` on icon-only buttons, AA contrast, visible focus.
 - Data access goes through an async `Repository` interface (`src/data/`); stage 3 uses a Zustand-persisted local implementation, later swapped for Drizzle + Server Actions.
-- Pure business logic lives in `src/domain/` with Vitest tests.
+- Pure business logic lives in `src/domain/`. Tests live in a `__tests__/` folder next to the code they cover (`src/domain/__tests__/finance.test.ts`), never beside the source file.
 - Git: `main` + `feat/...` branches, Conventional Commits in English (enforced by commitlint). Only `main` deploys to Vercel.
 
 ## Layout

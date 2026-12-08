@@ -1,10 +1,15 @@
 import {
+  bookingDocumentSchema,
   bookingSchema,
   contactSchema,
   expenseSchema,
   type Booking,
+  type BookingDocument,
   type Contact,
+  type DocumentType,
   type Expense,
+  type Member,
+  type Property,
 } from "@/domain/model";
 
 /**
@@ -13,6 +18,35 @@ import {
  */
 
 export const SEED_PROPERTY_ID = "property-duplex-san-clemente";
+export const SECOND_PROPERTY_ID = "property-casa-mar-de-ajo";
+
+/** Simulated signed-in user until better-auth lands (stage 4). */
+export const SEED_USER = {
+  id: "user-matias",
+  name: "Matias",
+  email: "matias@ejemplo.com",
+} as const;
+
+export const seedProperties: Property[] = [
+  {
+    id: SEED_PROPERTY_ID,
+    slug: "duplex-san-clemente",
+    name: "Dúplex San Clemente",
+    description: "Reservas, gastos, contactos y documentación · temporada 2026–27",
+  },
+  {
+    id: SECOND_PROPERTY_ID,
+    slug: "casa-mar-de-ajo",
+    name: "Casa Mar de Ajó",
+    description: "Reservas, gastos, contactos y documentación",
+  },
+];
+
+export const seedMembers: Member[] = seedProperties.map((property) => ({
+  propertyId: property.id,
+  userId: SEED_USER.id,
+  role: "owner",
+}));
 const P = SEED_PROPERTY_ID;
 const CREATED = "2026-11-01T12:00:00.000Z";
 
@@ -206,4 +240,46 @@ export const seedExpenses: Expense[] = [
     { pending: true },
   ),
   expense("expense-10", "2027-01-31", "cleaning", "Limpieza de recambio", 25_000),
+];
+
+const MB = 1_048_576;
+const fileFor = (
+  bookingId: string,
+  type: DocumentType,
+  fileName: string,
+  megabytes: number,
+  uploadedAt: string,
+): BookingDocument =>
+  bookingDocumentSchema.parse({
+    id: `document-${bookingId}-${type}`,
+    bookingId,
+    type,
+    fileName,
+    size: Math.round(megabytes * MB),
+    storageKey: `local/${bookingId}/${fileName}`,
+    uploadedAt,
+  });
+
+const allThree = (bookingId: string, surname: string, uploadedAt: string) => [
+  fileFor(bookingId, "id_card", `DNI_${surname}.jpg`, 1.3, uploadedAt),
+  fileFor(bookingId, "contract", `Contrato_${surname}.pdf`, 0.4, uploadedAt),
+  fileFor(bookingId, "deposit_receipt", `Sena_${surname}.pdf`, 0.2, uploadedAt),
+];
+
+/** Fernández (Jan 2027) lacks the contract, Rossi only has the ID, Paz has nothing yet. */
+export const seedDocuments: BookingDocument[] = [
+  ...allThree("booking-gomez-2026", "Gomez", "2025-12-20T12:00:00.000Z"),
+  ...allThree("booking-fernandez-2026", "Fernandez", "2026-02-02T12:00:00.000Z"),
+  ...allThree("booking-molina", "Molina", "2026-11-28T12:00:00.000Z"),
+  ...allThree("booking-gomez", "Gomez", "2026-12-02T12:00:00.000Z"),
+  ...allThree("booking-benitez", "Benitez", "2026-12-03T12:00:00.000Z"),
+  fileFor("booking-fernandez", "id_card", "DNI_Fernandez.pdf", 0.9, "2026-12-04T12:00:00.000Z"),
+  fileFor(
+    "booking-fernandez",
+    "deposit_receipt",
+    "Seña_Fernandez.jpg",
+    0.7,
+    "2026-12-05T12:00:00.000Z",
+  ),
+  fileFor("booking-rossi", "id_card", "DNI_Rossi.jpg", 1.8, "2026-12-06T12:00:00.000Z"),
 ];

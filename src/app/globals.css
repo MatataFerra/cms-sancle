@@ -19,6 +19,12 @@
   --color-track: #e3eae8;
   --color-track-chip: #cfdad8;
   --color-raised: #ffffff;
+  --color-subtle: #f6f9f8;
+  --color-outside: #f7f9f9;
+  --color-selected: #eef6f4;
+  --color-line-soft: #edf2f1;
+  --color-line-strong: #c9d6d4;
+  --color-dropzone: #b8cac7;
 
   /* Text */
   --color-ink: #10282e;
@@ -47,6 +53,38 @@
   --color-warning-fg: #8a3f0b;
   --color-net-bg: #e4f1ee;
   --color-net-line: #c3dfd9;
+  --color-net-fg: #2e5a57;
+  --color-net-bar: #7fd1c3;
+  --color-warning-strong: #a8430b;
+  --color-warning-border: #f0a35e;
+  --color-notice-bg: #fff1e8;
+  --color-notice-fg: #6e2c08;
+  --color-pending-chip: #fce6d2;
+  --color-neutral-chip: #e6eceb;
+  --color-neutral-chip-fg: #33494d;
+  --color-muted-chip: #eef2f1;
+  --color-danger-bg: #fdece7;
+  --color-danger-fg: #9a2a12;
+  --color-day-outside: #8fa2a5;
+
+  /* Ticket (booking detail) */
+  --color-ticket-dash: #4d6a6f;
+  --color-ticket-rule: #2f4a50;
+  --color-ticket-soft: #cfe0de;
+
+  /* Expense categories: stroke + tint */
+  --color-cat-damage: #c2481a;
+  --color-cat-damage-tint: #fdece4;
+  --color-cat-maintenance: #2f5d9e;
+  --color-cat-maintenance-tint: #e6eef8;
+  --color-cat-cleaning: #1f6f6b;
+  --color-cat-cleaning-tint: #e2f1ee;
+  --color-cat-utilities: #9a6e1c;
+  --color-cat-utilities-tint: #f8f0df;
+  --color-cat-issue: #7a4e8c;
+  --color-cat-issue-tint: #f1eaf4;
+  --color-cat-other: #4f6468;
+  --color-cat-other-tint: #eef2f1;
 
   /* Occupancy tide bar */
   --color-tide-rented: #f7b98a;
@@ -84,6 +122,12 @@
   --color-track: #142a30;
   --color-track-chip: #24424a;
   --color-raised: #2c4d55;
+  --color-subtle: #0f2026;
+  --color-outside: #0d1d22;
+  --color-selected: #173a3a;
+  --color-line-soft: #1a3238;
+  --color-line-strong: #2d4a52;
+  --color-dropzone: #3b5d66;
 
   --color-ink: #e8f0ee;
   --color-ink-2: #b6cac8;
@@ -108,6 +152,31 @@
   --color-warning-fg: #f6b58b;
   --color-net-bg: #0f2c29;
   --color-net-line: #1e4a45;
+  --color-net-fg: #9fded6;
+  --color-warning-strong: #f6a776;
+  --color-warning-border: #8a5226;
+  --color-notice-bg: #2c1c12;
+  --color-notice-fg: #f6c4a3;
+  --color-pending-chip: #3a2414;
+  --color-neutral-chip: #22363b;
+  --color-neutral-chip-fg: #c4d3d1;
+  --color-muted-chip: #1c3036;
+  --color-danger-bg: #3a1710;
+  --color-danger-fg: #f5a690;
+  --color-day-outside: #5b7377;
+
+  --color-cat-damage: #f08a5d;
+  --color-cat-damage-tint: #3a1d12;
+  --color-cat-maintenance: #7fa6e0;
+  --color-cat-maintenance-tint: #172840;
+  --color-cat-cleaning: #4fb3aa;
+  --color-cat-cleaning-tint: #12332f;
+  --color-cat-utilities: #d9ab55;
+  --color-cat-utilities-tint: #33270f;
+  --color-cat-issue: #c39bd4;
+  --color-cat-issue-tint: #2c1d33;
+  --color-cat-other: #9fb5b3;
+  --color-cat-other-tint: #1c3036;
 
   --color-tide-free: #2f4f56;
 
@@ -155,4 +224,28 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
+}
+
+/* Booking bars (spec §3): pending deposit = light stripes over the booking color;
+   owner use = reserved dark color with fine stripes. */
+@utility stripes-pending {
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgb(255 255 255 / 0.42) 0 5px,
+    transparent 5px 10px
+  );
+}
+
+@utility stripes-owner {
+  background-color: var(--color-owner-use);
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgb(255 255 255 / 0.22) 0 2px,
+    transparent 2px 5px
+  );
+}
+
+/* Half-day marker behind a turnover knot. */
+@utility turnover-rule {
+  background: repeating-linear-gradient(180deg, rgb(240 163 126) 0 3px, transparent 3px 6px);
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ACTIONS, can } from "./permissions";
+import { ACTIONS, can } from "../permissions";
 
 describe("can", () => {
   it("lets owners do everything", () => {
