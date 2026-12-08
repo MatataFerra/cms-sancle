@@ -16,7 +16,7 @@ export function AuthFrame({ children }: { children: ReactNode }) {
     <div className="mx-auto flex min-h-[calc(100dvh-6px)] max-w-[440px] flex-col px-4 py-6 sm:py-8">
       <header className="flex items-center justify-between gap-4">
         <Link
-          href={routes.properties()}
+          href={routes.home()}
           aria-label="Sancle, ir al inicio"
           className="flex items-center gap-3 rounded-logo text-ink no-underline"
         >

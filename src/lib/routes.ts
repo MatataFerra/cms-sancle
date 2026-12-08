@@ -31,6 +31,8 @@ export function safeNextPath(value: string | null | undefined): string {
 }
 
 export const routes = {
+  /** The public landing; signed-in visitors are sent on to their properties by the proxy. */
+  home: () => "/",
   signIn: (next?: string | null) => withQuery("/ingresar", { volver: next }),
   signUp: ({ invitation, email }: { invitation?: string; email?: string } = {}) =>
     withQuery("/registrarse", { invitacion: invitation, email }),

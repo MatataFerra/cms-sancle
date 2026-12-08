@@ -115,6 +115,65 @@
 
   --shadow-dock: 0 12px 32px rgb(16 40 46 / 0.28), 0 2px 6px rgb(16 40 46 / 0.2);
   --shadow-tab: 0 1px 2px rgb(16 40 46 / 0.12);
+  /* Landing */
+  --shadow-float: 0 24px 60px rgb(16 40 46 / 0.12);
+  --shadow-chip: 0 14px 30px rgb(16 40 46 / 0.25);
+  --shadow-panel: 0 30px 70px rgb(16 40 46 / 0.22);
+  --shadow-cta: 0 10px 24px rgb(226 98 46 / 0.28);
+
+  --animate-rise: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-grow: grow 1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-fade-in: fade-in 0.8s ease both;
+  --animate-knot: knot 9s ease-in-out infinite;
+  --animate-drift: drift 28s ease-in-out infinite alternate;
+  --animate-ping-ring: ping-ring 3.2s ease-out infinite;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(0.18em);
+    }
+  }
+  @keyframes grow {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  /* Still for 70% of the cycle, then half a turn: the turnover knot. */
+  @keyframes knot {
+    0%,
+    70% {
+      transform: rotate(0);
+    }
+    85%,
+    100% {
+      transform: rotate(180deg);
+    }
+  }
+  @keyframes drift {
+    from {
+      transform: translateX(-18px);
+    }
+    to {
+      transform: translateX(18px);
+    }
+  }
+  @keyframes ping-ring {
+    0% {
+      opacity: 0.5;
+      transform: scale(0.6);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(1.6);
+    }
+  }
 }
 
 [data-theme="dark"] {
@@ -191,6 +250,10 @@
 
   --shadow-dock: 0 12px 32px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.35);
   --shadow-tab: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-float: 0 24px 60px rgb(0 0 0 / 0.45);
+  --shadow-chip: 0 14px 30px rgb(0 0 0 / 0.5);
+  --shadow-panel: 0 30px 70px rgb(0 0 0 / 0.5);
+  --shadow-cta: 0 10px 24px rgb(236 122 75 / 0.22);
 }
 
 @layer base {

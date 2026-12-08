@@ -22,7 +22,6 @@ const nextConfig: NextConfig = {
   redirects() {
     return Promise.resolve([
       ...canonicalHostRedirects(process.env.BETTER_AUTH_URL, [VERCEL_ALIAS]),
-      { source: "/", destination: "/propiedades", permanent: false },
       {
         // Any slug except "nueva" (the new-property form).
         source: "/propiedades/:slug((?!nueva$)[^/]+)",
