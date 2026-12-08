@@ -1,6 +1,5 @@
 import { addMonths, format } from "date-fns";
 import { es } from "date-fns/locale";
-import { z } from "zod";
 
 export const APP_TIME_ZONE = "America/Argentina/Buenos_Aires";
 
@@ -10,23 +9,23 @@ export type PlainDate = string & { readonly __brand: "PlainDate" };
 /** A calendar month, formatted `YYYY-MM` (used in the `?mes=` query param). */
 export type YearMonth = string & { readonly __brand: "YearMonth" };
 
-const plainDateRegex = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
-const yearMonthRegex = /^\d{4}-(0[1-9]|1[0-2])$/;
+// No zod here: this module is in every client screen, and zod would ride along with it.
+// The schemas built on these live in ./date-schemas (server actions and form validation).
+export const PLAIN_DATE_PATTERN = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+export const YEAR_MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 
-export const plainDateSchema = z
-  .string()
-  .regex(plainDateRegex)
-  .refine((value) => {
-    const [y, m, d] = value.split("-").map(Number) as [number, number, number];
-    const date = new Date(Date.UTC(y, m - 1, d));
-    return date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
-  }, "Fecha inexistente")
-  .transform((value) => value as PlainDate);
+/** True for a "YYYY-MM-DD" that names a real day (no 30 de febrero). */
+export function isRealDay(value: string): boolean {
+  if (!PLAIN_DATE_PATTERN.test(value)) return false;
+  const [y, m, d] = value.split("-").map(Number) as [number, number, number];
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
+}
 
-export const yearMonthSchema = z
-  .string()
-  .regex(yearMonthRegex)
-  .transform((value) => value as YearMonth);
+/** Reads a form or URL value as a day, returning `null` when missing or malformed. */
+export function parsePlainDate(value: unknown): PlainDate | null {
+  return typeof value === "string" && isRealDay(value) ? (value as PlainDate) : null;
+}
 
 const argentinaDateFormatter = new Intl.DateTimeFormat("en-CA", {
   timeZone: APP_TIME_ZONE,
@@ -46,8 +45,7 @@ export function yearMonthOf(date: PlainDate): YearMonth {
 
 /** Parses a `?mes=` value, returning `null` when missing or malformed. */
 export function parseYearMonth(value: string | null | undefined): YearMonth | null {
-  const result = yearMonthSchema.safeParse(value);
-  return result.success ? result.data : null;
+  return typeof value === "string" && YEAR_MONTH_PATTERN.test(value) ? (value as YearMonth) : null;
 }
 
 function yearMonthToLocalDate(month: YearMonth): Date {

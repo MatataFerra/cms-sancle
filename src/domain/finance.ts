@@ -1,13 +1,8 @@
 import { daysBetween, isInMonth, monthBounds, type PlainDate, type YearMonth } from "@/lib/dates";
 
 import { bookingTotal, isGuestBooking, nights } from "./booking";
-import {
-  EXPENSE_CATEGORIES,
-  type Booking,
-  type Expense,
-  type ExpenseCategory,
-  type Payment,
-} from "./model";
+import type { Booking, Expense, ExpenseCategory, Payment } from "./model";
+import { EXPENSE_CATEGORIES } from "./vocabulary";
 import { amountCollected } from "./payments";
 
 export type MonthlyFinance = {

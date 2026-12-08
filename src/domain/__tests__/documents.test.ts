@@ -4,13 +4,13 @@ import {
   detectContentType,
   documentChecklist,
   documentStorageKey,
-  documentUploadSchema,
   inlineContentDisposition,
   isDocumentationComplete,
   MAX_DOCUMENT_BYTES,
   missingDocumentTypes,
   nextDocumentType,
 } from "../documents";
+import { documentUploadSchema } from "../document-upload";
 import type { DocumentType } from "../model";
 
 const docs = (...types: DocumentType[]) => types.map((type) => ({ type }));

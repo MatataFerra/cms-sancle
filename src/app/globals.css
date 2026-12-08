@@ -35,6 +35,8 @@
   /* Accent (CTA, today, turnover) */
   --color-accent: #e2622e;
   --color-on-accent: #ffffff;
+  /* Filled surfaces with text on top: deep enough for AA with on-accent. */
+  --color-accent-strong: #c4501f;
 
   /* Inverse surfaces: dock, dark summary cards, ticket */
   --color-inverse: #10282e;
@@ -139,6 +141,7 @@
 
   --color-accent: #ec7a4b;
   --color-on-accent: #1b1205;
+  --color-accent-strong: #ec7a4b;
 
   --color-inverse: #1a363d;
   --color-inverse-raised: #24464f;

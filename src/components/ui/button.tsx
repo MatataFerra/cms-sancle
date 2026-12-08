@@ -6,7 +6,7 @@ const VARIANTS = {
   /** Dark ink — primary form submit. */
   ink: "bg-ink text-page hover:opacity-90",
   /** Orange — the main call to action. */
-  accent: "bg-accent text-on-accent hover:brightness-105",
+  accent: "bg-accent-strong text-on-accent hover:brightness-105",
   outline: "border border-line-strong bg-card text-ink hover:bg-hover",
   soft: "bg-page text-ink hover:bg-hover",
   ghost: "bg-transparent text-ink hover:bg-hover",

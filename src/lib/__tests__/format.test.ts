@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { plainDateSchema, yearMonthSchema } from "../dates";
+import { plainDateSchema, yearMonthSchema } from "../date-schemas";
 import {
   formatDateWithYear,
   formatFileSize,

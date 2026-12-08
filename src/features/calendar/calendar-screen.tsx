@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
 
@@ -9,9 +10,8 @@ import { monthlyFinance } from "@/domain/finance";
 import { amountDue, receivables } from "@/domain/payments";
 import type { Booking } from "@/domain/model";
 import { BookingDetail } from "@/features/bookings/booking-detail";
-import { BookingForm } from "@/features/bookings/booking-form";
 import { useCan, useGuestName, useProperty } from "@/features/property/property-context";
-import { isInMonth, parseYearMonth, plainDateSchema, yearMonthOf } from "@/lib/dates";
+import { isInMonth, parsePlainDate, parseYearMonth, yearMonthOf } from "@/lib/dates";
 import { formatShortDate } from "@/lib/format";
 import { routes } from "@/lib/routes";
 
@@ -22,6 +22,15 @@ import { SummaryCards } from "./summary-cards";
 import { UpcomingStays } from "./upcoming-stays";
 
 export type CalendarPanel = { mode: "detail" | "new" | "edit" };
+
+/**
+ * The booking form (date picker, guest autocomplete, validation) only shows when creating or
+ * editing, so it stays out of the calendar's first load; the calendar warms it right after.
+ */
+const loadBookingForm = () => import("@/features/bookings/booking-form");
+const BookingForm = dynamic(() => loadBookingForm().then((m) => m.BookingForm), {
+  loading: () => <div className="h-[560px] animate-pulse rounded-[22px] bg-track" />,
+});
 
 /** Which side panel the URL asks for (all three routes share the calendar layout). */
 function panelFor(pathname: string): CalendarPanel {
@@ -50,6 +59,15 @@ export function CalendarScreen() {
       ? (params.id ?? null)
       : (searchParams.get("reserva") ?? upcoming[0]?.id ?? null);
   const selected = bookings.find((b) => b.id === selectedId);
+
+  // Fetch the form's code once the calendar has settled, so "Nueva reserva" opens at once
+  // without competing with the first paint.
+  useEffect(() => {
+    const timer = window.setTimeout(() => void loadBookingForm(), 2500);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, []);
 
   // On narrow screens the panel sits under the calendar: after tapping a day or a stay, bring
   // it into view instead of leaving the change off-screen. Not on first load.
@@ -164,7 +182,7 @@ function Panel({
   const { property, today } = useProperty();
 
   if (panel.mode === "new") {
-    const requested = plainDateSchema.safeParse(searchParams.get("entrada")).data;
+    const requested = parsePlainDate(searchParams.get("entrada"));
     return <BookingForm key="new" month={month} defaultCheckIn={requested ?? today} />;
   }
   if (panel.mode === "edit") {

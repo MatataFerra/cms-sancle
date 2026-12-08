@@ -11,7 +11,7 @@ import { bookingTotal } from "@/domain/booking";
 import type { Booking, Payment } from "@/domain/model";
 import { amountDue, depositCollected, paymentsFor } from "@/domain/payments";
 import { useCan, useProperty } from "@/features/property/property-context";
-import { plainDateSchema } from "@/lib/dates";
+import { parsePlainDate } from "@/lib/dates";
 import { formatMoney, formatShortDate } from "@/lib/format";
 
 /**
@@ -39,14 +39,14 @@ export function PaymentsSection({
   const depositPending = booking.status === "deposit_pending";
 
   async function record(value: number, date: string) {
-    const day = plainDateSchema.safeParse(date);
-    if (!day.success) {
+    const day = parsePlainDate(date);
+    if (!day) {
       setError("Elegí la fecha del pago.");
       return;
     }
     setSaving(true);
     setError(null);
-    const result = await repository.recordPayment(booking.id, { amount: value, paidOn: day.data });
+    const result = await repository.recordPayment(booking.id, { amount: value, paidOn: day });
     setSaving(false);
     if (!result.ok) {
       setError(result.error);

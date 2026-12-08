@@ -1,8 +1,10 @@
 import { z } from "zod";
 
-import { plainDateSchema, type PlainDate } from "@/lib/dates";
+import { plainDateSchema } from "@/lib/date-schemas";
 
 import { findOverlap, isGuestBooking, nextBookingCode } from "./booking";
+
+export { adjacentStays } from "./booking";
 import { findContactByName } from "./contacts";
 import { bookingColorSchema, MAX_GUESTS, type Booking, type Contact } from "./model";
 
@@ -145,17 +147,5 @@ export function planBookingSave(args: {
         color: input.color,
       },
     },
-  };
-}
-
-/** Same-day turnovers around a stay, for the form and booking-detail notices. */
-export function adjacentStays<T extends Pick<Booking, "id" | "checkIn" | "checkOut">>(
-  stay: { id?: string; checkIn: PlainDate; checkOut: PlainDate },
-  bookings: readonly T[],
-): { before: T | undefined; after: T | undefined } {
-  const others = bookings.filter((b) => b.id !== stay.id);
-  return {
-    before: others.find((b) => b.checkOut === stay.checkIn),
-    after: others.find((b) => b.checkIn === stay.checkOut),
   };
 }

@@ -22,8 +22,8 @@ import { useCan, useGuestName, useProperty } from "@/features/property/property-
 import { cn } from "@/lib/cn";
 import {
   isInMonth,
+  parsePlainDate,
   parseYearMonth,
-  plainDateSchema,
   yearMonthOf,
   type YearMonth,
 } from "@/lib/dates";
@@ -291,7 +291,7 @@ function ExpenseForm({ defaultDate }: { defaultDate: string }) {
     setError(null);
   };
 
-  const date = plainDateSchema.safeParse(form.date).data;
+  const date = parsePlainDate(form.date);
   const stay = date ? stayForDate(data.bookings, date) : undefined;
   const chargeable = date ? canChargeToGuest(data.bookings, date) : false;
 

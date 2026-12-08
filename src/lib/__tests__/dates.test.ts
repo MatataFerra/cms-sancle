@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { plainDateSchema } from "../date-schemas";
 import {
   addDays,
   daysBetween,
@@ -7,7 +8,6 @@ import {
   fromEpochDay,
   monthBounds,
   parseYearMonth,
-  plainDateSchema,
   shiftYearMonth,
   toEpochDay,
   todayInArgentina,

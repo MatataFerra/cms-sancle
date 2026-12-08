@@ -104,11 +104,22 @@ export function PropertyHeader() {
   );
 }
 
+/** Same rows as the header (two on phones: name, then tabs) so the page doesn't jump. */
 export function PropertyHeaderFallback() {
   return (
-    <header className="flex items-center gap-3.5" aria-busy="true">
-      <Logo />
-      <div className="h-7 w-56 animate-pulse rounded-input bg-track" />
+    <header className="flex flex-wrap items-center justify-between gap-4" aria-busy="true">
+      <div className="order-1 flex min-h-[66px] min-w-0 flex-1 items-center gap-3.5 sm:flex-none">
+        <Logo />
+        <div className="flex min-w-0 flex-col gap-2">
+          <div className="h-7 w-56 max-w-full animate-pulse rounded-input bg-track" />
+          <div className="h-4 w-40 max-w-full animate-pulse rounded-input bg-track" />
+        </div>
+      </div>
+      <div className="order-3 h-12 basis-full animate-pulse rounded-full bg-track sm:order-2 sm:ml-auto sm:w-[467px] sm:basis-auto" />
+      <div className="order-2 flex items-center gap-2 sm:order-3">
+        <div className="h-11 w-11 rounded-full bg-track sm:h-12 sm:w-[132px]" />
+        <div className="size-11 rounded-full bg-track" />
+      </div>
     </header>
   );
 }
