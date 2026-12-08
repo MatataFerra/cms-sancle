@@ -35,12 +35,14 @@ export const seedProperties: Property[] = [
     slug: "duplex-san-clemente",
     name: "Dúplex San Clemente",
     description: "Reservas, gastos, contactos y documentación · temporada 2026–27",
+    addressBookId: SEED_USER.id,
   },
   {
     id: SECOND_PROPERTY_ID,
     slug: "casa-mar-de-ajo",
     name: "Casa Mar de Ajó",
     description: "Reservas, gastos, contactos y documentación",
+    addressBookId: SEED_USER.id,
   },
 ];
 
@@ -62,7 +64,15 @@ const contactRows = [
 ] as const;
 
 export const seedContacts: Contact[] = contactRows.map(([id, name, phone, email, city]) =>
-  contactSchema.parse({ id, propertyId: P, name, phone, email, city, createdAt: CREATED }),
+  contactSchema.parse({
+    id,
+    addressBookId: SEED_USER.id,
+    name,
+    phone,
+    email,
+    city,
+    createdAt: CREATED,
+  }),
 );
 
 const booking = (

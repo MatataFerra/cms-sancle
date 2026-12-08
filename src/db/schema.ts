@@ -46,13 +46,24 @@ const id = () =>
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const plainDate = (name: string) => date(name, { mode: "string" });
 
-export const property = pgTable("property", {
-  id: id(),
-  slug: text("slug").notNull().unique(),
-  name: text("name").notNull(),
-  description: text("description"),
-  createdAt: createdAt(),
-});
+export const property = pgTable(
+  "property",
+  {
+    id: id(),
+    slug: text("slug").notNull().unique(),
+    name: text("name").notNull(),
+    description: text("description"),
+    /**
+     * Whose contact agenda this property uses: the owner who created it. Every property in the
+     * same agenda shares its guests (a guest of one house can book another).
+     */
+    addressBookId: text("address_book_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.addressBookId)],
+);
 
 export const member = pgTable(
   "member",
@@ -73,9 +84,10 @@ export const contact = pgTable(
   "contact",
   {
     id: id(),
-    propertyId: uuid("property_id")
+    /** The agenda (owner's user id) this guest belongs to; see `property.addressBookId`. */
+    addressBookId: text("address_book_id")
       .notNull()
-      .references(() => property.id, { onDelete: "cascade" }),
+      .references(() => user.id, { onDelete: "restrict" }),
     name: text("name").notNull(),
     phone: text("phone"),
     email: text("email"),
@@ -83,8 +95,8 @@ export const contact = pgTable(
     createdAt: createdAt(),
   },
   (t) => [
-    // Names identify returning guests: unique per property, case-insensitively.
-    uniqueIndex("contact_property_name_unique").on(t.propertyId, sql`lower(${t.name})`),
+    // Names identify returning guests: unique per agenda, case-insensitively.
+    uniqueIndex("contact_address_book_name_unique").on(t.addressBookId, sql`lower(${t.name})`),
   ],
 );
 

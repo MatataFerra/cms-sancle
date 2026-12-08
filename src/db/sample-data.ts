@@ -20,7 +20,7 @@ export async function insertSampleData(tx: Tx, ownerUserId: string) {
 
   await tx
     .insert(schema.property)
-    .values(seed.seedProperties.map((p) => ({ ...p, id: uuid(p.id) })));
+    .values(seed.seedProperties.map((p) => ({ ...p, id: uuid(p.id), addressBookId: ownerUserId })));
   await tx.insert(schema.member).values(
     seed.seedMembers.map((m) => ({
       ...m,
@@ -32,7 +32,7 @@ export async function insertSampleData(tx: Tx, ownerUserId: string) {
     seed.seedContacts.map((c) => ({
       ...c,
       id: uuid(c.id),
-      propertyId: uuid(c.propertyId),
+      addressBookId: ownerUserId,
       createdAt: new Date(c.createdAt),
     })),
   );

@@ -138,7 +138,7 @@ export function BookingForm({
 
   const match = findContactByName(data.contacts, form.guestName);
   const previousStays = match
-    ? data.bookings.filter((b) => b.contactId === match.id && b.id !== booking?.id).length
+    ? data.guestStays.filter((b) => b.contactId === match.id && b.id !== booking?.id).length
     : 0;
 
   const adjacent =
