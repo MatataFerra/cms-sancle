@@ -67,3 +67,11 @@ export function overlay(hex: string, rgb: number, alpha: number): string {
       .padStart(2, "0");
   return `#${channel(1)}${channel(3)}${channel(5)}`;
 }
+
+/** A stable palette color for a person (avatars), from their name or email. */
+export function colorForName(name: string): BookingColor {
+  let hash = 0;
+  for (const char of name.trim().toLowerCase())
+    hash = (hash * 31 + (char.codePointAt(0) ?? 0)) >>> 0;
+  return BOOKING_COLOR_IDS[hash % BOOKING_COLOR_IDS.length] ?? "sea";
+}

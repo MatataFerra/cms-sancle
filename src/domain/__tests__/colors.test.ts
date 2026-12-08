@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  BOOKING_COLOR_IDS,
   BOOKING_COLORS,
+  colorForName,
   contrastRatio,
   DARK_TEXT,
   LIGHT_TEXT,
@@ -39,5 +41,12 @@ describe("booking bar labels stay readable (WCAG AA, 4.5:1)", () => {
     expect(contrastRatio(hex, text)).toBeGreaterThanOrEqual(4.5);
     const { rgb, alpha } = PENDING_STRIPES[pendingStripeTone(hex)];
     expect(contrastRatio(overlay(hex, rgb, alpha), text)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("colorForName", () => {
+  it("is stable and ignores case and spaces", () => {
+    expect(colorForName("Ana Admin")).toBe(colorForName(" ana admin "));
+    expect(BOOKING_COLOR_IDS).toContain(colorForName("Pablo Gómez"));
   });
 });

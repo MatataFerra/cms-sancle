@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, inArray, ne } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 
 import { getCurrentUser } from "@/auth/current-user";
 import { db } from "@/db/client";
@@ -11,8 +11,16 @@ import { groupInvitations } from "@/domain/team";
 export type TeamView = {
   /** Properties the user may manage members of (owners), alphabetically. */
   properties: { id: string; name: string; slug: string }[];
-  /** Everyone else with access to any of them, and their role per property. */
-  people: { userId: string; name: string; email: string; access: Record<string, MemberRole> }[];
+  /** Everyone with access to any of them (the user first), and their role per property. */
+  people: {
+    userId: string;
+    name: string;
+    email: string;
+    isYou: boolean;
+    access: Record<string, MemberRole>;
+    /** When they first joined one of these properties (ISO). */
+    joinedAt: string;
+  }[];
   invitations: {
     batchId: string;
     email: string;
@@ -20,6 +28,7 @@ export type TeamView = {
     propertyIds: string[];
     expiresAt: string;
     expired: boolean;
+    inviterName: string;
   }[];
 };
 
@@ -44,33 +53,45 @@ export async function loadTeam(): Promise<TeamView> {
         userId: schema.member.userId,
         propertyId: schema.member.propertyId,
         role: schema.member.role,
+        joinedAt: schema.member.createdAt,
         name: schema.user.name,
         email: schema.user.email,
       })
       .from(schema.member)
       .innerJoin(schema.user, eq(schema.user.id, schema.member.userId))
-      .where(and(inArray(schema.member.propertyId, ids), ne(schema.member.userId, user.id))),
-    db.query.invitation.findMany({ where: (i) => inArray(i.propertyId, ids) }),
+      .where(inArray(schema.member.propertyId, ids)),
+    db.query.invitation.findMany({
+      where: (i) => inArray(i.propertyId, ids),
+      with: { inviter: { columns: { name: true } } },
+    }),
   ]);
 
   const people = new Map<string, TeamView["people"][number]>();
   for (const m of members) {
+    const joinedAt = m.joinedAt.toISOString();
     const person = people.get(m.userId) ?? {
       userId: m.userId,
       name: m.name,
       email: m.email,
+      isYou: m.userId === user.id,
       access: {},
+      joinedAt,
     };
     person.access[m.propertyId] = m.role;
+    if (joinedAt < person.joinedAt) person.joinedAt = joinedAt;
     people.set(m.userId, person);
   }
 
   return {
     properties,
-    people: [...people.values()].sort((a, b) => a.name.localeCompare(b.name, "es")),
+    people: [...people.values()].sort(
+      (a, b) => Number(b.isYou) - Number(a.isYou) || a.name.localeCompare(b.name, "es"),
+    ),
     invitations: groupInvitations(invitations, new Date()).map((b) => ({
       ...b,
       expiresAt: b.expiresAt.toISOString(),
+      inviterName:
+        invitations.find((i) => i.batchId === b.batchId)?.inviter.name ?? "Alguien del equipo",
     })),
   };
 }
