@@ -88,3 +88,19 @@ export function monthWeeks(first: PlainDate, days: number): (PlainDate | null)[]
   while (cells.length % 7 !== 0) cells.push(null);
   return Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7));
 }
+
+/** Nights a new booking starts with when you tap a free day. */
+export const DEFAULT_STAY_NIGHTS = 7;
+
+/**
+ * Dates for a new booking starting on `checkIn`: a week, cut short at the next arrival so the
+ * suggestion never overlaps another stay (turnover on that day is fine).
+ */
+export function defaultStay(
+  checkIn: PlainDate,
+  others: readonly Stay[],
+): { checkIn: PlainDate; checkOut: PlainDate } {
+  const week = addDays(checkIn, DEFAULT_STAY_NIGHTS);
+  const limit = latestCheckOut(others, checkIn);
+  return { checkIn, checkOut: limit !== null && limit < week ? limit : week };
+}
