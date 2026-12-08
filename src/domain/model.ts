@@ -63,6 +63,8 @@ export const documentTypeSchema = z.enum(DOCUMENT_TYPES);
 export type DocumentType = z.infer<typeof documentTypeSchema>;
 
 export const ACCEPTED_DOCUMENT_MIME_TYPES = ["application/pdf", "image/jpeg", "image/png"] as const;
+export const documentContentTypeSchema = z.enum(ACCEPTED_DOCUMENT_MIME_TYPES);
+export type DocumentContentType = z.infer<typeof documentContentTypeSchema>;
 
 export const bookingDocumentSchema = z.object({
   id,
@@ -70,6 +72,7 @@ export const bookingDocumentSchema = z.object({
   type: documentTypeSchema,
   fileName: z.string().min(1),
   size: z.int().min(0),
+  contentType: documentContentTypeSchema,
   storageKey: z.string().min(1),
   uploadedAt: z.iso.datetime(),
 });

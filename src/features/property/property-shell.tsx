@@ -1,54 +1,41 @@
 "use client";
 
-import { notFound, useParams } from "next/navigation";
-import { useMemo, type ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 
 import { DevToolbar } from "@/components/shell/dev-toolbar";
 import { Dock } from "@/components/shell/dock";
 import { PropertyHeader, PropertyHeaderFallback } from "@/components/shell/property-header";
-import { useLocalDataReady, usePropertyBySlug, usePropertyData, useRole } from "@/data/hooks";
-import { todayInArgentina } from "@/lib/dates";
+import type { PropertyView } from "@/data/types";
 
-import { PropertyProvider, type PropertyContextValue } from "./property-context";
+import { PropertyProvider } from "./property-context";
 
 const container = "mx-auto flex max-w-[1360px] flex-col gap-[22px] px-4 pt-6 pb-[130px] sm:px-8";
 
 /**
  * Property chrome (header, dock) plus the context screens read from. It always renders
- * `{children}` — screens wait for the data with <PropertyReady> — so Next can validate
+ * `{children}` — screens suspend on the data with <PropertyReady> — so Next can validate
  * every segment for instant navigation.
  */
-export function PropertyShell({ children }: { children: ReactNode }) {
-  const ready = useLocalDataReady();
-  const { slug } = useParams<{ slug: string }>();
-  const property = usePropertyBySlug(slug);
-  const role = useRole(property?.id ?? "");
-  const data = usePropertyData(property?.id ?? "");
-  // Client-only: computed after hydration so prerendering never reads the clock.
-  const today = useMemo(() => (ready ? todayInArgentina() : null), [ready]);
-
-  if (ready && (!property || !role)) notFound();
-  const value: PropertyContextValue | null =
-    ready && property && role && today ? { property, role, data, today } : null;
-
+export function PropertyShell({
+  view,
+  children,
+}: {
+  view: Promise<PropertyView | null>;
+  children: ReactNode;
+}) {
   return (
-    <PropertyProvider value={value}>
+    <PropertyProvider view={view}>
       <div className={container}>
-        {value ? <PropertyHeader /> : <PropertyHeaderFallback />}
-        {value && <DevToolbar />}
+        <Suspense fallback={<PropertyHeaderFallback />}>
+          <PropertyHeader />
+          <DevToolbar />
+        </Suspense>
         <main className="flex flex-col gap-[22px]">{children}</main>
       </div>
-      {value && <Dock />}
+      <Suspense>
+        <Dock />
+      </Suspense>
     </PropertyProvider>
-  );
-}
-
-export function PropertyShellFallback() {
-  return (
-    <div className={container} aria-busy="true">
-      <PropertyHeaderFallback />
-      <ScreenFallback />
-    </div>
   );
 }
 

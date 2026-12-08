@@ -126,3 +126,23 @@ describe("adjacentStays", () => {
     expect(after?.id).toBe("booking-rossi");
   });
 });
+
+describe("bookingInputSchema idempotence", () => {
+  it("parses its own output again (client validates, server re-validates)", () => {
+    const once = bookingInputSchema.parse({
+      status: "confirmed",
+      guestName: " Ana ",
+      phone: "",
+      email: "",
+      checkIn: "2027-02-01",
+      checkOut: "2027-02-03",
+      guests: 2,
+      nightlyRate: 100_000,
+      customTotal: null,
+      deposit: 0,
+      color: "sea",
+      notes: "",
+    });
+    expect(bookingInputSchema.parse(once)).toEqual(once);
+  });
+});

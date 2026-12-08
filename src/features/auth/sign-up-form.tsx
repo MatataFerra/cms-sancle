@@ -1,0 +1,106 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, type SubmitEvent } from "react";
+
+import { authClient } from "@/auth/auth-client";
+import { Button } from "@/components/ui/button";
+import { Field, FormError, TextInput } from "@/components/ui/field";
+import { formText } from "@/lib/form";
+import { routes } from "@/lib/routes";
+
+import { authErrorMessage, Divider } from "./auth-ui";
+import { GoogleButton } from "./google-button";
+
+export function SignUpForm({
+  next,
+  email,
+  googleEnabled,
+}: {
+  next: string;
+  email: string | null;
+  googleEnabled: boolean;
+}) {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+
+  async function onSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setPending(true);
+    setError(null);
+    const email = formText(form, "email");
+    const { data, error } = await authClient.signUp.email({
+      name: formText(form, "name").trim(),
+      email,
+      password: formText(form, "password"),
+      // Where the verification link lands after confirming.
+      callbackURL: next,
+    });
+    setPending(false);
+    if (error) {
+      setError(authErrorMessage(error));
+      return;
+    }
+    if (data.token) {
+      router.replace(next);
+      router.refresh();
+    } else {
+      setSentTo(email);
+    }
+  }
+
+  if (sentTo) {
+    return (
+      <p role="status" className="text-sm text-ink-2">
+        Si <strong>{sentTo}</strong> está habilitado, te llega un mail con un enlace para
+        confirmarlo y entrar. Vence en 24 horas. Si no llega, pedile una invitación al propietario.
+      </p>
+    );
+  }
+
+  return (
+    <>
+      {googleEnabled && (
+        <>
+          <GoogleButton next={next} />
+          <Divider />
+        </>
+      )}
+      <form onSubmit={(e) => void onSubmit(e)} className="flex flex-col gap-4">
+        <Field label="Nombre y apellido">
+          <TextInput name="name" autoComplete="name" required maxLength={80} />
+        </Field>
+        <Field label="Email">
+          <TextInput
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+            defaultValue={email ?? undefined}
+            readOnly={email !== null}
+          />
+        </Field>
+        <Field label="Contraseña" hint="Al menos 10 caracteres.">
+          <TextInput
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            minLength={10}
+            required
+          />
+        </Field>
+        {error && <FormError>{error}</FormError>}
+        <Button type="submit" variant="ink" size="lg" disabled={pending}>
+          {pending ? "Creando cuenta…" : "Crear cuenta"}
+        </Button>
+      </form>
+      <p className="mt-5 text-sm text-ink-3">
+        ¿Ya tenés cuenta? <Link href={routes.signIn(next)}>Ingresá</Link>
+      </p>
+    </>
+  );
+}

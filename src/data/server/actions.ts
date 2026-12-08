@@ -1,0 +1,302 @@
+"use server";
+
+import { and, eq, sql } from "drizzle-orm";
+import { refresh } from "next/cache";
+import { v7 as uuidv7 } from "uuid";
+import { z } from "zod";
+
+import { getCurrentUser } from "@/auth/current-user";
+import { db } from "@/db/client";
+import { deleteSampleProperties, insertSampleData } from "@/db/sample-data";
+import * as schema from "@/db/schema";
+import { bookingInputSchema, planBookingSave, type BookingSaveError } from "@/domain/booking-input";
+import { findOverlap } from "@/domain/booking";
+import {
+  detectContentType,
+  documentStorageKey,
+  documentUploadSchema,
+  documentUploadsSchema,
+  MAX_DOCUMENTS_PER_UPLOAD,
+  SNIFF_BYTES,
+} from "@/domain/documents";
+import { getStorage } from "@/storage";
+import { bookingColorSchema, expenseInputSchema, type Booking, type Expense } from "@/domain/model";
+
+import type { Result } from "../repository";
+import { toBooking, toContact, toExpense } from "./mappers";
+import { authorize, ForbiddenError } from "./authorize";
+
+/**
+ * Server side of the Repository. Every action re-validates its input, checks the caller's
+ * role on the property with `can()`, and refreshes the current route afterwards.
+ */
+
+const uuid = z.uuid();
+
+async function propertyOfBooking(bookingId: string) {
+  const row = await db.query.booking.findFirst({
+    columns: { propertyId: true },
+    where: (b, { eq }) => eq(b.id, uuid.parse(bookingId)),
+  });
+  if (!row) throw new ForbiddenError();
+  return row.propertyId;
+}
+
+async function propertyOfExpense(expenseId: string) {
+  const row = await db.query.expense.findFirst({
+    columns: { propertyId: true },
+    where: (e, { eq }) => eq(e.id, uuid.parse(expenseId)),
+  });
+  if (!row) throw new ForbiddenError();
+  return row.propertyId;
+}
+
+/** Postgres exclusion violation: the `booking_no_overlap` constraint. */
+function isOverlapViolation(error: unknown) {
+  const cause = (error as { cause?: { code?: string } } | null)?.cause ?? error;
+  return (cause as { code?: string } | null)?.code === "23P01";
+}
+
+export async function saveBookingAction(args: {
+  propertyId: string;
+  bookingId?: string;
+  input: unknown;
+}): Promise<Result<Booking, BookingSaveError>> {
+  const propertyId = uuid.parse(args.propertyId);
+  const bookingId = args.bookingId === undefined ? undefined : uuid.parse(args.bookingId);
+  await authorize(propertyId, bookingId ? "booking:update" : "booking:create");
+  const input = bookingInputSchema.parse(args.input);
+
+  try {
+    const result = await db.transaction(async (tx) => {
+      // Serialize saves per property so codes and overlap checks don't race.
+      await tx.execute(
+        sql`select 1 from ${schema.property} where ${schema.property.id} = ${propertyId} for update`,
+      );
+      const [bookings, contacts] = await Promise.all([
+        tx.query.booking.findMany({ where: (b, { eq }) => eq(b.propertyId, propertyId) }),
+        tx.query.contact.findMany({ where: (c, { eq }) => eq(c.propertyId, propertyId) }),
+      ]);
+      const planned = planBookingSave({
+        input,
+        propertyId,
+        bookingId,
+        bookings: bookings.map(toBooking),
+        contacts: contacts.map(toContact),
+        newId: uuidv7,
+        now: new Date(),
+      });
+      if (!planned.ok) return planned;
+
+      const { booking, contact } = planned.plan;
+      if (contact) {
+        const { id, propertyId: _p, createdAt, ...fields } = contact;
+        await tx
+          .insert(schema.contact)
+          .values({ id, propertyId, createdAt: new Date(createdAt), ...fields })
+          .onConflictDoUpdate({ target: schema.contact.id, set: fields });
+      }
+      const { id, propertyId: _p, ...fields } = booking;
+      await tx
+        .insert(schema.booking)
+        .values({ id, propertyId, ...fields })
+        .onConflictDoUpdate({ target: schema.booking.id, set: fields });
+      return { ok: true as const, value: booking };
+    });
+    if (!result.ok) return { ok: false, error: result.error };
+    refresh();
+    return { ok: true, value: result.value };
+  } catch (error) {
+    if (!isOverlapViolation(error)) throw error;
+    // Lost a race with a concurrent save: report the booking it now overlaps.
+    const bookings = await db.query.booking.findMany({
+      where: (b, { eq }) => eq(b.propertyId, propertyId),
+    });
+    const clash = findOverlap({ id: bookingId, ...input }, bookings.map(toBooking));
+    if (!clash) throw error;
+    return { ok: false, error: { kind: "overlap", with: clash } };
+  }
+}
+
+export async function markDepositPaidAction(bookingId: string) {
+  const propertyId = await propertyOfBooking(bookingId);
+  await authorize(propertyId, "booking:update");
+  await db
+    .update(schema.booking)
+    .set({ status: "confirmed" })
+    .where(and(eq(schema.booking.id, bookingId), eq(schema.booking.status, "deposit_pending")));
+  refresh();
+}
+
+export async function setBookingColorAction(bookingId: string, color: unknown) {
+  const propertyId = await propertyOfBooking(bookingId);
+  await authorize(propertyId, "booking:update");
+  await db
+    .update(schema.booking)
+    .set({ color: bookingColorSchema.parse(color) })
+    .where(eq(schema.booking.id, bookingId));
+  refresh();
+}
+
+export async function deleteBookingAction(bookingId: string) {
+  const propertyId = await propertyOfBooking(bookingId);
+  await authorize(propertyId, "booking:delete");
+  const docs = await db.query.bookingDocument.findMany({
+    columns: { storageKey: true },
+    where: (d, { eq }) => eq(d.bookingId, bookingId),
+  });
+  await db.delete(schema.booking).where(eq(schema.booking.id, bookingId)); // cascades to rows
+  await deleteStoredFiles(docs.map((d) => d.storageKey));
+  refresh();
+}
+
+/** Removes stored files after their rows are gone. A failure only leaves an orphan file. */
+async function deleteStoredFiles(keys: string[]) {
+  try {
+    await getStorage().delete(keys);
+  } catch (error) {
+    console.error("Could not delete stored files", keys, error);
+  }
+}
+
+export type PreparedUpload = {
+  id: string;
+  url: string;
+  headers: Record<string, string>;
+};
+
+/**
+ * Step 1 of an upload: validates what the browser declares and returns one signed PUT URL
+ * per file. Nothing is saved until `confirmDocumentUploadsAction` checks the stored bytes.
+ */
+export async function prepareDocumentUploadsAction(
+  bookingId: string,
+  files: unknown,
+): Promise<Result<PreparedUpload[], string>> {
+  const propertyId = await propertyOfBooking(bookingId);
+  await authorize(propertyId, "document:upload");
+  const parsed = documentUploadsSchema.safeParse(files);
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Archivo inválido." };
+  }
+  const storage = getStorage();
+  const prepared = await Promise.all(
+    parsed.data.map(async (file) => {
+      const id = uuidv7();
+      const key = documentStorageKey(propertyId, bookingId, id);
+      return { id, ...(await storage.presignUpload(key, file)) };
+    }),
+  );
+  return { ok: true, value: prepared };
+}
+
+const confirmedUploadsSchema = z
+  .array(documentUploadSchema.extend({ id: uuid }))
+  .min(1)
+  .max(MAX_DOCUMENTS_PER_UPLOAD);
+
+/**
+ * Step 2: for each uploaded file, checks that the object exists, has the declared size and
+ * really is a PDF/JPG/PNG (magic bytes), then saves the row. Files that fail are deleted.
+ */
+export async function confirmDocumentUploadsAction(
+  bookingId: string,
+  files: unknown,
+): Promise<Result<{ saved: number }, string>> {
+  const propertyId = await propertyOfBooking(bookingId);
+  await authorize(propertyId, "document:upload");
+  const parsed = confirmedUploadsSchema.parse(files);
+  const storage = getStorage();
+
+  const checked = await Promise.all(
+    parsed.map(async (file) => {
+      // The key is rebuilt from trusted ids, so a client can't claim someone else's object.
+      const storageKey = documentStorageKey(propertyId, bookingId, file.id);
+      const stored = await storage.inspect(storageKey, SNIFF_BYTES);
+      const valid =
+        stored !== null &&
+        stored.size === file.size &&
+        detectContentType(stored.head) === file.contentType;
+      return { file, storageKey, stored, valid };
+    }),
+  );
+
+  const invalid = checked.filter((c) => !c.valid);
+  await deleteStoredFiles(invalid.filter((c) => c.stored !== null).map((c) => c.storageKey));
+  const valid = checked.filter((c) => c.valid);
+  if (valid.length > 0) {
+    await db
+      .insert(schema.bookingDocument)
+      .values(
+        valid.map(({ file, storageKey }) => ({
+          id: file.id,
+          bookingId,
+          type: file.type,
+          fileName: file.fileName,
+          size: file.size,
+          contentType: file.contentType,
+          storageKey,
+        })),
+      )
+      .onConflictDoNothing();
+    refresh();
+  }
+  if (invalid.length > 0) {
+    const names = invalid.map((c) => c.file.fileName).join(", ");
+    return {
+      ok: false,
+      error: `No se guardó ${names}: el contenido no es un PDF, JPG o PNG válido, o la subida no terminó.`,
+    };
+  }
+  return { ok: true, value: { saved: valid.length } };
+}
+
+export async function removeDocumentAction(documentId: string) {
+  const doc = await db.query.bookingDocument.findFirst({
+    columns: { bookingId: true, storageKey: true },
+    where: (d, { eq }) => eq(d.id, uuid.parse(documentId)),
+  });
+  if (!doc) throw new ForbiddenError();
+  await authorize(await propertyOfBooking(doc.bookingId), "document:delete");
+  await db.delete(schema.bookingDocument).where(eq(schema.bookingDocument.id, documentId));
+  await deleteStoredFiles([doc.storageKey]);
+  refresh();
+}
+
+export async function createExpenseAction(propertyId: string, input: unknown): Promise<Expense> {
+  await authorize(uuid.parse(propertyId), "expense:create");
+  const parsed = expenseInputSchema.parse(input);
+  const [row] = await db
+    .insert(schema.expense)
+    .values({ propertyId, ...parsed })
+    .returning();
+  if (!row) throw new Error("No se pudo guardar el gasto.");
+  refresh();
+  return toExpense(row);
+}
+
+export async function toggleExpensePendingAction(expenseId: string) {
+  await authorize(await propertyOfExpense(expenseId), "expense:update");
+  await db
+    .update(schema.expense)
+    .set({ pending: sql`not ${schema.expense.pending}` })
+    .where(eq(schema.expense.id, expenseId));
+  refresh();
+}
+
+export async function deleteExpenseAction(expenseId: string) {
+  await authorize(await propertyOfExpense(expenseId), "expense:delete");
+  await db.delete(schema.expense).where(eq(schema.expense.id, expenseId));
+  refresh();
+}
+
+/** Development only: (re)loads the sample properties, owned by the signed-in user. */
+export async function resetSampleDataAction() {
+  if (process.env.NODE_ENV === "production") throw new ForbiddenError();
+  const user = await getCurrentUser();
+  await db.transaction(async (tx) => {
+    await deleteSampleProperties(tx);
+    await insertSampleData(tx, user.id);
+  });
+  refresh();
+}

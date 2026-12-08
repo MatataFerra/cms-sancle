@@ -1,0 +1,21 @@
+import { getSessionCookie } from "better-auth/cookies";
+import { NextResponse, type NextRequest } from "next/server";
+
+/**
+ * Optimistic gate: no session cookie → /ingresar. It only reads the cookie (no database);
+ * the real check happens in getCurrentUser() on every query and Server Action.
+ */
+export function proxy(request: NextRequest) {
+  if (getSessionCookie(request)) return NextResponse.next();
+  const url = new URL("/ingresar", request.url);
+  const next = request.nextUrl.pathname + request.nextUrl.search;
+  if (next !== "/" && next !== "/propiedades") url.searchParams.set("volver", next);
+  return NextResponse.redirect(url);
+}
+
+export const config = {
+  // Everything except auth screens, the auth API, invitations and static assets.
+  matcher: [
+    "/((?!api/auth|ingresar|registrarse|recuperar|restablecer|invitacion|_next/static|_next/image|favicon.ico|icon|apple-icon|.*\\.(?:svg|png|jpg|jpeg|webp|ico)$).*)",
+  ],
+};

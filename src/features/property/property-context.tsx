@@ -1,33 +1,42 @@
 "use client";
 
-import { createContext, use, type ReactNode } from "react";
+import { notFound } from "next/navigation";
+import { createContext, Suspense, use, type ReactNode } from "react";
 
-import type { PropertyData } from "@/data/hooks";
-import type { Contact, Property } from "@/domain/model";
-import { can, type Action, type MemberRole } from "@/domain/permissions";
-import type { PlainDate } from "@/lib/dates";
+import { useUiState } from "@/data/hooks";
+import type { PropertyView } from "@/data/types";
+import type { Contact } from "@/domain/model";
+import { can, type Action } from "@/domain/permissions";
 
-export type PropertyContextValue = {
-  property: Property;
-  role: MemberRole;
-  data: PropertyData;
-  /** Today in Argentina, computed once on the client after hydration. */
-  today: PlainDate;
-};
+export type PropertyContextValue = PropertyView;
 
-const PropertyContext = createContext<PropertyContextValue | null>(null);
+/** Holds the promise the layout starts on the server; readers resolve it with `use()`. */
+const PropertyContext = createContext<Promise<PropertyView | null> | null>(null);
 
 export function PropertyProvider({
-  value,
+  view,
   children,
 }: {
-  value: PropertyContextValue | null;
+  view: Promise<PropertyView | null>;
   children: ReactNode;
 }) {
-  return <PropertyContext value={value}>{children}</PropertyContext>;
+  return <PropertyContext value={view}>{children}</PropertyContext>;
 }
 
-/** Renders its children once the property data is available, a skeleton until then. */
+/** Suspends until the property data arrives. 404 when the user can't see the property. */
+export function useProperty(): PropertyContextValue {
+  const promise = use(PropertyContext);
+  if (!promise) throw new Error("useProperty must be used inside <PropertyProvider>");
+  const view = use(promise);
+  const roleOverride = useUiState((s) => s.roleOverride);
+  if (!view) notFound();
+  // Dev preview can only narrow permissions, never widen them.
+  const role =
+    process.env.NODE_ENV !== "production" && roleOverride === "admin" ? "admin" : view.role;
+  return { ...view, role };
+}
+
+/** Streams a screen in once the property data is available. */
 export function PropertyReady({
   fallback,
   children,
@@ -35,13 +44,7 @@ export function PropertyReady({
   fallback: ReactNode;
   children: ReactNode;
 }) {
-  return use(PropertyContext) ? children : fallback;
-}
-
-export function useProperty(): PropertyContextValue {
-  const value = use(PropertyContext);
-  if (!value) throw new Error("useProperty must be used inside <PropertyProvider>");
-  return value;
+  return <Suspense fallback={fallback}>{children}</Suspense>;
 }
 
 export function useCan(action: Action): boolean {

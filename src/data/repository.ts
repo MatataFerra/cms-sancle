@@ -4,8 +4,6 @@ import type { Booking, DocumentType, Expense, ExpenseInput } from "@/domain/mode
 
 export type Result<T, E = never> = { ok: true; value: T } | { ok: false; error: E };
 
-export type NewDocumentFile = { type: DocumentType; fileName: string; size: number };
-
 /**
  * Write side of the data layer. Every method is async so the local implementation (stage 3)
  * can be swapped for Drizzle + Server Actions (stage 4) without touching the UI.
@@ -21,7 +19,12 @@ export type Repository = {
   setBookingColor(bookingId: string, color: BookingColor): Promise<void>;
   deleteBooking(bookingId: string): Promise<void>;
 
-  addDocuments(bookingId: string, files: NewDocumentFile[]): Promise<void>;
+  /** Uploads files straight to storage and saves the ones that check out. */
+  uploadDocuments(
+    bookingId: string,
+    type: DocumentType,
+    files: File[],
+  ): Promise<Result<{ saved: number }, string>>;
   removeDocument(documentId: string): Promise<void>;
 
   createExpense(propertyId: string, input: ExpenseInput): Promise<Expense>;

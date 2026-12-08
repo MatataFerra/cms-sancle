@@ -256,6 +256,8 @@ const fileFor = (
     type,
     fileName,
     size: Math.round(megabytes * MB),
+    contentType: fileName.toLowerCase().endsWith(".pdf") ? "application/pdf" : "image/jpeg",
+    // Sample documents have no stored file; opening one says so.
     storageKey: `local/${bookingId}/${fileName}`,
     uploadedAt,
   });

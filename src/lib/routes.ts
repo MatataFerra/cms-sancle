@@ -13,8 +13,32 @@ function withQuery(path: string, query: Record<string, string | null | undefined
 
 const base = (slug: string) => `/propiedades/${slug}`;
 
+/**
+ * Where to go after signing in. Only same-site paths are allowed ("/x", not "//evil.com",
+ * "/\\evil.com" or "https://…"), so `?volver=` can't become an open redirect.
+ */
+export function safeNextPath(value: string | null | undefined): string {
+  if (!value?.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) {
+    return "/propiedades";
+  }
+  try {
+    const url = new URL(value, "http://local.invalid");
+    if (url.origin !== "http://local.invalid") return "/propiedades";
+    return url.pathname + url.search;
+  } catch {
+    return "/propiedades";
+  }
+}
+
 export const routes = {
+  signIn: (next?: string | null) => withQuery("/ingresar", { volver: next }),
+  signUp: ({ invitation, email }: { invitation?: string; email?: string } = {}) =>
+    withQuery("/registrarse", { invitacion: invitation, email }),
+  forgotPassword: () => "/recuperar",
+  invitation: (id: string) => `/invitacion/${id}`,
   properties: () => "/propiedades",
+  newProperty: () => "/propiedades/nueva",
+  members: (slug: string) => `${base(slug)}/miembros`,
   calendar: (slug: string, { month, booking }: CalendarParams = {}) =>
     withQuery(`${base(slug)}/calendario`, { mes: month, reserva: booking }),
   newBooking: (
