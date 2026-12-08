@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, count, eq, gt, inArray, ne } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, isNotNull, ne } from "drizzle-orm";
 
 import { getCurrentUser } from "@/auth/current-user";
 import { db } from "@/db/client";
@@ -9,7 +9,7 @@ import type { PropertySummary, PropertyView } from "@/data/types";
 import { can, type MemberRole } from "@/domain/permissions";
 import { todayInArgentina } from "@/lib/dates";
 
-import { toBooking, toContact, toDocument, toExpense, toProperty } from "./mappers";
+import { toBooking, toContact, toDocument, toExpense, toPayment, toProperty } from "./mappers";
 
 /** The caller's role on a property, or null when they aren't a member. */
 export async function getMembership(propertyId: string) {
@@ -33,7 +33,7 @@ export async function loadPropertyView(slug: string): Promise<PropertyView | nul
   if (!found) return null;
 
   const propertyId = found.property.id;
-  const [properties, bookings, contacts, expenses] = await Promise.all([
+  const [properties, bookings, contacts, expenses, guestStays] = await Promise.all([
     db
       .select({ slug: schema.property.slug, name: schema.property.name, role: schema.member.role })
       .from(schema.property)
@@ -44,19 +44,44 @@ export async function loadPropertyView(slug: string): Promise<PropertyView | nul
       where: (b, { eq }) => eq(b.propertyId, propertyId),
       orderBy: (b) => asc(b.checkIn),
     }),
-    db.query.contact.findMany({ where: (c, { eq }) => eq(c.propertyId, propertyId) }),
+    db.query.contact.findMany({
+      where: (c, { eq }) => eq(c.addressBookId, found.property.addressBookId),
+    }),
     db.query.expense.findMany({ where: (e, { eq }) => eq(e.propertyId, propertyId) }),
-  ]);
-  const documents = bookings.length
-    ? await db.query.bookingDocument.findMany({
-        where: (d) =>
-          inArray(
-            d.bookingId,
-            bookings.map((b) => b.id),
-          ),
-        orderBy: (d) => asc(d.uploadedAt),
+    // Guest stays in every property of this agenda that the user can see (contact history).
+    db
+      .select({
+        booking: schema.booking,
+        propertySlug: schema.property.slug,
+        propertyName: schema.property.name,
       })
-    : [];
+      .from(schema.booking)
+      .innerJoin(schema.property, eq(schema.property.id, schema.booking.propertyId))
+      .innerJoin(
+        schema.member,
+        and(eq(schema.member.propertyId, schema.property.id), eq(schema.member.userId, user.id)),
+      )
+      .where(
+        and(
+          eq(schema.property.addressBookId, found.property.addressBookId),
+          isNotNull(schema.booking.contactId),
+        ),
+      )
+      .orderBy(asc(schema.booking.checkIn)),
+  ]);
+  const bookingIds = bookings.map((b) => b.id);
+  const [documents, payments] = bookingIds.length
+    ? await Promise.all([
+        db.query.bookingDocument.findMany({
+          where: (d) => inArray(d.bookingId, bookingIds),
+          orderBy: (d) => asc(d.uploadedAt),
+        }),
+        db.query.bookingPayment.findMany({
+          where: (p) => inArray(p.bookingId, bookingIds),
+          orderBy: (p) => asc(p.paidOn),
+        }),
+      ])
+    : [[], []];
 
   return {
     user,
@@ -69,6 +94,11 @@ export async function loadPropertyView(slug: string): Promise<PropertyView | nul
       contacts: contacts.map(toContact),
       expenses: expenses.map(toExpense),
       documents: documents.map(toDocument),
+      payments: payments.map(toPayment),
+      guestStays: guestStays.map((row) => ({
+        ...toBooking(row.booking),
+        property: { slug: row.propertySlug, name: row.propertyName },
+      })),
     },
   };
 }
@@ -100,7 +130,7 @@ export async function listMyProperties(): Promise<PropertySummary[]> {
         db
           .select({ n: count() })
           .from(schema.contact)
-          .where(eq(schema.contact.propertyId, property.id)),
+          .where(eq(schema.contact.addressBookId, property.addressBookId)),
       ]);
       return {
         ...toProperty(property),

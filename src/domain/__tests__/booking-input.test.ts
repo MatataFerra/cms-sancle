@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { seedBookings, seedContacts, SEED_PROPERTY_ID } from "@/data/seed";
+import { seedBookings, seedContacts, SEED_PROPERTY_ID, SEED_USER } from "@/data/seed";
 
 import {
   adjacentStays,
@@ -31,6 +31,7 @@ const plan = (values: BookingFormValues, bookingId?: string) =>
   planBookingSave({
     input: bookingInputSchema.parse(values),
     propertyId: SEED_PROPERTY_ID,
+    addressBookId: SEED_USER.id,
     bookingId,
     bookings: seedBookings,
     contacts: seedContacts,
@@ -69,7 +70,10 @@ describe("bookingInputSchema", () => {
 describe("planBookingSave", () => {
   it("creates a contact and the next code for a new guest", () => {
     const result = plan(guestForm());
-    expect(result.ok && result.plan.contact).toMatchObject({ name: "Juan Pérez" });
+    expect(result.ok && result.plan.contact).toMatchObject({
+      name: "Juan Pérez",
+      addressBookId: SEED_USER.id,
+    });
     expect(result.ok && result.plan.booking.code).toBe("#0431");
   });
 

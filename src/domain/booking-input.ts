@@ -71,6 +71,8 @@ export type BookingSavePlan = {
 export function planBookingSave(args: {
   input: BookingInput;
   propertyId: string;
+  /** The property's agenda: new guests are added there. */
+  addressBookId: string;
   /** Present when editing. */
   bookingId?: string;
   bookings: readonly Booking[];
@@ -78,7 +80,7 @@ export function planBookingSave(args: {
   newId: () => string;
   now: Date;
 }): { ok: true; plan: BookingSavePlan } | { ok: false; error: BookingSaveError } {
-  const { input, propertyId, bookingId, bookings, contacts, newId, now } = args;
+  const { input, propertyId, addressBookId, bookingId, bookings, contacts, newId, now } = args;
   const existing = bookingId ? bookings.find((b) => b.id === bookingId) : undefined;
   if (bookingId && !existing) return { ok: false, error: { kind: "not_found" } };
 
@@ -119,7 +121,7 @@ export function planBookingSave(args: {
     ? { ...match, phone: input.phone ?? match.phone, email: input.email ?? match.email }
     : {
         id: newId(),
-        propertyId,
+        addressBookId,
         name: input.guestName,
         phone: input.phone,
         email: input.email,

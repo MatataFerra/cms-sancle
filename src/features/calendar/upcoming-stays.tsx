@@ -6,11 +6,14 @@ import { formatMoney, formatMonthAbbr, formatShortDate } from "@/lib/format";
 
 export function UpcomingStays({
   stays,
+  dueOf,
   selectedId,
   guestName,
   onPick,
 }: {
   stays: readonly Booking[];
+  /** What the guest still owes. */
+  dueOf: (booking: Booking) => number;
   selectedId: string | null;
   guestName: (booking: Booking) => string;
   onPick: (booking: Booking) => void;
@@ -67,6 +70,11 @@ export function UpcomingStays({
                 </span>
                 <span className="min-w-24 text-right text-sm font-semibold text-ink">
                   {ownerUse ? "—" : formatMoney(bookingTotal(stay))}
+                  {!ownerUse && dueOf(stay) > 0 && (
+                    <span className="block text-xs font-medium text-warning-fg">
+                      Falta {formatMoney(dueOf(stay))}
+                    </span>
+                  )}
                 </span>
                 <StatusChip status={stay.status} />
               </button>

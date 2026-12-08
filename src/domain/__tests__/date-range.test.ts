@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   dayState,
+  defaultStay,
   latestCheckOut,
   monthWeeks,
   selectDate,
@@ -75,5 +76,18 @@ describe("monthWeeks", () => {
     // January 2027 starts on a Friday.
     const jan = monthWeeks(date("2027-01-01"), 31);
     expect(jan[0]?.slice(0, 5)).toEqual([null, null, null, null, "2027-01-01"]);
+  });
+});
+
+describe("defaultStay", () => {
+  it("suggests a week", () => {
+    expect(defaultStay(date("2027-02-20"), others)).toEqual({
+      checkIn: "2027-02-20",
+      checkOut: "2027-02-27",
+    });
+  });
+
+  it("stops at the next arrival", () => {
+    expect(defaultStay(date("2027-02-06"), others).checkOut).toBe("2027-02-10");
   });
 });

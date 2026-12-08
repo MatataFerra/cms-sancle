@@ -1,11 +1,23 @@
 import { daysBetween, isInMonth, monthBounds, type PlainDate, type YearMonth } from "@/lib/dates";
 
 import { bookingTotal, isGuestBooking, nights } from "./booking";
-import { EXPENSE_CATEGORIES, type Booking, type Expense, type ExpenseCategory } from "./model";
+import {
+  EXPENSE_CATEGORIES,
+  type Booking,
+  type Expense,
+  type ExpenseCategory,
+  type Payment,
+} from "./model";
+import { amountCollected } from "./payments";
 
 export type MonthlyFinance = {
-  /** Income prorated by night: each night in the month adds total / nights. Owner use adds 0. */
+  /**
+   * Money actually collected (deposit + payments), prorated by night: each night in the month
+   * adds collected / nights. Owner use adds 0.
+   */
   income: number;
+  /** What guests still owe for this month's nights, prorated the same way. */
+  receivable: number;
   /** Expenses in the month not charged to the guest. */
   expenses: number;
   /** Expenses charged to the guest — reported apart, not subtracted from net. */
@@ -34,11 +46,13 @@ function nightsInRange(
 export function monthlyFinance(
   bookings: readonly Booking[],
   expenses: readonly Expense[],
+  payments: readonly Payment[],
   month: YearMonth,
 ): MonthlyFinance {
   const { start, end, days } = monthBounds(month);
 
   let exactIncome = 0;
+  let exactBooked = 0;
   let rentedNights = 0;
   let ownerUseNights = 0;
   for (const booking of bookings) {
@@ -46,12 +60,15 @@ export function monthlyFinance(
     if (inMonth === 0) continue;
     if (isGuestBooking(booking)) {
       rentedNights += inMonth;
-      exactIncome += (bookingTotal(booking) * inMonth) / nights(booking);
+      exactIncome += (amountCollected(booking, payments) * inMonth) / nights(booking);
+      exactBooked += (bookingTotal(booking) * inMonth) / nights(booking);
     } else {
       ownerUseNights += inMonth;
     }
   }
   const income = Math.round(exactIncome);
+  // Rounded as a difference so income + receivable is exactly the booked income.
+  const receivable = Math.round(exactBooked) - income;
 
   const expensesByCategory = Object.fromEntries(EXPENSE_CATEGORIES.map((c) => [c, 0])) as Record<
     ExpenseCategory,
@@ -72,6 +89,7 @@ export function monthlyFinance(
   const net = income - costs;
   return {
     income,
+    receivable,
     expenses: costs,
     recovered,
     net,
