@@ -16,7 +16,12 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { BOOKING_COLOR_IDS } from "@/domain/colors";
-import { BOOKING_STATUSES, DOCUMENT_TYPES, EXPENSE_CATEGORIES } from "@/domain/model";
+import {
+  ACCEPTED_DOCUMENT_MIME_TYPES,
+  BOOKING_STATUSES,
+  DOCUMENT_TYPES,
+  EXPENSE_CATEGORIES,
+} from "@/domain/model";
 import { MEMBER_ROLES } from "@/domain/permissions";
 
 import { user } from "./auth-schema";
@@ -130,10 +135,17 @@ export const bookingDocument = pgTable(
     type: documentType("type").notNull(),
     fileName: text("file_name").notNull(),
     size: integer("size").notNull(),
+    contentType: text("content_type", { enum: ACCEPTED_DOCUMENT_MIME_TYPES }).notNull(),
     storageKey: text("storage_key").notNull(),
     uploadedAt: timestamp("uploaded_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index().on(t.bookingId)],
+  (t) => [
+    index().on(t.bookingId),
+    check(
+      "booking_document_content_type",
+      sql`${t.contentType} in ('application/pdf', 'image/jpeg', 'image/png')`,
+    ),
+  ],
 );
 
 export const expense = pgTable(
@@ -191,4 +203,8 @@ export const memberRelations = relations(member, ({ one }) => ({
 export const propertyRelations = relations(property, ({ many }) => ({
   members: many(member),
   invitations: many(invitation),
+}));
+
+export const bookingDocumentRelations = relations(bookingDocument, ({ one }) => ({
+  booking: one(booking, { fields: [bookingDocument.bookingId], references: [booking.id] }),
 }));

@@ -13,7 +13,6 @@ const emailList = z
 
 /**
  * Typed, validated environment variables. The build fails if one is missing.
- * R2 variables are added in feat/documents.
  */
 export const env = createEnv({
   server: {
@@ -27,6 +26,11 @@ export const env = createEnv({
     /** Without it, development prints emails to the server log instead of sending them. */
     RESEND_API_KEY: z.string().optional(),
     EMAIL_FROM: z.string().default("Sancle <onboarding@resend.dev>"),
+    /** Cloudflare R2 (documents). Without them, development stores files in `.data/`. */
+    R2_ACCOUNT_ID: z.string().optional(),
+    R2_ACCESS_KEY_ID: z.string().optional(),
+    R2_SECRET_ACCESS_KEY: z.string().optional(),
+    R2_BUCKET: z.string().optional(),
   },
   client: {},
   experimental__runtimeEnv: {},

@@ -45,6 +45,7 @@ src/
   db/               Drizzle schema (domain + better-auth), client, seed
   auth/             better-auth config, session helpers, email sending
   emails/           React Email templates
+  storage/          R2 (presigned URLs) + local dev stand-in
   proxy.ts          optimistic session-cookie gate (real checks in getCurrentUser)
   components/ui/    primitives (Base UI based)
   components/shell/ header, tabs, dock, logo

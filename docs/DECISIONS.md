@@ -55,6 +55,16 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 - Dev data: sign up, then use "Cargar datos de ejemplo" (or `pnpm db:seed <email>`). Production starts empty with the "Nueva propiedad" flow.
 - CI builds with placeholder env values (not credentials); better-auth refuses to start a production build without a secret.
 
+## Documents (stage 4c)
+- Files go **straight from the browser to Cloudflare R2** with a presigned PUT (10 min). The type and size are signed, and the server never proxies file bytes.
+- Saving is two steps: `prepare` validates the declared files (PDF/JPG/PNG, ≤ 10 MB, ≤ 10 per upload) and signs one URL each. Then `confirm` checks that every object exists, has the declared size and that its **first bytes** match the type (magic numbers), and only then inserts the row. Files that fail are deleted.
+- Storage keys are `properties/{propertyId}/bookings/{bookingId}/{documentId}`, built on the server from trusted ids. File names are never part of a key.
+- Opening a document goes through `/api/documentos/[id]`, which re-checks the session and the role on every click and redirects to a 5-minute signed GET with `Content-Disposition: inline` and the original name. "Doesn't exist" and "not yours" both answer 404.
+- Removing a document or a booking deletes the stored files too (best effort: a failure only leaves an orphan file).
+- Without R2 credentials, development stores files in `.data/uploads/` behind `/api/archivos/<token>` (HMAC-signed, expiring grants shaped like presigned URLs). It's disabled in production, where R2 is required.
+- The R2 bucket must allow `PUT` from the app's origin (CORS). This is part of the credentials setup.
+- Sample documents from the seed have no stored file; opening one explains that.
+
 ## Repo & deploy
 - Public GitHub repo `cms-sancle`; `main` + `feat/...`; Conventional Commits in English. No license (all rights reserved).
 - `docs/prototipo.html` and `.env*` never committed.
