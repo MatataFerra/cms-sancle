@@ -10,7 +10,14 @@ export type PropertyData = {
   expenses: Expense[];
   documents: BookingDocument[];
   payments: Payment[];
+  /**
+   * Guest stays across every property of this agenda the user belongs to (this one included),
+   * for contact history and returning-guest counts.
+   */
+  guestStays: GuestStay[];
 };
+
+export type GuestStay = Booking & { property: { slug: string; name: string } };
 
 export type PropertyLink = { slug: string; name: string; role: MemberRole };
 

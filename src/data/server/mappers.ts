@@ -11,6 +11,7 @@ export const toProperty = (row: typeof schema.property.$inferSelect): Property =
   slug: row.slug,
   name: row.name,
   description: row.description,
+  addressBookId: row.addressBookId,
 });
 
 export const toBooking = (row: typeof schema.booking.$inferSelect): Booking => ({
@@ -31,7 +32,7 @@ export const toBooking = (row: typeof schema.booking.$inferSelect): Booking => (
 
 export const toContact = (row: typeof schema.contact.$inferSelect): Contact => ({
   id: row.id,
-  propertyId: row.propertyId,
+  addressBookId: row.addressBookId,
   name: row.name,
   phone: row.phone,
   email: row.email,

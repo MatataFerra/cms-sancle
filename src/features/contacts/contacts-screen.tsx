@@ -39,7 +39,7 @@ export function ContactsScreen() {
   const selected = contacts.find((c) => c.id === searchParams.get("id")) ?? contacts[0];
 
   const avatarStyle = (contact: Contact) => {
-    const last = contactStats(contact.id, data.bookings).lastStay;
+    const last = contactStats(contact.id, data.guestStays).lastStay;
     return last
       ? { backgroundColor: bookingHex(last), color: bookingTextColor(last) }
       : NEUTRAL_AVATAR;
@@ -53,7 +53,9 @@ export function ContactsScreen() {
       >
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <h2 className="font-display text-[22px] font-extrabold">Contactos</h2>
-          <span className="text-[13px] text-ink-4">Se agendan solos con cada reserva</span>
+          <span className="text-[13px] text-ink-4">
+            Se agendan solos con cada reserva y se comparten entre tus propiedades
+          </span>
         </div>
         <label className="flex h-11 items-center gap-2 rounded-xl border border-line-strong px-3 focus-within:border-positive">
           <SearchIcon size={18} className="text-ink-4" />
@@ -69,8 +71,8 @@ export function ContactsScreen() {
         </label>
         <div className="flex flex-col gap-1">
           {visible.map((contact) => {
-            const stays = contactBookings(contact.id, data.bookings).length;
-            const tag = contactTag(contact.id, data.bookings, today);
+            const stays = contactBookings(contact.id, data.guestStays).length;
+            const tag = contactTag(contact.id, data.guestStays, today);
             return (
               <button
                 key={contact.id}
@@ -137,8 +139,10 @@ function ContactCard({
   avatarStyle: React.CSSProperties;
 }) {
   const { property, data, today } = useProperty();
-  const stats = contactStats(contact.id, data.bookings);
-  const history = contactBookings(contact.id, data.bookings).reverse();
+  const stats = contactStats(contact.id, data.guestStays);
+  const history = contactBookings(contact.id, data.guestStays).reverse();
+  // Only name the house when the agenda spans more than one.
+  const showProperty = new Set(data.guestStays.map((s) => s.property.slug)).size > 1;
   const firstName = contact.name.split(" ")[0] ?? contact.name;
 
   return (
@@ -189,7 +193,7 @@ function ContactCard({
             return (
               <Link
                 key={stay.id}
-                href={routes.calendar(property.slug, {
+                href={routes.calendar(stay.property.slug, {
                   month: yearMonthOf(stay.checkIn),
                   booking: stay.id,
                 })}
@@ -206,6 +210,7 @@ function ContactCard({
                     {formatDateWithYear(stay.checkIn)} → {formatDateWithYear(stay.checkOut)}
                   </span>
                   <span className="mt-0.5 block text-[13px] text-ink-3">
+                    {showProperty && `${stay.property.name} · `}
                     {nights(stay)} noches · {stay.guests} personas · {STATUS_LABEL[stay.status]}
                   </span>
                 </span>

@@ -358,11 +358,10 @@ function ExpenseForm({ defaultDate }: { defaultDate: string }) {
         </Field>
         <Field label="Monto (ARS)">
           <MoneyInput
-            step={500}
             placeholder="0 si aún no hay costo"
             value={form.amount}
-            onChange={(e) => {
-              set({ amount: e.target.value });
+            onValueChange={(amount) => {
+              set({ amount });
             }}
           />
         </Field>

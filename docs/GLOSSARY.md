@@ -8,7 +8,10 @@ UI copy stays in Spanish; identifiers use the English column. No other synonyms.
 | Propietario / administrador | `owner` / `admin` | `MemberRole` per property |
 | Reserva | `Booking` | |
 | código (`#0425`) | `code` | Correlative per property; owner use shows `—` |
-| Contacto / huésped | `Contact` / guest | Per property. `name`, `phone`, `email`, `city` |
+| Contacto / huésped | `Contact` / guest | Per agenda (shared by the owner's properties). `name`, `phone`, `email`, `city` |
+| Agenda (de contactos) | address book, `addressBookId` | The user id of the owner whose agenda a property uses |
+| Cobro / pago del saldo | `Payment` | Money received after the deposit; `amount`, `paidOn` |
+| Por cobrar | receivable, `amountDue` | Total − deposit (if collected) − payments |
 | entrada / salida | `checkIn` / `checkOut` | `PlainDate`; check-in 15:00, check-out 10:00 |
 | personas | `guests` | 1–8 |
 | noches | `nights` | `checkOut − checkIn` |

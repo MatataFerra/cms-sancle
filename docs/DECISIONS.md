@@ -83,3 +83,10 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 - **Partial payments are allowed**, but the common case (whole balance at check-in) is one tap: "Cobrar saldo". The server locks the booking row and rejects payments above what's owed.
 - **Monthly net counts money collected**, prorated by night like before; what's still owed is reported as "Por cobrar". Collected + por cobrar equals the old booked income, so the spec §8 numbers hold once everything is paid.
 - **"Por cobrar" list in the calendar**: every stay that still owes, oldest first, so past balances don't get lost.
+
+## Shared contacts (agenda)
+
+- **Contacts belong to an agenda, not to a property.** The agenda is the user id of the owner who created the property (`property.address_book_id`), so all their properties share guests: a returning guest from one house is recognized in another. Names stay unique per agenda, case-insensitively.
+- **Admins see the whole agenda** of the properties they work on: they need it to recognize returning guests. A contact's history only lists stays in properties the viewer belongs to.
+- **Migration `0005`** gives each existing property its first owner's agenda and merges same-name contacts inside an agenda into the oldest one: it keeps the most recent phone, email and city, and points the bookings at it.
+- **Saves lock the agenda** (a transaction-scoped advisory lock on its id), so two properties saving the same new guest at once don't both insert it.

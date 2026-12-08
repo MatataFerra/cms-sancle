@@ -70,16 +70,24 @@ export async function saveBookingAction(args: {
   try {
     const result = await db.transaction(async (tx) => {
       // Serialize saves per property so codes and overlap checks don't race.
-      await tx.execute(
-        sql`select 1 from ${schema.property} where ${schema.property.id} = ${propertyId} for update`,
-      );
+      const [locked] = await tx
+        .select({ addressBookId: schema.property.addressBookId })
+        .from(schema.property)
+        .where(eq(schema.property.id, propertyId))
+        .for("update");
+      if (!locked) throw new ForbiddenError();
+      const { addressBookId } = locked;
+      // The agenda is shared across properties: serialize contact creation per agenda too,
+      // so two houses saving the same new guest don't both insert it.
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${addressBookId}))`);
       const [bookings, contacts] = await Promise.all([
         tx.query.booking.findMany({ where: (b, { eq }) => eq(b.propertyId, propertyId) }),
-        tx.query.contact.findMany({ where: (c, { eq }) => eq(c.propertyId, propertyId) }),
+        tx.query.contact.findMany({ where: (c, { eq }) => eq(c.addressBookId, addressBookId) }),
       ]);
       const planned = planBookingSave({
         input,
         propertyId,
+        addressBookId,
         bookingId,
         bookings: bookings.map(toBooking),
         contacts: contacts.map(toContact),
@@ -90,10 +98,10 @@ export async function saveBookingAction(args: {
 
       const { booking, contact } = planned.plan;
       if (contact) {
-        const { id, propertyId: _p, createdAt, ...fields } = contact;
+        const { id, addressBookId: _a, createdAt, ...fields } = contact;
         await tx
           .insert(schema.contact)
-          .values({ id, propertyId, createdAt: new Date(createdAt), ...fields })
+          .values({ id, addressBookId, createdAt: new Date(createdAt), ...fields })
           .onConflictDoUpdate({ target: schema.contact.id, set: fields });
       }
       const { id, propertyId: _p, ...fields } = booking;

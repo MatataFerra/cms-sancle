@@ -49,7 +49,8 @@ export type Booking = z.infer<typeof bookingSchema>;
 
 export const contactSchema = z.object({
   id,
-  propertyId: id,
+  /** The owner's agenda, shared by all their properties. */
+  addressBookId: id,
   name: z.string().trim().min(1),
   phone: optionalText,
   email: z.email().nullable(),
@@ -128,6 +129,7 @@ export const propertySchema = z.object({
   slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
   name: z.string().trim().min(1),
   description: optionalText,
+  addressBookId: id,
 });
 export type Property = z.infer<typeof propertySchema>;
 

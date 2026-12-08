@@ -53,6 +53,7 @@ export function BookingDetail({
           {canUpdate && (
             <Link
               href={routes.editBooking(property.slug, booking.id, month)}
+              scroll={false}
               className={buttonClass({ variant: "outline", size: "sm", className: "no-underline" })}
             >
               <PencilIcon size={14} />
