@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import {
   boolean,
   check,
@@ -19,10 +19,13 @@ import { BOOKING_COLOR_IDS } from "@/domain/colors";
 import { BOOKING_STATUSES, DOCUMENT_TYPES, EXPENSE_CATEGORIES } from "@/domain/model";
 import { MEMBER_ROLES } from "@/domain/permissions";
 
+import { user } from "./auth-schema";
+
+export * from "./auth-schema";
+
 /**
  * Domain tables. Every row hangs from a property, so isolation is a `property_id` filter.
- * Users and sessions belong to better-auth (added in feat/auth); `member.user_id` will
- * reference its `user` table then.
+ * Users and sessions are better-auth's (`auth-schema.ts`).
  */
 
 export const bookingStatus = pgEnum("booking_status", BOOKING_STATUSES);
@@ -52,7 +55,9 @@ export const member = pgTable(
     propertyId: uuid("property_id")
       .notNull()
       .references(() => property.id, { onDelete: "cascade" }),
-    userId: text("user_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
     role: memberRole("role").notNull(),
     createdAt: createdAt(),
   },
@@ -148,3 +153,42 @@ export const expense = pgTable(
   },
   (t) => [index().on(t.propertyId, t.date), check("expense_amount", sql`${t.amount} >= 0`)],
 );
+
+/** Pending invitations to join a property. Accepting one creates the `member` row. */
+export const invitation = pgTable(
+  "invitation",
+  {
+    id: id(),
+    propertyId: uuid("property_id")
+      .notNull()
+      .references(() => property.id, { onDelete: "cascade" }),
+    /** Stored lowercased. */
+    email: text("email").notNull(),
+    role: memberRole("role").notNull(),
+    invitedBy: text("invited_by")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("invitation_property_email_unique").on(t.propertyId, t.email),
+    index().on(t.email),
+    check("invitation_email_lowercase", sql`${t.email} = lower(${t.email})`),
+  ],
+);
+
+export const invitationRelations = relations(invitation, ({ one }) => ({
+  property: one(property, { fields: [invitation.propertyId], references: [property.id] }),
+  inviter: one(user, { fields: [invitation.invitedBy], references: [user.id] }),
+}));
+
+export const memberRelations = relations(member, ({ one }) => ({
+  user: one(user, { fields: [member.userId], references: [user.id] }),
+  property: one(property, { fields: [member.propertyId], references: [property.id] }),
+}));
+
+export const propertyRelations = relations(property, ({ many }) => ({
+  members: many(member),
+  invitations: many(invitation),
+}));

@@ -7,7 +7,7 @@ import { z } from "zod";
 
 import { getCurrentUser } from "@/auth/current-user";
 import { db } from "@/db/client";
-import { deleteOwnedProperties, insertSampleData } from "@/db/sample-data";
+import { deleteSampleProperties, insertSampleData } from "@/db/sample-data";
 import * as schema from "@/db/schema";
 import { bookingInputSchema, planBookingSave, type BookingSaveError } from "@/domain/booking-input";
 import { findOverlap } from "@/domain/booking";
@@ -18,30 +18,17 @@ import {
   type Booking,
   type Expense,
 } from "@/domain/model";
-import { can, type Action } from "@/domain/permissions";
 
 import type { Result } from "../repository";
 import { toBooking, toContact, toExpense } from "./mappers";
-import { getMembership } from "./queries";
+import { authorize, ForbiddenError } from "./authorize";
 
 /**
  * Server side of the Repository. Every action re-validates its input, checks the caller's
  * role on the property with `can()`, and refreshes the current route afterwards.
  */
 
-class ForbiddenError extends Error {
-  constructor() {
-    super("No tenés permiso para hacer esto en esta propiedad.");
-  }
-}
-
 const uuid = z.uuid();
-
-async function authorize(propertyId: string, action: Action) {
-  const membership = await getMembership(propertyId);
-  if (!membership || !can(membership.role, action)) throw new ForbiddenError();
-  return membership;
-}
 
 async function propertyOfBooking(bookingId: string) {
   const row = await db.query.booking.findFirst({
@@ -221,12 +208,12 @@ export async function deleteExpenseAction(expenseId: string) {
   refresh();
 }
 
-/** Development only: replaces the current user's properties with the sample data. */
+/** Development only: (re)loads the sample properties, owned by the signed-in user. */
 export async function resetSampleDataAction() {
   if (process.env.NODE_ENV === "production") throw new ForbiddenError();
   const user = await getCurrentUser();
   await db.transaction(async (tx) => {
-    await deleteOwnedProperties(tx, user.id);
+    await deleteSampleProperties(tx);
     await insertSampleData(tx, user.id);
   });
   refresh();

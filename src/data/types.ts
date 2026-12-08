@@ -1,3 +1,4 @@
+import type { CurrentUser } from "@/auth/current-user";
 import type { Booking, BookingDocument, Contact, Expense, Property } from "@/domain/model";
 import type { MemberRole } from "@/domain/permissions";
 import type { PlainDate } from "@/lib/dates";
@@ -11,6 +12,7 @@ export type PropertyData = {
 };
 
 export type PropertyView = {
+  user: CurrentUser;
   property: Property;
   role: MemberRole;
   data: PropertyData;

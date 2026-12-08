@@ -12,15 +12,15 @@ CMS for property owners to manage seasonal rentals: bookings calendar, expenses 
 
 Node 26 (`nvm use`), pnpm 12.
 
-|                                 |                                                                 |
-| ------------------------------- | --------------------------------------------------------------- |
-| `pnpm dev`                      | dev server                                                      |
-| `pnpm check`                    | typecheck + lint + format check + tests (run before committing) |
-| `pnpm test` / `pnpm test:watch` | Vitest                                                          |
-| `pnpm build`                    | production build                                                |
-| `pnpm db:generate --name x`     | new SQL migration from `src/db/schema.ts` (commit it)           |
-| `pnpm db:migrate`               | apply migrations to `DATABASE_URL_UNPOOLED` (local: Neon `dev`) |
-| `pnpm db:seed [--reset]`        | load the spec sample data (dev branch only)                     |
+|                                 |                                                                  |
+| ------------------------------- | ---------------------------------------------------------------- |
+| `pnpm dev`                      | dev server                                                       |
+| `pnpm check`                    | typecheck + lint + format check + tests (run before committing)  |
+| `pnpm test` / `pnpm test:watch` | Vitest                                                           |
+| `pnpm build`                    | production build                                                 |
+| `pnpm db:generate --name x`     | new SQL migration from `src/db/schema.ts` (commit it)            |
+| `pnpm db:migrate`               | apply migrations to `DATABASE_URL_UNPOOLED` (local: Neon `dev`)  |
+| `pnpm db:seed <email>`          | load the spec sample data for an existing user (dev branch only) |
 
 ## Conventions
 
@@ -28,6 +28,7 @@ Node 26 (`nvm use`), pnpm 12.
 - Dates: `PlainDate` (`YYYY-MM-DD` strings, `src/lib/dates.ts`), no time zones for check-in/out. "Today" is always computed in `America/Argentina/Buenos_Aires`. Money: integer ARS, formatted via `src/lib/format.ts`.
 - Styling: semantic Tailwind v4 tokens in `src/app/globals.css` (`bg-page`, `text-ink`, `bg-accent`, `bg-booking-*`…). Never hardcode hex in components. Every token has a dark-mode value under `[data-theme="dark"]`.
 - Components are hand-built from the prototype; use **Base UI** (`@base-ui/react`) only for hard-to-make-accessible primitives (dialog, combobox, popover, tooltip).
+- Auth: every query and Server Action gets the user from `getCurrentUser()` (`src/auth/current-user.ts`) and the role from the `member` table; never trust the client or the proxy alone.
 - Accessibility: real `<button>`/`<a>`, 44px touch targets, `aria-label` on icon-only buttons, AA contrast, visible focus.
 - Data: reads run on the server (`src/data/server/queries.ts`) and reach client screens as a promise in the property context (`use()`); writes go through the async `Repository`, backed by Server Actions (`src/data/server/actions.ts`) that validate with Zod, check `can(role, action)` and call `refresh()`. Schema and migrations: `src/db/`, `drizzle/`.
 - Pure business logic lives in `src/domain/`. Tests live in a `__tests__/` folder next to the code they cover (`src/domain/__tests__/finance.test.ts`), never beside the source file.
@@ -41,7 +42,10 @@ src/
   features/         calendar/ bookings/ expenses/ contacts/
   domain/           pure logic + tests
   data/             repository interface, server queries + actions
-  db/               Drizzle schema, client, seed
+  db/               Drizzle schema (domain + better-auth), client, seed
+  auth/             better-auth config, session helpers, email sending
+  emails/           React Email templates
+  proxy.ts          optimistic session-cookie gate (real checks in getCurrentUser)
   components/ui/    primitives (Base UI based)
   components/shell/ header, tabs, dock, logo
   lib/              dates, format, routes, cn

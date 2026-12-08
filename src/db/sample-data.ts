@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { inArray } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 
 import * as seed from "@/data/seed";
@@ -7,7 +7,7 @@ import type { Tx } from "./client";
 import * as schema from "./schema";
 
 /** Inserts the spec §8 sample data (two properties) with fresh UUID v7 ids. */
-export async function insertSampleData(tx: Tx, ownerUserId: string = seed.SEED_USER.id) {
+export async function insertSampleData(tx: Tx, ownerUserId: string) {
   const ids = new Map<string, string>();
   const uuid = (seedId: string) => {
     let value = ids.get(seedId);
@@ -59,12 +59,12 @@ export async function insertSampleData(tx: Tx, ownerUserId: string = seed.SEED_U
     );
 }
 
-/** Deletes every property the user owns (cascades to all their domain rows). */
-export async function deleteOwnedProperties(tx: Tx, userId: string) {
-  const owned = await tx.query.member.findMany({
-    where: (m, { and, eq }) => and(eq(m.userId, userId), eq(m.role, "owner")),
-  });
-  for (const { propertyId } of owned) {
-    await tx.delete(schema.property).where(eq(schema.property.id, propertyId));
-  }
+/** Deletes the sample properties (by slug), cascading to all their rows. */
+export async function deleteSampleProperties(tx: Tx) {
+  await tx.delete(schema.property).where(
+    inArray(
+      schema.property.slug,
+      seed.seedProperties.map((p) => p.slug),
+    ),
+  );
 }

@@ -1,17 +1,32 @@
 import Link from "next/link";
 
+import { buttonClass } from "@/components/ui/button";
 import { listMyProperties } from "@/data/server/queries";
 import { plural } from "@/lib/format";
 import { routes } from "@/lib/routes";
+
+import { LoadSampleDataButton } from "./load-sample-data-button";
 
 export async function PropertiesList() {
   const properties = await listMyProperties();
 
   if (properties.length === 0) {
     return (
-      <p className="rounded-card border border-dashed border-line-strong p-6 text-sm text-ink-3">
-        Todavía no tenés propiedades.
-      </p>
+      <div className="flex flex-col items-start gap-4 rounded-card border border-dashed border-line-strong p-6">
+        <div>
+          <p className="font-display text-xl font-bold">Todavía no tenés propiedades</p>
+          <p className="mt-1 text-sm text-ink-3">
+            Creá la primera para empezar a cargar reservas, o esperá la invitación de un
+            propietario.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link href={routes.newProperty()} className={buttonClass({ variant: "ink" })}>
+            Crear propiedad
+          </Link>
+          {process.env.NODE_ENV !== "production" && <LoadSampleDataButton />}
+        </div>
+      </div>
     );
   }
 

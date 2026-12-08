@@ -6,6 +6,7 @@ import { getCurrentUser } from "@/auth/current-user";
 import { db } from "@/db/client";
 import * as schema from "@/db/schema";
 import type { PropertySummary, PropertyView } from "@/data/types";
+import { can, type MemberRole } from "@/domain/permissions";
 import { todayInArgentina } from "@/lib/dates";
 
 import { toBooking, toContact, toDocument, toExpense, toProperty } from "./mappers";
@@ -52,6 +53,7 @@ export async function loadPropertyView(slug: string): Promise<PropertyView | nul
     : [];
 
   return {
+    user,
     property: toProperty(found.property),
     role: found.role,
     today: todayInArgentina(),
@@ -101,4 +103,58 @@ export async function listMyProperties(): Promise<PropertySummary[]> {
       };
     }),
   );
+}
+
+export type MembersView = {
+  currentUserId: string;
+  members: { userId: string; name: string; email: string; role: MemberRole }[];
+  invitations: {
+    id: string;
+    email: string;
+    role: MemberRole;
+    expiresAt: string;
+    expired: boolean;
+  }[];
+};
+
+/** Members and pending invitations of a property. Null unless the user may manage members. */
+export async function loadMembers(slug: string): Promise<MembersView | null> {
+  const user = await getCurrentUser();
+  const property = await db.query.property.findFirst({
+    columns: { id: true },
+    where: (p, { eq }) => eq(p.slug, slug),
+  });
+  if (!property) return null;
+  const membership = await getMembership(property.id);
+  if (!membership || !can(membership.role, "member:manage")) return null;
+
+  const [members, invitations] = await Promise.all([
+    db
+      .select({
+        userId: schema.member.userId,
+        role: schema.member.role,
+        name: schema.user.name,
+        email: schema.user.email,
+      })
+      .from(schema.member)
+      .innerJoin(schema.user, eq(schema.user.id, schema.member.userId))
+      .where(eq(schema.member.propertyId, property.id))
+      .orderBy(asc(schema.member.createdAt)),
+    db.query.invitation.findMany({
+      where: (i, { eq }) => eq(i.propertyId, property.id),
+      orderBy: (i) => asc(i.createdAt),
+    }),
+  ]);
+  const now = Date.now();
+  return {
+    currentUserId: user.id,
+    members,
+    invitations: invitations.map((i) => ({
+      id: i.id,
+      email: i.email,
+      role: i.role,
+      expiresAt: i.expiresAt.toISOString(),
+      expired: i.expiresAt.getTime() <= now,
+    })),
+  };
 }
