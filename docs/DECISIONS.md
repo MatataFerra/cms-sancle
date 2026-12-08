@@ -76,3 +76,17 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 2. Domain logic in `src/domain/` with tests (incl. Jan 2027 acceptance: net $2.136.000) and permissions ✅
 3. Calendar and all screens on local data (two seeded properties, simulated user with role switcher) ✅
 4. Neon + Drizzle → better-auth + organizations + Resend → R2 documents.
+
+## Payments (balance tracking)
+
+- **The deposit is not a payment row.** A `confirmed` booking has its deposit collected; `deposit_pending` doesn't. Only money received after the deposit is a `booking_payment` (amount + date). This keeps the existing status flow and needs no backfill.
+- **Partial payments are allowed**, but the common case (whole balance at check-in) is one tap: "Cobrar saldo". The server locks the booking row and rejects payments above what's owed.
+- **Monthly net counts money collected**, prorated by night like before; what's still owed is reported as "Por cobrar". Collected + por cobrar equals the old booked income, so the spec §8 numbers hold once everything is paid.
+- **"Por cobrar" list in the calendar**: every stay that still owes, oldest first, so past balances don't get lost.
+
+## Shared contacts (agenda)
+
+- **Contacts belong to an agenda, not to a property.** The agenda is the user id of the owner who created the property (`property.address_book_id`), so all their properties share guests: a returning guest from one house is recognized in another. Names stay unique per agenda, case-insensitively.
+- **Admins see the whole agenda** of the properties they work on: they need it to recognize returning guests. A contact's history only lists stays in properties the viewer belongs to.
+- **Migration `0005`** gives each existing property its first owner's agenda and merges same-name contacts inside an agenda into the oldest one: it keeps the most recent phone, email and city, and points the bookings at it.
+- **Saves lock the agenda** (a transaction-scoped advisory lock on its id), so two properties saving the same new guest at once don't both insert it.

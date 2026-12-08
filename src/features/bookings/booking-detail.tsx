@@ -19,6 +19,7 @@ import type { YearMonth } from "@/lib/dates";
 import { bookingBarClass, StatusChip } from "./booking-style";
 import { ColorSwatches } from "./color-swatches";
 import { DocumentsSection } from "./documents-section";
+import { PaymentsSection } from "./payments-section";
 
 export function BookingDetail({
   booking,
@@ -52,6 +53,7 @@ export function BookingDetail({
           {canUpdate && (
             <Link
               href={routes.editBooking(property.slug, booking.id, month)}
+              scroll={false}
               className={buttonClass({ variant: "outline", size: "sm", className: "no-underline" })}
             >
               <PencilIcon size={14} />
@@ -147,17 +149,7 @@ export function BookingDetail({
         </Notice>
       )}
 
-      {booking.status === "deposit_pending" && canUpdate && (
-        <div className="px-[22px] pt-3">
-          <Button
-            variant="warning"
-            className="w-full"
-            onClick={() => void repository.markDepositPaid(booking.id)}
-          >
-            Marcar seña como cobrada
-          </Button>
-        </div>
-      )}
+      {!ownerUse && <PaymentsSection booking={booking} payments={data.payments} />}
 
       {booking.notes && (
         <p className="mx-[22px] mt-3 rounded-xl bg-page px-3.5 py-3 text-sm leading-normal text-ink-2">

@@ -2,7 +2,7 @@ import { daysBetween, type PlainDate } from "@/lib/dates";
 
 import type { Booking } from "./model";
 
-type Stay = Pick<Booking, "checkIn" | "checkOut">;
+export type Stay = Pick<Booking, "checkIn" | "checkOut">;
 type Priced = Pick<Booking, "status" | "checkIn" | "checkOut" | "nightlyRate" | "customTotal">;
 
 export const CHECK_IN_TIME = "15:00";
