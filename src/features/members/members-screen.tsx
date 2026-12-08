@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { use, useState, useTransition, type SubmitEvent } from "react";
 
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Field, FormError, TextInput } from "@/components/ui/field";
 import { SectionCard } from "@/components/ui/section-card";
 import { TogglePills } from "@/components/ui/toggle-pills";
@@ -70,8 +71,6 @@ function MemberRow({
   isYou: boolean;
   propertyId: string;
 }) {
-  const [pending, start] = useTransition();
-  const [error, setError] = useState<string | null>(null);
   return (
     <li className="flex flex-wrap items-center gap-3 border-b border-line-soft py-3 last:border-b-0">
       <span
@@ -90,25 +89,29 @@ function MemberRow({
         {ROLE_LABEL[member.role]}
       </span>
       {!isYou && (
-        <Button
-          variant="danger"
-          size="sm"
-          disabled={pending}
-          onClick={() => {
-            if (!window.confirm(`¿Quitar a ${member.name} de la propiedad?`)) return;
-            start(async () => {
-              const result = await removeMemberAction(propertyId, member.userId);
-              setError(result.ok ? null : result.error);
-            });
+        <ConfirmDialog
+          trigger={
+            <Button variant="danger" size="sm">
+              Quitar
+            </Button>
+          }
+          title={`¿Quitar a ${member.name}?`}
+          description="Deja de entrar a esta propiedad en el acto. Sus reservas, gastos y documentos quedan. Para que vuelva, lo invitás de nuevo."
+          details={
+            <>
+              <div className="font-semibold">{member.name}</div>
+              <div className="text-[13px] text-ink-3">
+                {member.email} · {ROLE_LABEL[member.role]}
+              </div>
+            </>
+          }
+          confirmLabel="Quitar acceso"
+          pendingLabel="Quitando…"
+          onConfirm={async () => {
+            const result = await removeMemberAction(propertyId, member.userId);
+            return result.ok ? null : result.error;
           }}
-        >
-          Quitar
-        </Button>
-      )}
-      {error && (
-        <div className="basis-full">
-          <FormError>{error}</FormError>
-        </div>
+        />
       )}
     </li>
   );
