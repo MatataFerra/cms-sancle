@@ -1,0 +1,45 @@
+@AGENTS.md
+
+# cms-sancle
+
+CMS for property owners to manage seasonal rentals: bookings calendar, expenses & damages, guest contacts and documents. Each owner has N properties; each property has its own members (`owner` / `admin`) and isolated data.
+
+- **Functional + visual reference:** `docs/spec.md` (source of truth for business rules). `docs/prototipo.html` is local-only (gitignored) — styles and calculation logic.
+- **Domain vocabulary:** `docs/GLOSSARY.md`. Code is in **English** using that glossary; UI copy is **Rioplatense Spanish** ("tocá", "elegí"); URL segments and query params are **Spanish without ñ** (`/propiedades/[slug]/calendario?mes=2027-01&reserva=ID`).
+- **Decisions log:** `docs/DECISIONS.md`.
+
+## Commands
+
+Node 26 (`nvm use`), pnpm 12.
+
+|                                 |                                                                 |
+| ------------------------------- | --------------------------------------------------------------- |
+| `pnpm dev`                      | dev server                                                      |
+| `pnpm check`                    | typecheck + lint + format check + tests (run before committing) |
+| `pnpm test` / `pnpm test:watch` | Vitest                                                          |
+| `pnpm build`                    | production build                                                |
+
+## Conventions
+
+- TypeScript strict + `noUncheckedIndexedAccess`; ESLint `strictTypeChecked`; Prettier with Tailwind class sorting.
+- Dates: `PlainDate` (`YYYY-MM-DD` strings, `src/lib/dates.ts`), no time zones for check-in/out. "Today" is always computed in `America/Argentina/Buenos_Aires`. Money: integer ARS, formatted via `src/lib/format.ts`.
+- Styling: semantic Tailwind v4 tokens in `src/app/globals.css` (`bg-page`, `text-ink`, `bg-accent`, `bg-booking-*`…). Never hardcode hex in components. Every token has a dark-mode value under `[data-theme="dark"]`.
+- Components are hand-built from the prototype; use **Base UI** (`@base-ui/react`) only for hard-to-make-accessible primitives (dialog, combobox, popover, tooltip).
+- Accessibility: real `<button>`/`<a>`, 44px touch targets, `aria-label` on icon-only buttons, AA contrast, visible focus.
+- Data access goes through an async `Repository` interface (`src/data/`); stage 3 uses a Zustand-persisted local implementation, later swapped for Drizzle + Server Actions.
+- Pure business logic lives in `src/domain/` with Vitest tests.
+- Git: `main` + `feat/...` branches, Conventional Commits in English (enforced by commitlint). Only `main` deploys to Vercel.
+
+## Layout
+
+```
+src/
+  app/              routes (thin)
+  features/         calendar/ bookings/ expenses/ contacts/
+  domain/           pure logic + tests
+  data/             repository interface + implementations
+  components/ui/    primitives (Base UI based)
+  components/shell/ header, tabs, dock, logo
+  lib/              dates, format, routes, cn
+  env.ts            validated env vars (@t3-oss/env-nextjs)
+```

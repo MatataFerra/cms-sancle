@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  formatYearMonth,
+  parseYearMonth,
+  plainDateSchema,
+  shiftYearMonth,
+  todayInArgentina,
+  type YearMonth,
+} from "./dates";
+
+describe("todayInArgentina", () => {
+  it("keeps the Argentine date after 21:00 local, when UTC has already rolled over", () => {
+    // 2026-12-08 01:30 UTC === 2026-12-07 22:30 in Buenos Aires (UTC-3)
+    expect(todayInArgentina(new Date("2026-12-08T01:30:00Z"))).toBe("2026-12-07");
+  });
+
+  it("returns the next day after midnight in Argentina", () => {
+    expect(todayInArgentina(new Date("2026-12-08T03:00:00Z"))).toBe("2026-12-08");
+  });
+});
+
+describe("plainDateSchema", () => {
+  it("accepts real dates", () => {
+    expect(plainDateSchema.safeParse("2027-02-28").success).toBe(true);
+  });
+
+  it("rejects impossible dates and other formats", () => {
+    expect(plainDateSchema.safeParse("2027-02-30").success).toBe(false);
+    expect(plainDateSchema.safeParse("7/12/2026").success).toBe(false);
+  });
+});
+
+describe("year-month helpers", () => {
+  it("parses valid ?mes= values and rejects the rest", () => {
+    expect(parseYearMonth("2027-01")).toBe("2027-01");
+    expect(parseYearMonth("2027-13")).toBeNull();
+    expect(parseYearMonth(null)).toBeNull();
+  });
+
+  it("shifts across year boundaries", () => {
+    expect(shiftYearMonth("2026-12" as YearMonth, 1)).toBe("2027-01");
+    expect(shiftYearMonth("2027-01" as YearMonth, -1)).toBe("2026-12");
+  });
+
+  it("formats in Spanish", () => {
+    expect(formatYearMonth("2026-12" as YearMonth)).toBe("diciembre 2026");
+  });
+});

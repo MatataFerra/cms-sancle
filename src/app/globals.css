@@ -1,0 +1,158 @@
+@import "tailwindcss";
+
+/* Dark mode follows the resolved theme set on <html data-theme> by the inline theme script. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+ * Design tokens — spec §3. Semantic names; light values here, dark overrides below.
+ * Utilities reference these variables, so redefining them flips the whole UI.
+ */
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+
+  /* Surfaces */
+  --color-page: #f2f5f4;
+  --color-card: #ffffff;
+  --color-line: #dce5e3;
+  --color-hover: #e9f0ee;
+  --color-track: #e3eae8;
+  --color-track-chip: #cfdad8;
+  --color-raised: #ffffff;
+
+  /* Text */
+  --color-ink: #10282e;
+  --color-ink-2: #3f5458;
+  --color-ink-3: #4f6468;
+  --color-ink-4: #566a6e;
+
+  /* Accent (CTA, today, turnover) */
+  --color-accent: #e2622e;
+  --color-on-accent: #ffffff;
+
+  /* Inverse surfaces: dock, dark summary cards, ticket */
+  --color-inverse: #10282e;
+  --color-inverse-raised: #22414a;
+  --color-inverse-line: #35525a;
+  --color-on-inverse: #f2f5f4;
+  --color-on-inverse-muted: #a9c3c1;
+  --color-on-inverse-accent: #f7b98a;
+
+  /* Status */
+  --color-positive: #1f6f6b;
+  --color-positive-bg: #dcefec;
+  --color-positive-fg: #14514e;
+  --color-warning-bg: #fff4ec;
+  --color-warning-line: #f5d3bd;
+  --color-warning-fg: #8a3f0b;
+  --color-net-bg: #e4f1ee;
+  --color-net-line: #c3dfd9;
+
+  /* Occupancy tide bar */
+  --color-tide-rented: #f7b98a;
+  --color-tide-owner: #4d6a6f;
+  --color-tide-free: #2a454b;
+
+  /* Booking palette (guest bars) — text color is picked per bar by contrast */
+  --color-booking-sea: #1f6f6b;
+  --color-booking-ocean: #2f5d9e;
+  --color-booking-lifeguard: #e2622e;
+  --color-booking-sand: #b8862b;
+  --color-booking-plum: #7a4e8c;
+  --color-booking-raspberry: #c2456b;
+  --color-booking-olive: #5e7a2e;
+  --color-booking-sky: #0e7c93;
+  /* Owner use — reserved, never selectable by a guest booking */
+  --color-owner-use: #26363a;
+
+  --radius-card: 1.25rem;
+  --radius-card-sm: 1.125rem;
+  --radius-input: 0.625rem;
+  --radius-logo: 0.875rem;
+
+  --shadow-dock: 0 12px 32px rgb(16 40 46 / 0.28), 0 2px 6px rgb(16 40 46 / 0.2);
+  --shadow-tab: 0 1px 2px rgb(16 40 46 / 0.12);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-page: #0b1a1e;
+  --color-card: #112329;
+  --color-line: #1f3940;
+  --color-hover: #173037;
+  --color-track: #142a30;
+  --color-track-chip: #24424a;
+  --color-raised: #2c4d55;
+
+  --color-ink: #e8f0ee;
+  --color-ink-2: #b6cac8;
+  --color-ink-3: #9fb5b3;
+  --color-ink-4: #8ea5a3;
+
+  --color-accent: #ec7a4b;
+  --color-on-accent: #1b1205;
+
+  --color-inverse: #1a363d;
+  --color-inverse-raised: #24464f;
+  --color-inverse-line: #3b5d66;
+  --color-on-inverse: #f2f5f4;
+  --color-on-inverse-muted: #a9c3c1;
+  --color-on-inverse-accent: #f7b98a;
+
+  --color-positive: #4fb3aa;
+  --color-positive-bg: #12332f;
+  --color-positive-fg: #9fded6;
+  --color-warning-bg: #2c1c12;
+  --color-warning-line: #5a3824;
+  --color-warning-fg: #f6b58b;
+  --color-net-bg: #0f2c29;
+  --color-net-line: #1e4a45;
+
+  --color-tide-free: #2f4f56;
+
+  --shadow-dock: 0 12px 32px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.35);
+  --shadow-tab: 0 1px 2px rgb(0 0 0 / 0.4);
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+
+  body {
+    @apply bg-page font-sans text-ink antialiased;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  a {
+    color: var(--color-positive);
+  }
+}
+
+/* Spec §3 motif: 6px lifeguard stripe across the top of every screen. */
+@utility lifeguard-stripe {
+  height: 6px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--color-accent) 0 28px,
+    var(--color-page) 28px 56px
+  );
+}
+
+/* Section labels: 12px, uppercase, 0.08em tracking. */
+@utility section-label {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
