@@ -386,12 +386,12 @@ function InviteForm({ properties }: { properties: Properties }) {
       aria-label="Invitar"
       className="overflow-hidden rounded-[22px] border border-line bg-card"
     >
-      {/* Ticket head: what the person will get, as you fill the form. */}
-      <div className="relative bg-inverse px-[22px] pt-5 pb-6 text-on-inverse">
+      {/* Ticket head (light tint): what the person will get, as you fill the form. */}
+      <div className="relative bg-net-bg px-[22px] pt-5 pb-6 text-ink">
         <h2 className="font-display text-[22px] font-extrabold">Invitar</h2>
-        <p className="mt-2 text-sm leading-relaxed text-ticket-soft" aria-live="polite">
+        <p className="mt-2 text-sm leading-relaxed text-net-fg" aria-live="polite">
           {email.trim() ? (
-            <strong className="font-semibold text-on-inverse">{email.trim()}</strong>
+            <strong className="font-semibold text-ink">{email.trim()}</strong>
           ) : (
             "La persona"
           )}{" "}
@@ -399,18 +399,20 @@ function InviteForm({ properties }: { properties: Properties }) {
           {chosen.length > 0 ? (
             <>
               a{" "}
-              <strong className="font-semibold text-on-inverse">
+              <strong className="font-semibold text-ink">
                 {joinNames(chosen.map((p) => p.name))}
               </strong>
             </>
           ) : (
             "a las propiedades que elijas"
           )}{" "}
-          como <span className="text-on-inverse-accent">{ROLE_LABEL[role].toLowerCase()}</span>.
+          como{" "}
+          <span className="font-semibold text-positive-fg">{ROLE_LABEL[role].toLowerCase()}</span>.
         </p>
-        <div className="absolute inset-x-3.5 -bottom-px border-t-2 border-dashed border-ticket-rule" />
-        <span className="absolute -bottom-[9px] -left-[9px] size-[18px] rounded-full bg-card" />
-        <span className="absolute -right-[9px] -bottom-[9px] size-[18px] rounded-full bg-card" />
+        {/* Tear line with side bites, like the booking ticket. */}
+        <span className="absolute inset-x-4 -bottom-px border-t-2 border-dashed border-net-line" />
+        <span className="absolute -bottom-[10px] -left-[10px] size-5 rounded-full border border-line bg-card" />
+        <span className="absolute -right-[10px] -bottom-[10px] size-5 rounded-full border border-line bg-card" />
       </div>
 
       <form onSubmit={onSubmit} className="flex flex-col gap-5 p-[22px]">
