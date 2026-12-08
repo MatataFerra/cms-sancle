@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState, type SubmitEvent } from "react";
 
+import { DateRangePicker } from "./date-range-picker";
+
 import { CloseIcon, SwapIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Field, FormError, MoneyInput, TextArea, TextInput } from "@/components/ui/field";
@@ -128,6 +130,7 @@ export function BookingForm({
   const checkIn = plainDateSchema.safeParse(form.checkIn).data;
   const checkOut = plainDateSchema.safeParse(form.checkOut).data;
   const nightCount = checkIn && checkOut ? daysBetween(checkIn, checkOut) : 0;
+  const otherStays = data.bookings.filter((b) => b.id !== booking?.id);
   const suggested = toInt(form.nightlyRate) * Math.max(nightCount, 0);
   const finalTotal =
     form.useCustomTotal && form.customTotal !== "" ? toInt(form.customTotal) : suggested;
@@ -290,27 +293,20 @@ export function BookingForm({
         </div>
       )}
 
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_76px] gap-3">
-        <Field label="Entra">
-          <TextInput
-            type="date"
-            className="px-2"
-            value={form.checkIn}
-            onChange={(e) => {
-              set({ checkIn: e.target.value });
+      <div className="grid grid-cols-[minmax(0,1fr)_76px] gap-3">
+        <div className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-ink-2">
+          <label htmlFor="booking-dates">Fechas</label>
+          <DateRangePicker
+            id="booking-dates"
+            checkIn={checkIn ?? null}
+            checkOut={checkOut ?? null}
+            others={otherStays}
+            fallbackMonth={month}
+            onChange={(nextCheckIn, nextCheckOut) => {
+              set({ checkIn: nextCheckIn, checkOut: nextCheckOut });
             }}
           />
-        </Field>
-        <Field label="Sale">
-          <TextInput
-            type="date"
-            className="px-2"
-            value={form.checkOut}
-            onChange={(e) => {
-              set({ checkOut: e.target.value });
-            }}
-          />
-        </Field>
+        </div>
         <Field label="Personas">
           <TextInput
             type="number"
