@@ -38,6 +38,8 @@ type FormState = {
   guests: string;
   nightlyRate: string;
   deposit: string;
+  /** Until the deposit is edited by hand it follows the nightly rate (one night, the custom). */
+  depositFollowsRate: boolean;
   useCustomTotal: boolean;
   customTotal: string;
   color: BookingColor;
@@ -66,7 +68,8 @@ function initialState(
       checkOut: addDays(checkIn, 7),
       guests: "2",
       nightlyRate: "100000",
-      deposit: "",
+      deposit: "100000",
+      depositFollowsRate: true,
       useCustomTotal: false,
       customTotal: "",
       color: "sea",
@@ -83,6 +86,7 @@ function initialState(
     guests: String(booking.guests),
     nightlyRate: String(booking.nightlyRate),
     deposit: booking.deposit ? String(booking.deposit) : "",
+    depositFollowsRate: false,
     useCustomTotal: booking.customTotal !== null,
     customTotal: booking.customTotal === null ? "" : String(booking.customTotal),
     color: booking.color,
@@ -335,15 +339,20 @@ export function BookingForm({
               <MoneyInput
                 value={form.nightlyRate}
                 onChange={(e) => {
-                  set({ nightlyRate: e.target.value });
+                  const nightlyRate = e.target.value;
+                  set(
+                    form.depositFollowsRate
+                      ? { nightlyRate, deposit: nightlyRate }
+                      : { nightlyRate },
+                  );
                 }}
               />
             </Field>
-            <Field label="Seña">
+            <Field label="Seña" hint={form.depositFollowsRate ? "Una noche" : undefined}>
               <MoneyInput
                 value={form.deposit}
                 onChange={(e) => {
-                  set({ deposit: e.target.value });
+                  set({ deposit: e.target.value, depositFollowsRate: false });
                 }}
               />
             </Field>

@@ -11,8 +11,12 @@ export type PropertyData = {
   documents: BookingDocument[];
 };
 
+export type PropertyLink = { slug: string; name: string; role: MemberRole };
+
 export type PropertyView = {
   user: CurrentUser;
+  /** Every property the user belongs to, for the switcher. */
+  properties: PropertyLink[];
   property: Property;
   role: MemberRole;
   data: PropertyData;

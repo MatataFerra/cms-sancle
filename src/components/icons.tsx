@@ -33,6 +33,12 @@ export const ChevronRightIcon = (p: IconProps) => (
   </Icon>
 );
 
+export const ChevronDownIcon = (p: IconProps) => (
+  <Icon strokeWidth={2.2} {...p}>
+    <path d="M6 9l6 6 6-6" />
+  </Icon>
+);
+
 export const PlusIcon = (p: IconProps) => (
   <Icon strokeWidth={2.4} {...p}>
     <path d="M12 5v14M5 12h14" />

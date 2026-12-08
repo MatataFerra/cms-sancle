@@ -33,7 +33,13 @@ export async function loadPropertyView(slug: string): Promise<PropertyView | nul
   if (!found) return null;
 
   const propertyId = found.property.id;
-  const [bookings, contacts, expenses] = await Promise.all([
+  const [properties, bookings, contacts, expenses] = await Promise.all([
+    db
+      .select({ slug: schema.property.slug, name: schema.property.name, role: schema.member.role })
+      .from(schema.property)
+      .innerJoin(schema.member, eq(schema.member.propertyId, schema.property.id))
+      .where(eq(schema.member.userId, user.id))
+      .orderBy(asc(schema.property.name)),
     db.query.booking.findMany({
       where: (b, { eq }) => eq(b.propertyId, propertyId),
       orderBy: (b) => asc(b.checkIn),
@@ -54,6 +60,7 @@ export async function loadPropertyView(slug: string): Promise<PropertyView | nul
 
   return {
     user,
+    properties,
     property: toProperty(found.property),
     role: found.role,
     today: todayInArgentina(),
