@@ -17,8 +17,7 @@ import { bookingInputSchema, type BookingFormValues } from "@/domain/booking-inp
 import { findContactByName } from "@/domain/contacts";
 import type { BookingColor } from "@/domain/colors";
 import type { Booking, BookingStatus } from "@/domain/model";
-import { MAX_GUESTS } from "@/domain/vocabulary";
-import { useGuestName, useProperty } from "@/features/property/property-context";
+import { useGuestName, useProperty, useMoney } from "@/features/property/property-context";
 import {
   daysBetween,
   parsePlainDate,
@@ -26,7 +25,7 @@ import {
   type PlainDate,
   type YearMonth,
 } from "@/lib/dates";
-import { formatMoney, formatShortDate } from "@/lib/format";
+import { formatShortDate } from "@/lib/format";
 import { routes } from "@/lib/routes";
 
 import { STATUS_LABEL } from "./booking-style";
@@ -63,6 +62,7 @@ function initialState(
   contact: { name: string; phone: string | null; email: string | null } | undefined,
   checkIn: PlainDate,
   others: readonly Booking[],
+  suggestedRate: number | null,
 ): FormState {
   if (!booking) {
     return {
@@ -72,8 +72,8 @@ function initialState(
       email: "",
       ...defaultStay(checkIn, others),
       guests: "2",
-      nightlyRate: "100000",
-      deposit: "100000",
+      nightlyRate: suggestedRate === null ? "" : String(suggestedRate),
+      deposit: suggestedRate === null ? "" : String(suggestedRate),
       depositFollowsRate: true,
       useCustomTotal: false,
       customTotal: "",
@@ -108,6 +108,7 @@ export function BookingForm({
   defaultCheckIn: PlainDate;
   month: YearMonth;
 }) {
+  const money = useMoney();
   const router = useRouter();
   const repository = useRepository();
   const { property, data } = useProperty();
@@ -120,6 +121,7 @@ export function BookingForm({
       data.contacts.find((c) => c.id === booking?.contactId),
       defaultCheckIn,
       data.bookings,
+      property.suggestedNightlyRate,
     ),
   );
   // Tapping another free day while the new-booking form is open moves its dates there and
@@ -159,10 +161,10 @@ export function BookingForm({
   const turnoverParts = [
     adjacent.before &&
       checkIn &&
-      `el ${formatShortDate(checkIn)} sale ${guestName(adjacent.before)} a las 10:00 y entra esta reserva a las 15:00`,
+      `el ${formatShortDate(checkIn)} sale ${guestName(adjacent.before)} a las ${property.checkOutTime} y entra esta reserva a las ${property.checkInTime}`,
     adjacent.after &&
       checkOut &&
-      `el ${formatShortDate(checkOut)} esta reserva sale a las 10:00 y entra ${guestName(adjacent.after)} a las 15:00`,
+      `el ${formatShortDate(checkOut)} esta reserva sale a las ${property.checkOutTime} y entra ${guestName(adjacent.after)} a las ${property.checkInTime}`,
   ].filter(Boolean);
 
   const close = () => {
@@ -200,6 +202,10 @@ export function BookingForm({
       setError(parsed.error.issues[0]?.message ?? "Revisá los datos de la reserva.");
       return;
     }
+    if (parsed.data.guests > property.maxGuests) {
+      setError(tooManyGuests(property.maxGuests));
+      return;
+    }
 
     setSaving(true);
     const result = await repository.saveBooking({
@@ -211,9 +217,11 @@ export function BookingForm({
 
     if (!result.ok) {
       setError(
-        result.error.kind === "overlap"
-          ? `Se superpone con ${guestName(result.error.with)} (${formatShortDate(result.error.with.checkIn)} → ${formatShortDate(result.error.with.checkOut)}). Entrar el mismo día que otro sale sí se puede.`
-          : "No encontramos esa reserva. Puede que se haya eliminado.",
+        result.error.kind === "too_many_guests"
+          ? tooManyGuests(result.error.max)
+          : result.error.kind === "overlap"
+            ? `Se superpone con ${guestName(result.error.with)} (${formatShortDate(result.error.with.checkIn)} → ${formatShortDate(result.error.with.checkOut)}). Entrar el mismo día que otro sale sí se puede.`
+            : "No encontramos esa reserva. Puede que se haya eliminado.",
       );
       return;
     }
@@ -314,6 +322,8 @@ export function BookingForm({
             checkOut={checkOut ?? null}
             others={otherStays}
             fallbackMonth={month}
+            checkInTime={property.checkInTime}
+            checkOutTime={property.checkOutTime}
             onChange={(nextCheckIn, nextCheckOut) => {
               set({ checkIn: nextCheckIn, checkOut: nextCheckOut });
             }}
@@ -324,7 +334,7 @@ export function BookingForm({
             type="number"
             inputMode="numeric"
             min={1}
-            max={MAX_GUESTS}
+            max={property.maxGuests}
             value={form.guests}
             onChange={(e) => {
               set({ guests: e.target.value });
@@ -345,6 +355,7 @@ export function BookingForm({
           <div className="grid grid-cols-2 gap-3">
             <Field label="Precio por noche">
               <MoneyInput
+                symbol={money.symbol}
                 value={form.nightlyRate}
                 onValueChange={(nightlyRate) => {
                   set(
@@ -357,6 +368,7 @@ export function BookingForm({
             </Field>
             <Field label="Seña" hint={form.depositFollowsRate ? "Una noche" : undefined}>
               <MoneyInput
+                symbol={money.symbol}
                 value={form.deposit}
                 onValueChange={(deposit) => {
                   set({ deposit, depositFollowsRate: false });
@@ -367,11 +379,11 @@ export function BookingForm({
           <div className="flex items-baseline justify-between gap-2.5 text-sm">
             <span className="text-ink-2">
               {nightCount > 0
-                ? `${formatMoney(toInt(form.nightlyRate))} × ${String(nightCount)} ${nightCount === 1 ? "noche" : "noches"}`
+                ? `${money.format(toInt(form.nightlyRate))} × ${String(nightCount)} ${nightCount === 1 ? "noche" : "noches"}`
                 : "Elegí las fechas"}
             </span>
             <span className="font-display text-[22px] font-extrabold text-ink">
-              {formatMoney(finalTotal)}
+              {money.format(finalTotal)}
             </span>
           </div>
           <Checkbox
@@ -389,15 +401,16 @@ export function BookingForm({
               label="Total acordado"
               hint={
                 form.customTotal === ""
-                  ? `Tarifa sugerida: ${formatMoney(suggested)}`
+                  ? `Tarifa sugerida: ${money.format(suggested)}`
                   : difference === 0
                     ? "Igual a la tarifa por noche"
                     : difference < 0
-                      ? `Descuento de ${formatMoney(-difference)} sobre ${formatMoney(suggested)}`
-                      : `Recargo de ${formatMoney(difference)} sobre ${formatMoney(suggested)}`
+                      ? `Descuento de ${money.format(-difference)} sobre ${money.format(suggested)}`
+                      : `Recargo de ${money.format(difference)} sobre ${money.format(suggested)}`
               }
             >
               <MoneyInput
+                symbol={money.symbol}
                 className="border-positive"
                 value={form.customTotal}
                 onValueChange={(customTotal) => {
@@ -439,4 +452,8 @@ export function BookingForm({
       </Button>
     </form>
   );
+}
+
+function tooManyGuests(max: number) {
+  return `En esta propiedad entran hasta ${String(max)} ${max === 1 ? "persona" : "personas"}. Lo podés cambiar en los ajustes.`;
 }

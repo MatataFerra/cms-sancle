@@ -14,12 +14,15 @@ export function MonthGrid({
   today,
   selectedId,
   guestName,
+  times = { checkInTime: "15:00", checkOutTime: "10:00" },
   onPickDay,
 }: {
   grid: DayCell<Booking>[][];
   today: PlainDate;
   selectedId: string | null;
   guestName: (booking: Booking) => string;
+  /** The property's check-in and check-out times, for the turnover tooltip. */
+  times?: { checkInTime: string; checkOutTime: string };
   onPickDay: (cell: DayCell<Booking>) => void;
 }) {
   return (
@@ -40,6 +43,7 @@ export function MonthGrid({
               isToday={cell.date === today}
               selectedId={selectedId}
               guestName={guestName}
+              times={times}
               onPick={onPickDay}
             />
           ))}
@@ -54,12 +58,14 @@ function DayButton({
   isToday,
   selectedId,
   guestName,
+  times,
   onPick,
 }: {
   cell: DayCell<Booking>;
   isToday: boolean;
   selectedId: string | null;
   guestName: (booking: Booking) => string;
+  times: { checkInTime: string; checkOutTime: string };
   onPick: (cell: DayCell<Booking>) => void;
 }) {
   const { morning, afternoon, label, turnover } = cell;
@@ -99,7 +105,7 @@ function DayButton({
         {cell.day}
       </span>
 
-      {/* Morning half (until 10:00) + afternoon half (from 15:00). */}
+      {/* Morning half (until check-out) + afternoon half (from check-in). */}
       <span aria-hidden="true" className="absolute right-[-1px] bottom-4 left-0 flex h-7">
         <span
           className={cn(
@@ -145,7 +151,7 @@ function DayButton({
           />
           <span
             aria-hidden="true"
-            title={`Recambio: sale ${guestName(morning)} 10:00 · entra ${guestName(afternoon)} 15:00`}
+            title={`Recambio: sale ${guestName(morning)} ${times.checkOutTime} · entra ${guestName(afternoon)} ${times.checkInTime}`}
             className="absolute bottom-[18px] left-[calc(50%-12px)] z-[3] flex size-6 items-center justify-center rounded-full bg-white shadow-[0_0_0_2px_var(--color-accent),0_2px_6px_rgb(16_40_46/0.25)]"
           >
             <SwapIcon size={12} strokeWidth={3} className="text-cat-damage" />

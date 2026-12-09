@@ -1,3 +1,4 @@
+import { DEFAULT_PROPERTY_SETTINGS } from "@/domain/property-settings";
 import {
   bookingDocumentSchema,
   paymentSchema,
@@ -36,6 +37,7 @@ export const seedProperties: Property[] = [
     name: "Dúplex San Clemente",
     description: "Reservas, gastos, contactos y documentación · temporada 2026–27",
     photoId: null,
+    ...DEFAULT_PROPERTY_SETTINGS,
     addressBookId: SEED_USER.id,
   },
   {
@@ -44,6 +46,7 @@ export const seedProperties: Property[] = [
     name: "Casa Mar de Ajó",
     description: "Reservas, gastos, contactos y documentación",
     photoId: null,
+    ...DEFAULT_PROPERTY_SETTINGS,
     addressBookId: SEED_USER.id,
   },
 ];

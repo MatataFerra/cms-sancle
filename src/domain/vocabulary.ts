@@ -4,7 +4,8 @@
  */
 export const BOOKING_STATUSES = ["confirmed", "deposit_pending", "owner_use"] as const;
 
-export const MAX_GUESTS = 8;
+/** Schema-level cap; each property sets its own lower limit (property-settings.ts). */
+export const MAX_GUESTS = 30;
 
 /** Highest amount in pesos a form accepts; money columns are Postgres `integer`. */
 export const MAX_AMOUNT = 1_000_000_000;

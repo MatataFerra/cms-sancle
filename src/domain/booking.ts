@@ -5,9 +5,6 @@ import type { Booking } from "./model";
 export type Stay = Pick<Booking, "checkIn" | "checkOut">;
 type Priced = Pick<Booking, "status" | "checkIn" | "checkOut" | "nightlyRate" | "customTotal">;
 
-export const CHECK_IN_TIME = "15:00";
-export const CHECK_OUT_TIME = "10:00";
-
 export function nights(stay: Stay): number {
   return daysBetween(stay.checkIn, stay.checkOut);
 }

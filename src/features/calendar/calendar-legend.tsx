@@ -1,6 +1,12 @@
 import { SwapIcon } from "@/components/icons";
 
-export function CalendarLegend() {
+export function CalendarLegend({
+  checkInTime,
+  checkOutTime,
+}: {
+  checkInTime: string;
+  checkOutTime: string;
+}) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2.5 px-1 pb-3.5">
       <div className="flex flex-wrap gap-4 text-[13px] text-ink-2">
@@ -14,7 +20,9 @@ export function CalendarLegend() {
           Recambio: sale uno y entra otro
         </span>
       </div>
-      <div className="text-xs text-ink-4">Entrada 15:00 · Salida 10:00</div>
+      <div className="text-xs text-ink-4">
+        Entrada {checkInTime} · Salida {checkOutTime}
+      </div>
     </div>
   );
 }

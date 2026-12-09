@@ -10,9 +10,10 @@ import { adjacentStays, bookingBalance, bookingTotal, nights } from "@/domain/bo
 import { CATEGORY_LABEL, CATEGORY_TEXT } from "@/features/expenses/expense-style";
 import { stayIncidents } from "@/domain/expense-stay";
 import type { Booking } from "@/domain/model";
-import { useCan, useGuestName, useProperty } from "@/features/property/property-context";
+import { formatHours, turnoverGapHours } from "@/domain/property-settings";
+import { useCan, useGuestName, useProperty, useMoney } from "@/features/property/property-context";
 import { cn } from "@/lib/cn";
-import { formatMoney, formatShortDate } from "@/lib/format";
+import { formatShortDate } from "@/lib/format";
 import { routes } from "@/lib/routes";
 import type { YearMonth } from "@/lib/dates";
 
@@ -30,7 +31,9 @@ export function BookingDetail({
   month: YearMonth;
   onDeleted: () => void;
 }) {
+  const money = useMoney();
   const { property, data } = useProperty();
+  const gapHours = turnoverGapHours(property.checkOutTime, property.checkInTime);
   const repository = useRepository();
   const guestName = useGuestName();
   const canUpdate = useCan("booking:update");
@@ -90,14 +93,18 @@ export function BookingDetail({
       {/* Ticket: ENTRA / N noches / SALE with a dashed tear line and side "bites". */}
       <div className="relative mx-[22px] rounded-2xl bg-inverse text-on-inverse">
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2.5 px-[18px] py-4">
-          <TicketDate label="Entra" date={formatShortDate(booking.checkIn)} time="15:00 h" />
+          <TicketDate
+            label="Entra"
+            date={formatShortDate(booking.checkIn)}
+            time={`${property.checkInTime} h`}
+          />
           <div className="rounded-full border border-dashed border-ticket-dash px-2.5 py-1.5 text-center text-xs whitespace-nowrap">
             {n} {n === 1 ? "noche" : "noches"}
           </div>
           <TicketDate
             label="Sale"
             date={formatShortDate(booking.checkOut)}
-            time="10:00 h"
+            time={`${property.checkOutTime} h`}
             align="right"
           />
         </div>
@@ -109,15 +116,15 @@ export function BookingDetail({
             {ownerUse
               ? "Sin cobro"
               : booking.customTotal !== null
-                ? `Tarifa ${formatMoney(booking.nightlyRate)} × ${String(n)} = ${formatMoney(booking.nightlyRate * n)}`
-                : `${formatMoney(booking.nightlyRate)} por noche × ${String(n)} noches`}
+                ? `Tarifa ${money.format(booking.nightlyRate)} × ${String(n)} = ${money.format(booking.nightlyRate * n)}`
+                : `${money.format(booking.nightlyRate)} por noche × ${String(n)} noches`}
           </span>
           {!ownerUse && booking.customTotal !== null && (
             <span className="text-on-inverse-accent">Total personalizado</span>
           )}
         </div>
         <div className="grid grid-cols-3 gap-2.5 px-[18px] pt-2.5 pb-4">
-          <TicketAmount label="Total" value={ownerUse ? "—" : formatMoney(total)} />
+          <TicketAmount label="Total" value={ownerUse ? "—" : money.format(total)} />
           <TicketAmount
             label="Seña"
             value={
@@ -125,12 +132,12 @@ export function BookingDetail({
                 ? "—"
                 : booking.status === "deposit_pending"
                   ? "Pendiente"
-                  : formatMoney(booking.deposit)
+                  : money.format(booking.deposit)
             }
           />
           <TicketAmount
             label="Saldo al entrar"
-            value={ownerUse ? "—" : formatMoney(bookingBalance(booking))}
+            value={ownerUse ? "—" : money.format(bookingBalance(booking))}
             highlight
           />
         </div>
@@ -138,14 +145,17 @@ export function BookingDetail({
 
       {before && (
         <Notice>
-          Recambio al entrar: ese día {guestName(before)} deja {property.name} a las 10:00. Quedan 5
-          horas para limpieza antes de las 15:00.
+          Recambio al entrar: ese día {guestName(before)} deja {property.name} a las{" "}
+          {property.checkOutTime}.{" "}
+          {gapHours > 0
+            ? `Quedan ${formatHours(gapHours)} para limpieza antes de las ${property.checkInTime}.`
+            : `La entrada es a las ${property.checkInTime}.`}
         </Notice>
       )}
       {after && (
         <Notice>
-          Recambio al salir: {guestName(after)} entra el mismo día a las 15:00. La salida a las
-          10:00 no se puede extender.
+          Recambio al salir: {guestName(after)} entra el mismo día a las {property.checkInTime}. La
+          salida a las {property.checkOutTime} no se puede extender.
         </Notice>
       )}
 
@@ -161,7 +171,7 @@ export function BookingDetail({
         <div className="mx-[22px] mt-3 flex flex-col gap-2 rounded-xl border border-warning-line px-3.5 py-3">
           <div className="flex justify-between text-[13px] font-semibold">
             <span>Durante esta estadía</span>
-            <span className="text-warning-fg">{formatMoney(ownerCost)} a tu cargo</span>
+            <span className="text-warning-fg">{money.format(ownerCost)} a tu cargo</span>
           </div>
           {incidents.map((expense) => (
             <div key={expense.id} className="flex items-center gap-2 text-[13px] text-ink-2">
@@ -176,7 +186,7 @@ export function BookingDetail({
               <span>
                 {expense.amount === 0
                   ? "sin costo"
-                  : `${expense.chargedToGuest ? "cobrado " : "− "}${formatMoney(expense.amount)}`}
+                  : `${expense.chargedToGuest ? "cobrado " : "− "}${money.format(expense.amount)}`}
               </span>
             </div>
           ))}

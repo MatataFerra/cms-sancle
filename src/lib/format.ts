@@ -1,13 +1,22 @@
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 
+import type { Currency } from "@/domain/property-settings";
+
 import { toEpochDay, type PlainDate, type YearMonth } from "./dates";
 
-const moneyFormatter = new Intl.NumberFormat("es-AR", {
-  style: "currency",
-  currency: "ARS",
-  maximumFractionDigits: 0,
-});
+const moneyFormatters: Record<Currency, Intl.NumberFormat> = {
+  ARS: new Intl.NumberFormat("es-AR", {
+    style: "currency",
+    currency: "ARS",
+    maximumFractionDigits: 0,
+  }),
+  USD: new Intl.NumberFormat("es-AR", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  }),
+};
 
 const integerFormatter = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 });
 const decimalFormatter = new Intl.NumberFormat("es-AR", {
@@ -15,14 +24,19 @@ const decimalFormatter = new Intl.NumberFormat("es-AR", {
   maximumFractionDigits: 1,
 });
 
-/** Amounts are integer pesos: 90000 → "$ 90.000". */
-export function formatMoney(amount: number): string {
-  return moneyFormatter.format(amount);
+/** Integer amounts in the property's currency: 90000 → "$ 90.000" (ARS), "US$ 90.000" (USD). */
+export function formatMoney(amount: number, currency: Currency = "ARS"): string {
+  return moneyFormatters[currency].format(amount);
 }
 
 /** Signed amount with a typographic minus: −90000 → "− $ 90.000". */
-export function formatSignedMoney(amount: number): string {
-  return amount < 0 ? `− ${formatMoney(-amount)}` : formatMoney(amount);
+export function formatSignedMoney(amount: number, currency: Currency = "ARS"): string {
+  return amount < 0 ? `− ${formatMoney(-amount, currency)}` : formatMoney(amount, currency);
+}
+
+/** "$" or "US$": the prefix of money inputs. */
+export function currencySymbol(currency: Currency): string {
+  return currency === "USD" ? "US$" : "$";
 }
 
 export function formatInteger(value: number): string {

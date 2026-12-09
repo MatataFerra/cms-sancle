@@ -1,3 +1,4 @@
+import { DEFAULT_PROPERTY_SETTINGS } from "@/domain/property-settings";
 import {
   bookingSchema,
   contactSchema,
@@ -42,6 +43,7 @@ export const adminProperty: Property = {
   name: "Cabaña Pinamar",
   description: "Entre pinos, a cuatro cuadras del mar · de Rocío Méndez",
   photoId: null,
+  ...DEFAULT_PROPERTY_SETTINGS,
   addressBookId: SAMPLE_OWNER.id,
 };
 

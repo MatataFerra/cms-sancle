@@ -15,10 +15,10 @@ import {
   bookingTextColor,
   STATUS_LABEL,
 } from "@/features/bookings/booking-style";
-import { useProperty } from "@/features/property/property-context";
+import { useProperty, useMoney } from "@/features/property/property-context";
 import { cn } from "@/lib/cn";
 import { yearMonthOf } from "@/lib/dates";
-import { formatDateWithYear, formatDayMonth, formatMoney, initials, plural } from "@/lib/format";
+import { formatDateWithYear, formatDayMonth, initials, plural } from "@/lib/format";
 import { routes } from "@/lib/routes";
 
 const NEUTRAL_AVATAR = { backgroundColor: "var(--color-cat-other)", color: "var(--color-card)" };
@@ -138,6 +138,7 @@ function ContactCard({
   contact: Contact;
   avatarStyle: React.CSSProperties;
 }) {
+  const money = useMoney();
   const { property, data, today } = useProperty();
   const stats = contactStats(contact.id, data.guestStays);
   const history = contactBookings(contact.id, data.guestStays).reverse();
@@ -181,7 +182,7 @@ function ContactCard({
       <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
         <Metric label="Estadías" value={String(stats.stays)} />
         <Metric label="Noches" value={String(stats.nights)} />
-        <Metric label="Total facturado" value={formatMoney(stats.billed)} highlight />
+        <Metric label="Total facturado" value={money.format(stats.billed)} highlight />
       </div>
 
       <div>
@@ -214,7 +215,7 @@ function ContactCard({
                     {nights(stay)} noches · {stay.guests} personas · {STATUS_LABEL[stay.status]}
                   </span>
                 </span>
-                <span className="text-sm font-semibold">{formatMoney(bookingTotal(stay))}</span>
+                <span className="text-sm font-semibold">{money.format(bookingTotal(stay))}</span>
                 <span
                   className={cn(
                     "rounded-full px-2.5 py-[5px] text-xs font-semibold",
