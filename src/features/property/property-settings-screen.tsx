@@ -14,7 +14,7 @@ import {
 import { ArrowRightIcon, CheckIcon, TrashIcon, UploadIcon, UsersIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Field, FormError, TextInput } from "@/components/ui/field";
+import { Field, FormError, Select, TextInput } from "@/components/ui/field";
 import { MoneyInput } from "@/components/ui/money-input";
 import { TogglePills } from "@/components/ui/toggle-pills";
 import { SectionCard } from "@/components/ui/section-card";
@@ -27,6 +27,7 @@ import {
   updatePropertySettingsAction,
 } from "@/data/server/property-actions";
 import {
+  clockOptions,
   CURRENCIES,
   CURRENCY_LABEL,
   formatHours,
@@ -486,24 +487,10 @@ function StaysSection() {
       >
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label="Entrada desde">
-            <TextInput
-              type="time"
-              required
-              value={checkInTime}
-              onChange={(event) => {
-                setCheckInTime(event.target.value);
-              }}
-            />
+            <ClockSelect value={checkInTime} onChange={setCheckInTime} />
           </Field>
           <Field label="Salida hasta">
-            <TextInput
-              type="time"
-              required
-              value={checkOutTime}
-              onChange={(event) => {
-                setCheckOutTime(event.target.value);
-              }}
-            />
+            <ClockSelect value={checkOutTime} onChange={setCheckOutTime} />
           </Field>
           <Field label="Máximo de personas">
             <TextInput
@@ -658,5 +645,25 @@ function DangerSection() {
         </div>
       </div>
     </SettingsSection>
+  );
+}
+
+/** Check-in/out in 24-hour format: a native time input follows the browser's 12/24h locale. */
+function ClockSelect({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  return (
+    <Select
+      required
+      value={value}
+      onChange={(event) => {
+        onChange(event.target.value);
+      }}
+      className="tabular-nums"
+    >
+      {clockOptions(value).map((time) => (
+        <option key={time} value={time}>
+          {time} h
+        </option>
+      ))}
+    </Select>
   );
 }

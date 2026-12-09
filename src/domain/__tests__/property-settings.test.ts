@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { formatHours, isClockTime, turnoverGapHours } from "../property-settings";
+import {
+  CLOCK_TIMES,
+  clockOptions,
+  formatHours,
+  isClockTime,
+  turnoverGapHours,
+} from "../property-settings";
 
 describe("isClockTime", () => {
   it("accepts 24 h HH:MM", () => {
@@ -34,5 +40,21 @@ describe("formatHours", () => {
     expect(formatHours(5)).toBe("5 horas");
     expect(formatHours(1)).toBe("1 hora");
     expect(formatHours(2.5)).toBe("2,5 horas");
+  });
+});
+
+describe("clockOptions", () => {
+  it("offers every half hour in 24-hour format", () => {
+    expect(CLOCK_TIMES).toHaveLength(48);
+    expect(CLOCK_TIMES[0]).toBe("00:00");
+    expect(CLOCK_TIMES).toContain("15:00");
+    expect(CLOCK_TIMES.at(-1)).toBe("23:30");
+  });
+
+  it("keeps a saved time that's off the half hour, in order", () => {
+    const options = clockOptions("14:15");
+    expect(options).toHaveLength(49);
+    expect(options.indexOf("14:15")).toBe(options.indexOf("14:00") + 1);
+    expect(clockOptions("15:00")).toHaveLength(48);
   });
 });

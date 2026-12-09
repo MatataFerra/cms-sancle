@@ -45,6 +45,18 @@ export function isClockTime(value: string): boolean {
   return TIME.test(value);
 }
 
+/** Times offered for check-in/out: every half hour of the day, in 24-hour format. */
+export const CLOCK_TIMES: readonly string[] = Array.from({ length: 48 }, (_, i) => {
+  const hours = String(Math.floor(i / 2)).padStart(2, "0");
+  return `${hours}:${i % 2 === 0 ? "00" : "30"}`;
+});
+
+/** The half-hour options, plus `current` when it's a valid time off that grid, in order. */
+export function clockOptions(current: string): string[] {
+  if (!isClockTime(current) || CLOCK_TIMES.includes(current)) return [...CLOCK_TIMES];
+  return [...CLOCK_TIMES, current].sort();
+}
+
 function minutesOf(time: string): number {
   const [hours = 0, minutes = 0] = time.split(":").map(Number);
   return hours * 60 + minutes;
