@@ -8,6 +8,7 @@ import { and, eq, gt, inArray } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db/client";
+import { MAX_PASSWORD, MIN_PASSWORD } from "@/domain/account";
 import { isThrowawayEmail, THROWAWAY_EMAIL_MESSAGE } from "@/domain/email";
 import { MAX_NAME_LENGTH } from "@/domain/vocabulary";
 import * as schema from "@/db/schema";
@@ -114,9 +115,13 @@ export const auth = betterAuth({
       rateLimit: schema.rateLimit,
     },
   }),
+  // Changing the password goes through our own flow (current password + emailed confirmation,
+  // src/data/server/password-actions.ts); the email can't be changed at all.
+  disabledPaths: ["/change-password", "/change-email"],
   emailAndPassword: {
     enabled: true,
-    minPasswordLength: 10,
+    minPasswordLength: MIN_PASSWORD,
+    maxPasswordLength: MAX_PASSWORD,
     // Proves the mailbox is theirs, so nobody can claim an allowlisted or invited email first.
     requireEmailVerification: true,
     revokeSessionsOnPasswordReset: true,

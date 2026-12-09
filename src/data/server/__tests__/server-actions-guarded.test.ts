@@ -9,12 +9,13 @@ import { describe, expect, it } from "vitest";
  * Authorization lives in the app, not in the database (no row-level security), so this test
  * is the safety net for a new action that forgets to check who's calling.
  *
- * An action passes when it calls a guard: `getCurrentUser` (who is signed in) or `authorize`
- * (their role on the property), directly or through a helper in the same file that does.
+ * An action passes when it calls a guard: `getCurrentUser` (who is signed in), `authorize`
+ * (their role on the property) or `getAccountOwner` (signed in, even if deactivated: only for
+ * reactivating), directly or through a helper in the same file that does.
  */
 
 const SRC = path.resolve(import.meta.dirname, "../../..");
-const GUARDS = new Set(["getCurrentUser", "authorize"]);
+const GUARDS = new Set(["getCurrentUser", "authorize", "getAccountOwner"]);
 
 /** Actions that are public on purpose, each with the reason. */
 const PUBLIC: Record<string, string> = {

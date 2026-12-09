@@ -5,7 +5,9 @@ import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
 import { getCurrentUser } from "@/auth/current-user";
 import { db } from "@/db/client";
 import * as schema from "@/db/schema";
+import type { CurrentUser } from "@/auth/current-user";
 import type { PropertySummary, PropertyView } from "@/data/types";
+import { deactivationBlockers } from "@/domain/account";
 import type { Booking } from "@/domain/model";
 import { can, type MemberRole } from "@/domain/permissions";
 import { propertyOutlook } from "@/domain/property-outlook";
@@ -224,4 +226,41 @@ export async function managesAnyProperty(): Promise<boolean> {
     where: (m, { and, eq }) => and(eq(m.userId, user.id), eq(m.role, "owner")),
   });
   return owned !== undefined;
+}
+
+export type AccountView = {
+  user: CurrentUser;
+  /** False for Google-only accounts: there's no password to change. */
+  hasPassword: boolean;
+  /** Properties that keep the account from being deactivated (see domain/account.ts). */
+  blockers: string[];
+};
+
+/** What the account screen needs: who you are, how you sign in, what deactivating affects. */
+export async function loadAccountView(): Promise<AccountView> {
+  const user = await getCurrentUser();
+  const [credential, owned] = await Promise.all([
+    db.query.account.findFirst({
+      columns: { id: true },
+      where: (a, { and, eq }) => and(eq(a.userId, user.id), eq(a.providerId, "credential")),
+    }),
+    db.query.member.findMany({
+      columns: { propertyId: true },
+      where: (m, { and, eq }) => and(eq(m.userId, user.id), eq(m.role, "owner")),
+      with: {
+        property: { columns: { name: true }, with: { members: { columns: { role: true } } } },
+      },
+    }),
+  ]);
+  return {
+    user,
+    hasPassword: credential !== undefined,
+    blockers: deactivationBlockers(
+      owned.map(({ property }) => ({
+        name: property.name,
+        owners: property.members.filter((m) => m.role === "owner").length,
+        members: property.members.length,
+      })),
+    ),
+  };
 }

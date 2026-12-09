@@ -19,6 +19,11 @@ export const user = pgTable("user", {
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
+  /**
+   * Set when the user deactivates their account (ours, not better-auth's). Signing in again
+   * offers to reactivate it; until then getCurrentUser() lets nothing through.
+   */
+  disabledAt: timestamp("disabled_at", { withTimezone: true }),
   ...timestamps,
 });
 
