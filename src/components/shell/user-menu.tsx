@@ -65,6 +65,9 @@ export function UserMenu({
               </Menu.LinkItem>
             )}
             <Menu.Separator className="mx-1 my-1 h-px bg-line" />
+            <Menu.LinkItem closeOnClick render={<Link href={routes.account()} />} className={item}>
+              Tu cuenta
+            </Menu.LinkItem>
             <Menu.Item
               className={item}
               onClick={() => {

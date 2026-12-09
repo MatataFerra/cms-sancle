@@ -127,3 +127,18 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 - **No row-level security.** Browsers never reach the database (no Data API); every Server Action checks `getCurrentUser()` / `authorize()`. RLS would need the user set per transaction on every query for little gain. Revisit if a Data API or direct client access is ever added.
 - **Safety net:** `src/data/server/__tests__/server-actions-guarded.test.ts` fails when an exported function in a `"use server"` file doesn't call a guard (directly or via a local helper). Public or dev-only actions are listed there with a reason.
 - **Production runs as `sancle_app`** (`scripts/db-app-role.sql`): select/insert/update/delete on rows only, no DDL, no TRUNCATE, no access to the `drizzle` schema. Migrations run as `cms_sancle_owner` through `DATABASE_URL_UNPOOLED`: the Vercel build command is `pnpm db:migrate && pnpm build`, so that variable stays in Vercel (the app code never reads it). Default privileges give tables from future migrations the same grants.
+
+## Property settings (`/propiedades/[slug]/ajustes`)
+- **Owners only**, one card per topic: Datos (name and description; the slug never changes, so shared links keep working), Foto, Moneda y tarifa, Estadías, Accesos and Borrar propiedad. Each card saves only its own fields, so saving one can't reset another.
+- **Currency is per property (ARS or USD) and only changes how amounts are shown.** Amounts stay plain integers and nothing is converted; the UI says so when you switch. Screens format through `useMoney()`.
+- **Check-in/out times and the guest limit are per property.** The booking `guests` check is now 1–30; each property's own limit is enforced by the form and by `planBookingSave` on the server.
+- **Deleting a property is for good**, confirmed by typing its name. Rows cascade, stored files go after the rows, and guests stay in the owner's agenda (other properties share it).
+
+## Property photo
+- Shrunk in the browser to a JPEG up to 1600px before a signed upload, then checked server side like documents (size + magic bytes) and moved to `properties/<id>/photo/<photoId>`.
+- **Served by the app, not by signed URLs:** `/api/propiedades/[id]/foto/[photoId]` checks membership and answers with an immutable private cache. A new upload gets a new id, so each photo downloads once; a signed URL would change on every visit.
+
+## Deactivating an account
+- `user.disabled_at`, checked by `getCurrentUser()` against the database once per request (not from the session, whose cookie cache lags up to 5 minutes). While it's set, every screen and action sends you to `/cuenta/reactivar`; signing in again and confirming clears it.
+- Deactivating signs out every session. It's refused while you're the only owner of a property other people work on, so no property is left without someone who can manage it.
+- It isn't deletion: account deletion is still by email, as the legal texts say.
