@@ -122,3 +122,8 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 - International transfers (Vercel, Neon, Resend in São Paulo; R2; Google) rest on express consent (art. 12) plus the providers' contracts.
 - Holder, address, contact email, version and date live in `src/lib/legal.ts` (client-safe: no env). Bump `version` and `effectiveDate` with every substantive change.
 - Account deletion and data export are by email for now; the texts promise deletion within 30 days.
+
+## Authorization lives in the app, the database role is least-privilege
+- **No row-level security.** Browsers never reach the database (no Data API); every Server Action checks `getCurrentUser()` / `authorize()`. RLS would need the user set per transaction on every query for little gain. Revisit if a Data API or direct client access is ever added.
+- **Safety net:** `src/data/server/__tests__/server-actions-guarded.test.ts` fails when an exported function in a `"use server"` file doesn't call a guard (directly or via a local helper). Public or dev-only actions are listed there with a reason.
+- **Production runs as `sancle_app`** (`scripts/db-app-role.sql`): select/insert/update/delete on rows only, no DDL, no TRUNCATE, no access to the `drizzle` schema. Migrations run as `cms_sancle_owner` through `DATABASE_URL_UNPOOLED`: the Vercel build command is `pnpm db:migrate && pnpm build`, so that variable stays in Vercel (the app code never reads it). Default privileges give tables from future migrations the same grants.

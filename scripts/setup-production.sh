@@ -328,6 +328,8 @@ pause
 
 # ── 8 ────────────────────────────────────────────────────────────────────────
 stage "Vercel · variables de producción"
+# DATABASE_URL is the least-privilege role the app runs as (scripts/db-app-role.sql);
+# DATABASE_URL_UNPOOLED is the owner, used only by `pnpm db:migrate` in the Vercel build.
 SECRET_KEYS=(DATABASE_URL DATABASE_URL_UNPOOLED BETTER_AUTH_SECRET GOOGLE_CLIENT_SECRET RESEND_API_KEY R2_SECRET_ACCESS_KEY)
 PLAIN_KEYS=(BETTER_AUTH_URL AUTH_ALLOWED_EMAILS GOOGLE_CLIENT_ID R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_BUCKET)
 missing=()
