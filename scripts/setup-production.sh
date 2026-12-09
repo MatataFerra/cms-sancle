@@ -328,7 +328,9 @@ pause
 
 # ── 8 ────────────────────────────────────────────────────────────────────────
 stage "Vercel · variables de producción"
-SECRET_KEYS=(DATABASE_URL DATABASE_URL_UNPOOLED BETTER_AUTH_SECRET GOOGLE_CLIENT_SECRET RESEND_API_KEY R2_SECRET_ACCESS_KEY)
+# DATABASE_URL_UNPOOLED (the owner, for migrations) stays on this machine: the app never uses
+# it, and in Vercel DATABASE_URL is the least-privilege role (scripts/db-app-role.sql).
+SECRET_KEYS=(DATABASE_URL BETTER_AUTH_SECRET GOOGLE_CLIENT_SECRET RESEND_API_KEY R2_SECRET_ACCESS_KEY)
 PLAIN_KEYS=(BETTER_AUTH_URL AUTH_ALLOWED_EMAILS GOOGLE_CLIENT_ID R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_BUCKET)
 missing=()
 for key in "${SECRET_KEYS[@]}" "${PLAIN_KEYS[@]}"; do
