@@ -91,6 +91,21 @@ export function createR2Storage(config: {
       return true;
     },
 
+    async read(key) {
+      try {
+        const object = await client.send(new GetObjectCommand({ Bucket, Key: key }));
+        if (!object.Body) return null;
+        return {
+          body: object.Body.transformToWebStream() as ReadableStream<Uint8Array>,
+          size: object.ContentLength ?? 0,
+        };
+      } catch (error) {
+        const status = error instanceof S3ServiceException ? error.$metadata.httpStatusCode : 0;
+        if (status === 404) return null;
+        throw error;
+      }
+    },
+
     async delete(keys) {
       // DeleteObjects takes at most 1000 keys per request.
       for (let i = 0; i < keys.length; i += 1000) {

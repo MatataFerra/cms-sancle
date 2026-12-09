@@ -35,6 +35,7 @@ export const seedProperties: Property[] = [
     slug: "duplex-san-clemente",
     name: "Dúplex San Clemente",
     description: "Reservas, gastos, contactos y documentación · temporada 2026–27",
+    photoId: null,
     addressBookId: SEED_USER.id,
   },
   {
@@ -42,6 +43,7 @@ export const seedProperties: Property[] = [
     slug: "casa-mar-de-ajo",
     name: "Casa Mar de Ajó",
     description: "Reservas, gastos, contactos y documentación",
+    photoId: null,
     addressBookId: SEED_USER.id,
   },
 ];

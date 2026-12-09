@@ -48,6 +48,9 @@ export const routes = {
   newProperty: () => "/propiedades/nueva",
   members: (slug: string) => `${base(slug)}/miembros`,
   propertySettings: (slug: string) => `${base(slug)}/ajustes`,
+  /** Immutable per photo id: a new upload gets a new URL. */
+  propertyPhoto: (propertyId: string, photoId: string) =>
+    `/api/propiedades/${propertyId}/foto/${photoId}`,
   calendar: (slug: string, { month, booking }: CalendarParams = {}) =>
     withQuery(`${base(slug)}/calendario`, { mes: month, reserva: booking }),
   newBooking: (

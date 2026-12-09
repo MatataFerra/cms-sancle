@@ -26,6 +26,8 @@ export type Storage = {
    */
   move(from: string, to: string, etag: string | null): Promise<boolean>;
   delete(keys: string[]): Promise<void>;
+  /** The object's bytes as a stream, or null when it doesn't exist. */
+  read(key: string): Promise<{ body: ReadableStream<Uint8Array>; size: number } | null>;
 };
 
 /** Only has to cover the time to start the request; the PUT goes to a pending key anyway. */

@@ -1,24 +1,42 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition, type ReactNode, type SubmitEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  type ChangeEvent,
+  type ReactNode,
+  type SubmitEvent,
+} from "react";
 
-import { ArrowRightIcon, CheckIcon, TrashIcon, UsersIcon } from "@/components/icons";
+import { ArrowRightIcon, CheckIcon, TrashIcon, UploadIcon, UsersIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Field, FormError, TextInput } from "@/components/ui/field";
 import { SectionCard } from "@/components/ui/section-card";
-import { deletePropertyAction, updatePropertyAction } from "@/data/server/property-actions";
+import {
+  confirmPropertyPhotoAction,
+  deletePropertyAction,
+  preparePropertyPhotoAction,
+  removePropertyPhotoAction,
+  updatePropertyAction,
+} from "@/data/server/property-actions";
 import { confirmsPropertyName } from "@/domain/property-delete";
 import { useCan, useProperty } from "@/features/property/property-context";
 import { cn } from "@/lib/cn";
 import { formText } from "@/lib/form";
 import { plural } from "@/lib/format";
 import { hardNavigate } from "@/lib/navigate";
+import { shrinkToJpeg } from "@/lib/shrink-image";
 import { routes } from "@/lib/routes";
+
+import { PropertyPhoto } from "./property-photo";
 
 const SECTIONS = [
   { id: "datos", label: "Datos" },
+  { id: "foto", label: "Foto" },
   { id: "accesos", label: "Accesos" },
   { id: "borrar", label: "Borrar propiedad" },
 ] as const;
@@ -69,6 +87,7 @@ export function PropertySettingsScreen() {
 
         <div className="flex min-w-0 flex-col gap-[22px]">
           <DetailsSection />
+          <PhotoSection />
           <AccessSection />
           {canDelete && <DangerSection />}
         </div>
@@ -183,6 +202,138 @@ function DetailsSection() {
           )}
         </div>
       </form>
+    </SettingsSection>
+  );
+}
+
+type PhotoStatus =
+  | { kind: "idle" }
+  | { kind: "working"; label: string; preview: string | null }
+  | { kind: "error"; message: string };
+
+function PhotoSection() {
+  const { property } = useProperty();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [status, setStatus] = useState<PhotoStatus>({ kind: "idle" });
+  const [removing, startRemove] = useTransition();
+  const busy = status.kind === "working" || removing;
+  const preview = status.kind === "working" ? status.preview : null;
+
+  // The local preview's object URL lives only while it's shown.
+  useEffect(
+    () => () => {
+      if (preview) URL.revokeObjectURL(preview);
+    },
+    [preview],
+  );
+
+  async function upload(file: File) {
+    setStatus({ kind: "working", label: "Preparando la foto…", preview: null });
+    let photo: Blob;
+    try {
+      photo = await shrinkToJpeg(file);
+    } catch {
+      setStatus({
+        kind: "error",
+        message: "No pudimos leer esa imagen. Probá con una foto JPG o PNG.",
+      });
+      return;
+    }
+    setStatus({ kind: "working", label: "Subiendo…", preview: URL.createObjectURL(photo) });
+    const prepared = await preparePropertyPhotoAction(property.id, photo.size);
+    if (!prepared.ok) {
+      setStatus({ kind: "error", message: prepared.error });
+      return;
+    }
+    const sent = await fetch(prepared.url, {
+      method: "PUT",
+      headers: prepared.headers,
+      body: photo,
+    }).then(
+      (response) => response.ok,
+      () => false,
+    );
+    const error = sent
+      ? await confirmPropertyPhotoAction(property.id, prepared.id, photo.size)
+      : "No se pudo subir la foto. Revisá tu conexión y probá de nuevo.";
+    setStatus(error ? { kind: "error", message: error } : { kind: "idle" });
+  }
+
+  function onPick(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (file) void upload(file);
+  }
+
+  const hasPhoto = property.photoId !== null || preview !== null;
+
+  return (
+    <SettingsSection
+      id="foto"
+      title="Foto"
+      description="Opcional. Ayuda a reconocer la propiedad en tu lista y en el encabezado. La achicamos antes de subirla, así carga rápido."
+    >
+      <div className="flex flex-col gap-4">
+        <div className="relative aspect-[16/9] w-full max-w-[440px] overflow-hidden rounded-xl border border-line bg-subtle">
+          {preview ? (
+            // eslint-disable-next-line @next/next/no-img-element -- local preview of the upload
+            <img src={preview} alt="" className="size-full object-cover" />
+          ) : property.photoId ? (
+            <PropertyPhoto property={property} className="size-full" />
+          ) : (
+            <div className="flex size-full flex-col items-center justify-center gap-2 text-ink-3">
+              <span className="flex size-11 items-center justify-center rounded-full bg-track">
+                <UploadIcon size={18} />
+              </span>
+              <span className="text-sm">Todavía no tiene foto</span>
+            </div>
+          )}
+          {status.kind === "working" && (
+            <div
+              role="status"
+              className="absolute inset-x-0 bottom-0 bg-scrim px-4 py-2.5 text-sm font-semibold text-white"
+            >
+              {status.label}
+            </div>
+          )}
+        </div>
+
+        {status.kind === "error" && <FormError>{status.message}</FormError>}
+
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            ref={inputRef}
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            tabIndex={-1}
+            aria-hidden="true"
+            onChange={onPick}
+          />
+          <Button
+            variant="ink"
+            disabled={busy}
+            onClick={() => {
+              inputRef.current?.click();
+            }}
+          >
+            <UploadIcon size={16} />
+            {hasPhoto ? "Cambiar foto" : "Subir foto"}
+          </Button>
+          {property.photoId && status.kind !== "working" && (
+            <Button
+              variant="ghost"
+              disabled={busy}
+              onClick={() => {
+                setStatus({ kind: "idle" });
+                startRemove(() => removePropertyPhotoAction(property.id));
+              }}
+            >
+              {removing ? "Quitando…" : "Quitar foto"}
+            </Button>
+          )}
+        </div>
+      </div>
     </SettingsSection>
   );
 }

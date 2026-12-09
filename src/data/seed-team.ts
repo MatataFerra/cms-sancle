@@ -41,6 +41,7 @@ export const adminProperty: Property = {
   slug: "cabana-pinamar",
   name: "Cabaña Pinamar",
   description: "Entre pinos, a cuatro cuadras del mar · de Rocío Méndez",
+  photoId: null,
   addressBookId: SAMPLE_OWNER.id,
 };
 

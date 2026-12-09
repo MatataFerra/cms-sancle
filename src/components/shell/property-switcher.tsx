@@ -24,6 +24,10 @@ function hrefFor(
       return routes.expenses(target.slug, { month });
     case "contactos":
       return routes.contacts(target.slug);
+    case "ajustes":
+      return can(target.role, "property:update")
+        ? routes.propertySettings(target.slug)
+        : routes.calendar(target.slug, { month });
     case "miembros":
       return can(target.role, "member:manage")
         ? routes.members(target.slug)
