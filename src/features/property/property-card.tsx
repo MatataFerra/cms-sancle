@@ -26,12 +26,6 @@ export function PropertyCard({ property, today }: { property: PropertySummary; t
       href={routes.calendar(property.slug)}
       className="group relative flex h-full flex-col rounded-card border border-line bg-card text-ink no-underline transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-positive"
     >
-      {property.photoId && (
-        <PropertyPhoto
-          property={property}
-          className="mx-px mt-px aspect-[16/7] w-[calc(100%-2px)] rounded-t-[calc(var(--radius-card)-1px)]"
-        />
-      )}
       <div className="flex flex-1 flex-col gap-5 px-6 pt-6 pb-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -68,48 +62,64 @@ export function PropertyCard({ property, today }: { property: PropertySummary; t
         <span className="absolute top-1/2 -right-px size-[18px] translate-x-1/2 -translate-y-1/2 rounded-full border-l border-line bg-page" />
       </div>
 
-      <div className="mx-px mb-px rounded-b-[calc(var(--radius-card)-1px)] bg-inverse px-6 pt-5 pb-5 text-on-inverse">
-        <div className="flex items-baseline justify-between gap-3">
-          <span className="font-display text-[28px] leading-none font-extrabold">
-            {Math.round(property.occupancy * 100)}%
-          </span>
-          <span className="text-[13px] text-on-inverse-muted">
-            {rentedNights} de {OUTLOOK_DAYS} noches alquiladas
-          </span>
-        </div>
-        <div
-          className="mt-3 flex h-2.5 gap-0.5"
-          role="img"
-          aria-label={`Próximos ${String(OUTLOOK_DAYS)} días: ${String(rentedNights)} noches alquiladas`}
-        >
-          {property.nights.map((kind, i) => (
-            <span key={i} className={cn("flex-1 rounded-[2px]", TIDE[kind])} />
-          ))}
-        </div>
-        <div className="mt-1.5 flex justify-between text-[11px] text-on-inverse-muted">
-          <span>Hoy</span>
-          <span>{formatDayMonth(addDays(today, OUTLOOK_DAYS - 1))}</span>
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-dashed border-ticket-rule pt-3.5 text-[13px]">
-          <span className="text-ticket-soft">
-            {property.upcomingStays === 0
-              ? "Sin estadías por delante"
-              : plural(property.upcomingStays, "estadía por delante", "estadías por delante")}
-          </span>
-          {property.receivable !== null && (
+      {/* The stub: the photo, when there is one, sits behind it under a veil of the stub's
+          own color, so every card keeps the same shape and the numbers stay readable. */}
+      <div className="relative mx-px mb-px overflow-hidden rounded-b-[calc(var(--radius-card)-1px)] bg-inverse text-on-inverse">
+        {property.photoId && (
+          <>
+            <PropertyPhoto
+              property={property}
+              className="absolute inset-0 size-full transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
+            />
             <span
-              className={
-                property.receivable > 0
-                  ? "font-semibold text-on-inverse-accent"
-                  : "text-ticket-soft"
-              }
-            >
-              {property.receivable > 0
-                ? `Por cobrar ${formatMoney(property.receivable)}`
-                : "Todo cobrado"}
+              aria-hidden="true"
+              className="absolute inset-0 bg-linear-to-b from-inverse/45 via-inverse/80 via-50% to-inverse to-80%"
+            />
+          </>
+        )}
+        <div className="relative px-6 pt-5 pb-5">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="font-display text-[28px] leading-none font-extrabold">
+              {Math.round(property.occupancy * 100)}%
             </span>
-          )}
+            <span className="text-[13px] text-on-inverse-muted">
+              {rentedNights} de {OUTLOOK_DAYS} noches alquiladas
+            </span>
+          </div>
+          <div
+            className="mt-3 flex h-2.5 gap-0.5"
+            role="img"
+            aria-label={`Próximos ${String(OUTLOOK_DAYS)} días: ${String(rentedNights)} noches alquiladas`}
+          >
+            {property.nights.map((kind, i) => (
+              <span key={i} className={cn("flex-1 rounded-[2px]", TIDE[kind])} />
+            ))}
+          </div>
+          <div className="mt-1.5 flex justify-between text-[11px] text-on-inverse-muted">
+            <span>Hoy</span>
+            <span>{formatDayMonth(addDays(today, OUTLOOK_DAYS - 1))}</span>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-dashed border-ticket-rule pt-3.5 text-[13px]">
+            <span className="text-ticket-soft">
+              {property.upcomingStays === 0
+                ? "Sin estadías por delante"
+                : plural(property.upcomingStays, "estadía por delante", "estadías por delante")}
+            </span>
+            {property.receivable !== null && (
+              <span
+                className={
+                  property.receivable > 0
+                    ? "font-semibold text-on-inverse-accent"
+                    : "text-ticket-soft"
+                }
+              >
+                {property.receivable > 0
+                  ? `Por cobrar ${formatMoney(property.receivable)}`
+                  : "Todo cobrado"}
+              </span>
+            )}
+          </div>
         </div>
       </div>
     </Link>
