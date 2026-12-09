@@ -10,6 +10,7 @@ import { monthlyFinance } from "@/domain/finance";
 import { amountDue, receivables } from "@/domain/payments";
 import type { Booking } from "@/domain/model";
 import { BookingDetail } from "@/features/bookings/booking-detail";
+import { DraftRangeProvider, useDraftRange } from "@/features/bookings/draft-range";
 import { useCan, useGuestName, useProperty } from "@/features/property/property-context";
 import { isInMonth, parsePlainDate, parseYearMonth, yearMonthOf } from "@/lib/dates";
 import { formatShortDate } from "@/lib/format";
@@ -41,6 +42,14 @@ function panelFor(pathname: string): CalendarPanel {
 
 /** Spec §5 "Calendario": summary, month grid, upcoming stays and the side panel. */
 export function CalendarScreen() {
+  return (
+    <DraftRangeProvider>
+      <CalendarContent />
+    </DraftRangeProvider>
+  );
+}
+
+function CalendarContent() {
   const router = useRouter();
   const panel = panelFor(usePathname());
   const searchParams = useSearchParams();
@@ -49,6 +58,7 @@ export function CalendarScreen() {
   const guestName = useGuestName();
   const canSeeFinance = useCan("finance:view");
   const canCreate = useCan("booking:create");
+  const draft = useDraftRange();
 
   const month = parseYearMonth(searchParams.get("mes")) ?? yearMonthOf(today);
   const { bookings } = data;
@@ -136,7 +146,8 @@ export function CalendarScreen() {
             <MonthGrid
               grid={buildMonthGrid(month, bookings)}
               today={today}
-              selectedId={selected?.id ?? null}
+              selectedId={panel.mode === "new" ? null : (selected?.id ?? null)}
+              draft={panel.mode === "detail" ? null : draft}
               guestName={guestName}
               onPickDay={onPickDay}
             />
