@@ -4,6 +4,7 @@ import { Popover } from "@base-ui/react/popover";
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/icons";
+import { Button } from "@/components/ui/button";
 import { inputClass } from "@/components/ui/field";
 import type { Stay } from "@/domain/booking";
 import { dayState, monthWeeks, selectDate, type RangeSelection } from "@/domain/date-range";
@@ -23,8 +24,10 @@ import { formatDayMonth, formatShortDate } from "@/lib/format";
 const WEEKDAYS = ["lu", "ma", "mi", "ju", "vi", "sá", "do"];
 
 /**
- * Check-in and check-out in one calendar: tap the arrival, then the departure. Nights
- * taken by other stays can't be picked, but arriving the day someone leaves is fine.
+ * Check-in and check-out in one calendar: tap the arrival, then the departure, then "Aceptar".
+ * The popover stays open until you accept, so you can review or redo the range; closing it
+ * any other way discards the draft. Nights taken by other stays can't be picked, but arriving
+ * the day someone leaves is fine.
  */
 export function DateRangePicker({
   checkIn,
@@ -62,12 +65,18 @@ export function DateRangePicker({
   }
 
   function pick(date: PlainDate) {
-    const next = selectDate(selection, date, others);
-    setSelection(next);
-    if (next.phase === "start" && next.checkIn && next.checkOut) {
-      onChange(next.checkIn, next.checkOut);
-      setOpen(false);
-    }
+    setSelection(selectDate(selection, date, others));
+  }
+
+  const draftNights =
+    selection.checkIn && selection.checkOut
+      ? daysBetween(selection.checkIn, selection.checkOut)
+      : 0;
+
+  function accept() {
+    if (!selection.checkIn || !selection.checkOut) return;
+    onChange(selection.checkIn, selection.checkOut);
+    setOpen(false);
   }
 
   return (
@@ -96,7 +105,11 @@ export function DateRangePicker({
         >
           <Popover.Popup className="max-w-[calc(100vw-24px)] rounded-2xl border border-line bg-card p-4 shadow-dock outline-none">
             <Popover.Title className="mb-1 text-sm font-semibold text-ink">
-              {selection.phase === "end" ? "Elegí la salida" : "Elegí la entrada"}
+              {selection.phase === "end"
+                ? "Elegí la salida"
+                : draftNights > 0
+                  ? "Revisá las fechas y aceptá"
+                  : "Elegí la entrada"}
             </Popover.Title>
             <p className="mb-3 text-xs text-ink-4">
               Entrada 15:00 · Salida 10:00 · Se puede entrar el día que otro sale.
@@ -127,6 +140,14 @@ export function DateRangePicker({
                   showNext="always"
                 />
               </div>
+            </div>
+            <div className="mt-4 flex items-center justify-end gap-2 border-t border-line pt-3">
+              <Popover.Close render={<Button variant="ghost" size="md" />}>Cancelar</Popover.Close>
+              <Button variant="ink" size="md" disabled={draftNights === 0} onClick={accept}>
+                {draftNights > 0
+                  ? `Aceptar · ${String(draftNights)} ${draftNights === 1 ? "noche" : "noches"}`
+                  : "Aceptar"}
+              </Button>
             </div>
           </Popover.Popup>
         </Popover.Positioner>
