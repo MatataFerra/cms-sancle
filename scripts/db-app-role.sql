@@ -5,7 +5,8 @@
 -- bug or an injection in the app can't drop, alter or truncate tables.
 --
 -- Run it once per Neon branch, in the SQL Editor, connected to the app's database (cms_sancle)
--- as the owner role the migrations use (cms_sancle_owner), after replacing the password. Generate one with:  openssl rand -base64 32 | tr -d '/+='
+-- as the owner role the migrations use (cms_sancle_owner), after replacing the password. Generate one with:
+--   openssl rand -base64 32 | tr -d '/+='
 --
 -- Create the role here, not in Neon's "Roles" page: roles made there join neon_superuser,
 -- which is exactly the power this role must not have.
