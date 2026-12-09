@@ -8,13 +8,13 @@ import type { PlainDate } from "@/lib/dates";
 import { formatShortDate } from "@/lib/format";
 
 const WEEKDAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
-/** Outline of the selected stay: top and bottom edges on every half, plus its two ends. */
+/** Thin outline of the selected stay: top and bottom edges on every half, plus its two ends. */
 const SELECTED_EDGES =
-  "shadow-[inset_0_2.5px_0_var(--color-ink),inset_0_-2.5px_0_var(--color-ink)]";
+  "shadow-[inset_0_1.5px_0_var(--color-stay-outline),inset_0_-1.5px_0_var(--color-stay-outline)]";
 const SELECTED_START =
-  "shadow-[inset_0_2.5px_0_var(--color-ink),inset_0_-2.5px_0_var(--color-ink),inset_2.5px_0_0_var(--color-ink)]";
+  "shadow-[inset_0_1.5px_0_var(--color-stay-outline),inset_0_-1.5px_0_var(--color-stay-outline),inset_1.5px_0_0_var(--color-stay-outline)]";
 const SELECTED_END =
-  "shadow-[inset_0_2.5px_0_var(--color-ink),inset_0_-2.5px_0_var(--color-ink),inset_-2.5px_0_0_var(--color-ink)]";
+  "shadow-[inset_0_1.5px_0_var(--color-stay-outline),inset_0_-1.5px_0_var(--color-stay-outline),inset_-1.5px_0_0_var(--color-stay-outline)]";
 
 function selectedHalf(isStart: boolean, isEnd: boolean) {
   if (isStart) return SELECTED_START;
@@ -23,7 +23,7 @@ function selectedHalf(isStart: boolean, isEnd: boolean) {
 }
 
 /** The form's dates, drawn as a dashed stay: the afternoon of check-in to the morning of check-out. */
-const DRAFT_HALF = "border-y-2 border-dashed border-accent-strong bg-accent/15";
+const DRAFT_HALF = "border-y-[1.5px] border-dashed border-accent/70 bg-accent/10";
 
 export function MonthGrid({
   grid,
@@ -88,6 +88,11 @@ function DayButton({
   const occupant = afternoon ?? morning;
   const draftMorning = draft !== null && draft.checkIn < cell.date && cell.date <= draft.checkOut;
   const draftAfternoon = draft !== null && draft.checkIn <= cell.date && cell.date < draft.checkOut;
+  // Tinted from check-in through check-out day: the guest is still there that morning.
+  const inSelection =
+    draftMorning ||
+    draftAfternoon ||
+    (selectedId !== null && (morning?.id === selectedId || afternoon?.id === selectedId));
   const draftNote =
     draft?.checkIn === cell.date
       ? ", entrada de la reserva que estás cargando"
@@ -112,8 +117,8 @@ function DayButton({
       }}
       aria-current={draft?.checkIn === cell.date ? "date" : undefined}
       className={cn(
-        "relative h-[92px] border-r border-b border-r-line-soft border-b-track p-0 text-left transition-colors hover:bg-hover",
-        draftAfternoon ? "bg-selected" : cell.inMonth ? "bg-card" : "bg-outside",
+        "relative h-[92px] border-r border-b border-r-line-soft border-b-track p-0 text-left transition-colors duration-200 ease-out hover:bg-hover",
+        inSelection ? "bg-selected" : cell.inMonth ? "bg-card" : "bg-outside",
       )}
     >
       {/* The cell reads as one sentence; the drawn parts below are hidden from screen readers. */}
@@ -138,7 +143,7 @@ function DayButton({
       <span aria-hidden="true" className="absolute right-[-1px] bottom-4 left-0 flex h-7">
         <span
           className={cn(
-            "flex-1",
+            "flex-1 transition-shadow duration-200 ease-out",
             morning && bookingBarClass(morning),
             morning !== null && morning.id === selectedId && selectedHalf(false, cell.morningEnds),
             cell.morningEnds && "mr-[5px] rounded-r-[14px]",
@@ -146,7 +151,7 @@ function DayButton({
         />
         <span
           className={cn(
-            "flex-1",
+            "flex-1 transition-shadow duration-200 ease-out",
             afternoon && bookingBarClass(afternoon),
             afternoon !== null &&
               afternoon.id === selectedId &&
@@ -159,7 +164,7 @@ function DayButton({
       {(draftMorning || draftAfternoon) && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute right-[-1px] bottom-4 left-0 z-[1] flex h-7"
+          className="pointer-events-none absolute right-[-1px] bottom-4 left-0 z-[1] flex h-7 motion-safe:animate-appear"
         >
           <span
             className={cn(
@@ -167,7 +172,7 @@ function DayButton({
               draftMorning && DRAFT_HALF,
               draftMorning &&
                 draft.checkOut === cell.date &&
-                "mr-[5px] rounded-r-[14px] border-r-2",
+                "mr-[5px] rounded-r-[14px] border-r-[1.5px]",
             )}
           />
           <span
@@ -176,7 +181,7 @@ function DayButton({
               draftAfternoon && DRAFT_HALF,
               draftAfternoon &&
                 draft.checkIn === cell.date &&
-                "ml-[5px] rounded-l-[14px] border-l-2",
+                "ml-[5px] rounded-l-[14px] border-l-[1.5px]",
             )}
           />
         </span>

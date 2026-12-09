@@ -22,6 +22,8 @@
   --color-subtle: #f6f9f8;
   --color-outside: #f7f9f9;
   --color-selected: #eef6f4;
+  /* Thin outline around the selected stay on the month grid. */
+  --color-stay-outline: rgb(16 40 46 / 0.42);
   --color-line-soft: #edf2f1;
   --color-line-strong: #c9d6d4;
   --color-dropzone: #b8cac7;
@@ -125,6 +127,7 @@
   --animate-rise: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   --animate-grow: grow 1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   --animate-fade-in: fade-in 0.8s ease both;
+  --animate-appear: appear 0.2s ease-out both;
   --animate-knot: knot 9s ease-in-out infinite;
   --animate-drift: drift 28s ease-in-out infinite alternate;
   --animate-ping-ring: ping-ring 3.2s ease-out infinite;
@@ -138,6 +141,11 @@
   @keyframes grow {
     from {
       transform: scaleX(0);
+    }
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
     }
   }
   @keyframes fade-in {
@@ -190,6 +198,7 @@
   --color-subtle: #0f2026;
   --color-outside: #0d1d22;
   --color-selected: #173a3a;
+  --color-stay-outline: rgb(236 244 242 / 0.6);
   --color-line-soft: #1a3238;
   --color-line-strong: #2d4a52;
   --color-dropzone: #3b5d66;
