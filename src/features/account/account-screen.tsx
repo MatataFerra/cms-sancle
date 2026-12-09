@@ -11,19 +11,19 @@ import { Field, FormError, TextInput } from "@/components/ui/field";
 import { PasswordField } from "@/components/ui/password-field";
 import { SettingsSection } from "@/components/ui/settings-section";
 import { deactivateAccountAction } from "@/data/server/account-actions";
+import { requestPasswordChangeAction } from "@/data/server/password-actions";
 import type { AccountView } from "@/data/server/queries";
+import { MAX_PASSWORD, MIN_PASSWORD } from "@/domain/account";
 import { formText } from "@/lib/form";
 import { hardNavigate } from "@/lib/navigate";
 import { routes } from "@/lib/routes";
-
-const MIN_PASSWORD = 10;
 
 /** Your name, your password and deactivating the account. */
 export function AccountScreen({ view }: { view: AccountView }) {
   return (
     <div className="flex flex-col gap-[22px]">
       <ProfileSection name={view.user.name} email={view.user.email} />
-      <PasswordSection hasPassword={view.hasPassword} />
+      <PasswordSection hasPassword={view.hasPassword} email={view.user.email} />
       <DeactivateSection blockers={view.blockers} />
     </div>
   );
@@ -97,9 +97,9 @@ function ProfileSection({ name, email }: { name: string; email: string }) {
   );
 }
 
-function PasswordSection({ hasPassword }: { hasPassword: boolean }) {
+function PasswordSection({ hasPassword, email }: { hasPassword: boolean; email: string }) {
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
+  const [sent, setSent] = useState(false);
   const [pending, start] = useTransition();
 
   if (!hasPassword) {
@@ -119,34 +119,24 @@ function PasswordSection({ hasPassword }: { hasPassword: boolean }) {
     const data = new FormData(form);
     const current = formText(data, "current");
     const next = formText(data, "next");
-    const repeat = formText(data, "repeat");
     setError(null);
-    setSaved(false);
+    setSent(false);
     if (next.length < MIN_PASSWORD) {
       setError(`La contraseña nueva tiene que tener al menos ${String(MIN_PASSWORD)} caracteres.`);
       return;
     }
-    if (next !== repeat) {
+    if (next !== formText(data, "repeat")) {
       setError("Las contraseñas nuevas no coinciden.");
       return;
     }
     start(async () => {
-      const result = await authClient.changePassword({
-        currentPassword: current,
-        newPassword: next,
-        // Anyone who had it can't stay signed in elsewhere.
-        revokeOtherSessions: true,
-      });
-      if (result.error) {
-        setError(
-          result.error.code === "INVALID_PASSWORD"
-            ? "La contraseña actual no es correcta."
-            : "No pudimos cambiar la contraseña. Probá de nuevo.",
-        );
+      const result = await requestPasswordChangeAction({ current, next });
+      if (!result.ok) {
+        setError(result.error);
         return;
       }
       form.reset();
-      setSaved(true);
+      setSent(true);
     });
   }
 
@@ -154,7 +144,7 @@ function PasswordSection({ hasPassword }: { hasPassword: boolean }) {
     <SettingsSection
       id="contrasena"
       title="Contraseña"
-      description="Al cambiarla se cierra tu sesión en los otros dispositivos."
+      description="Por seguridad, el cambio se confirma desde tu email. Al confirmarlo se cierra tu sesión en los otros dispositivos."
     >
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
         <PasswordField
@@ -169,6 +159,7 @@ function PasswordSection({ hasPassword }: { hasPassword: boolean }) {
             name="next"
             required
             minLength={MIN_PASSWORD}
+            maxLength={MAX_PASSWORD}
             autoComplete="new-password"
             hint={`Al menos ${String(MIN_PASSWORD)} caracteres.`}
           />
@@ -177,15 +168,24 @@ function PasswordSection({ hasPassword }: { hasPassword: boolean }) {
             name="repeat"
             required
             minLength={MIN_PASSWORD}
+            maxLength={MAX_PASSWORD}
             autoComplete="new-password"
           />
         </div>
         {error && <FormError>{error}</FormError>}
-        <div className="flex items-center gap-3">
+        {sent && (
+          <p
+            role="status"
+            className="rounded-xl bg-positive-bg px-4 py-3.5 text-sm text-positive-fg"
+          >
+            Te mandamos un mail a <strong>{email}</strong>. Abrí el enlace con tu sesión iniciada
+            para confirmar el cambio; vence en 1 hora. Hasta entonces, tu contraseña sigue igual.
+          </p>
+        )}
+        <div>
           <Button type="submit" variant="ink" disabled={pending}>
-            {pending ? "Cambiando…" : "Cambiar contraseña"}
+            {pending ? "Enviando…" : "Cambiar contraseña"}
           </Button>
-          {saved && <Saved />}
         </div>
       </form>
     </SettingsSection>

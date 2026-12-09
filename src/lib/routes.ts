@@ -46,6 +46,7 @@ export const routes = {
   team: () => "/equipo",
   account: () => "/cuenta",
   reactivateAccount: () => "/cuenta/reactivar",
+  confirmPasswordChange: (code: string) => withQuery("/cuenta/contrasena", { codigo: code }),
   properties: () => "/propiedades",
   newProperty: () => "/propiedades/nueva",
   members: (slug: string) => `${base(slug)}/miembros`,

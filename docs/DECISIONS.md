@@ -142,3 +142,9 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 - `user.disabled_at`, checked by `getCurrentUser()` against the database once per request (not from the session, whose cookie cache lags up to 5 minutes). While it's set, every screen and action sends you to `/cuenta/reactivar`; signing in again and confirming clears it.
 - Deactivating signs out every session. It's refused while you're the only owner of a property other people work on, so no property is left without someone who can manage it.
 - It isn't deletion: account deletion is still by email, as the legal texts say.
+
+## Changing the password
+- **Only from the account screen, confirmed by email.** better-auth's `/change-password` (and `/change-email`) are turned off with `disabledPaths`, so a stolen session can't change the password through the API.
+- The account screen checks the current password (5 wrong tries lock it for 15 minutes) and emails a link valid for 1 hour. The new password is kept only as its hash, next to the hash of the link's code, in the `verification` table; one pending change per user, one email per minute.
+- The link works only for the same signed-in user and only after tapping "Confirmar" (mail scanners open links on their own). It applies the new password and signs out every other session. "No fui yo" drops the pending change.
+- "¿Olvidaste tu contraseña?" stays: it's already confirmed by email and is the way back in for someone who forgot it.
