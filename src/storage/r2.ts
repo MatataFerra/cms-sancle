@@ -92,13 +92,15 @@ export function createR2Storage(config: {
     },
 
     async delete(keys) {
-      if (keys.length === 0) return;
-      await client.send(
-        new DeleteObjectsCommand({
-          Bucket,
-          Delete: { Objects: keys.map((Key) => ({ Key })), Quiet: true },
-        }),
-      );
+      // DeleteObjects takes at most 1000 keys per request.
+      for (let i = 0; i < keys.length; i += 1000) {
+        await client.send(
+          new DeleteObjectsCommand({
+            Bucket,
+            Delete: { Objects: keys.slice(i, i + 1000).map((Key) => ({ Key })), Quiet: true },
+          }),
+        );
+      }
     },
   };
 }

@@ -22,6 +22,7 @@ export function ConfirmDialog({
   details,
   confirmLabel,
   pendingLabel,
+  confirmDisabled = false,
   onConfirm,
 }: {
   /** The button that opens it (rendered as the trigger). */
@@ -32,6 +33,8 @@ export function ConfirmDialog({
   details?: ReactNode;
   confirmLabel: string;
   pendingLabel?: string;
+  /** Keeps the confirm button off until the caller is satisfied (e.g. a typed name). */
+  confirmDisabled?: boolean;
   /** Resolves to an error message to keep the dialog open, or nothing when it worked. */
   onConfirm: () => unknown;
 }) {
@@ -100,7 +103,7 @@ export function ConfirmDialog({
                 variant="destructive"
                 size="lg"
                 className="sm:h-11 sm:text-sm"
-                disabled={pending}
+                disabled={pending || confirmDisabled}
                 onClick={() => {
                   start(async () => {
                     let result: unknown;

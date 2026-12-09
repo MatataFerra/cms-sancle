@@ -14,15 +14,18 @@ const item =
 
 /**
  * Avatar button with the account menu: properties, team (only for owners: an admin has no
- * one to manage), members and sign out.
+ * one to manage), members, the property's settings and sign out.
  */
 export function UserMenu({
   user,
   membersHref,
+  settingsHref,
   showTeam,
 }: {
   user: CurrentUser;
   membersHref?: string;
+  /** Owners only: the current property's settings. */
+  settingsHref?: string;
   showTeam: boolean;
 }) {
   return (
@@ -54,6 +57,11 @@ export function UserMenu({
             {membersHref && (
               <Menu.LinkItem closeOnClick render={<Link href={membersHref} />} className={item}>
                 Miembros e invitaciones
+              </Menu.LinkItem>
+            )}
+            {settingsHref && (
+              <Menu.LinkItem closeOnClick render={<Link href={settingsHref} />} className={item}>
+                Ajustes de la propiedad
               </Menu.LinkItem>
             )}
             <Menu.Separator className="mx-1 my-1 h-px bg-line" />

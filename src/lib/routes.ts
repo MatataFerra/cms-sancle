@@ -47,6 +47,7 @@ export const routes = {
   properties: () => "/propiedades",
   newProperty: () => "/propiedades/nueva",
   members: (slug: string) => `${base(slug)}/miembros`,
+  propertySettings: (slug: string) => `${base(slug)}/ajustes`,
   calendar: (slug: string, { month, booking }: CalendarParams = {}) =>
     withQuery(`${base(slug)}/calendario`, { mes: month, reserva: booking }),
   newBooking: (

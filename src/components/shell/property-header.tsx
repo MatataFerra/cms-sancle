@@ -17,6 +17,7 @@ import { useSection, type Section } from "./use-section";
 export function PropertyHeader() {
   const { property, properties, data, today, user } = useProperty();
   const canManageMembers = useCan("member:manage");
+  const canEditProperty = useCan("property:update");
   const { section, month } = useSection();
   const activeTab: Section = section === "reservas" ? "calendario" : section;
 
@@ -97,6 +98,7 @@ export function PropertyHeader() {
         <UserMenu
           user={user}
           membersHref={canManageMembers ? routes.members(property.slug) : undefined}
+          settingsHref={canEditProperty ? routes.propertySettings(property.slug) : undefined}
           showTeam={properties.some((p) => can(p.role, "member:manage"))}
         />
       </div>
