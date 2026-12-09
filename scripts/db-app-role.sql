@@ -1,8 +1,8 @@
 -- Least-privilege role for the running app (DATABASE_URL in Vercel).
 --
 -- The app only reads and writes rows. Migrations keep running as the database owner
--- (DATABASE_URL_UNPOOLED, used by `pnpm db:migrate` from your machine), so a leaked app
--- connection string or a bug can't drop, alter or truncate tables.
+-- (DATABASE_URL_UNPOOLED, used by `pnpm db:migrate` in the Vercel build and locally), so a
+-- bug or an injection in the app can't drop, alter or truncate tables.
 --
 -- Run it once per Neon branch, in the SQL Editor, connected to the app's database (cms_sancle)
 -- as the owner role the migrations use (cms_sancle_owner), after replacing the password. Generate one with:  openssl rand -base64 32 | tr -d '/+='
