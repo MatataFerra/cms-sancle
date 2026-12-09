@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { groupInvitations, joinNames, teamInvitationInputSchema } from "../team";
+import {
+  groupInvitations,
+  joinNames,
+  MAX_TEAM_PROPERTIES,
+  teamInvitationInputSchema,
+} from "../team";
 
 const A = "0190c0de-0000-7000-8000-00000000000a";
 const B = "0190c0de-0000-7000-8000-00000000000b";
@@ -27,6 +32,16 @@ describe("teamInvitationInputSchema", () => {
       propertyIds: [A, B, A],
     });
     expect(parsed).toEqual({ email: "ana@b.co", role: "admin", propertyIds: [A, B] });
+  });
+
+  it("caps how many properties one invitation can cover", () => {
+    const ids = (n: number) =>
+      Array.from({ length: n }, (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`);
+    const input = (n: number) => ({ email: "a@b.co", role: "admin", propertyIds: ids(n) });
+    expect(teamInvitationInputSchema.safeParse(input(MAX_TEAM_PROPERTIES)).success).toBe(true);
+    expect(
+      teamInvitationInputSchema.safeParse(input(MAX_TEAM_PROPERTIES + 1)).error?.issues[0]?.message,
+    ).toBe("Elegí menos propiedades.");
   });
 });
 

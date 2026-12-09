@@ -12,10 +12,22 @@ export type Storage = {
     key: string,
     file: { contentType: DocumentContentType; fileName: string },
   ): Promise<string>;
-  /** Size and first bytes of a stored object, or null when it doesn't exist. */
-  inspect(key: string, bytes: number): Promise<{ size: number; head: Uint8Array } | null>;
+  /**
+   * Size, first bytes and version tag of a stored object, or null when it doesn't exist.
+   * `etag` changes whenever the object is overwritten.
+   */
+  inspect(
+    key: string,
+    bytes: number,
+  ): Promise<{ size: number; head: Uint8Array; etag: string | null } | null>;
+  /**
+   * Moves an object, only if it's still the version `etag` names (so bytes swapped in after
+   * `inspect` aren't moved). Returns false when it changed or is gone.
+   */
+  move(from: string, to: string, etag: string | null): Promise<boolean>;
   delete(keys: string[]): Promise<void>;
 };
 
-export const UPLOAD_URL_TTL_SECONDS = 10 * 60;
+/** Only has to cover the time to start the request; the PUT goes to a pending key anyway. */
+export const UPLOAD_URL_TTL_SECONDS = 3 * 60;
 export const DOWNLOAD_URL_TTL_SECONDS = 5 * 60;

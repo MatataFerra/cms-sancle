@@ -17,19 +17,31 @@ async function SignUp({
   searchParams: PageProps<"/registrarse">["searchParams"];
 }) {
   const { invitacion } = await searchParams;
-  const invitation = typeof invitacion === "string" ? await findInvitation(invitacion) : null;
+  const found = typeof invitacion === "string" ? await findInvitation(invitacion) : null;
+  // An expired link reveals nothing and can't be used to register.
+  const invitation = found?.expired ? null : found;
   const next = invitation ? routes.invitation(invitation.id) : routes.properties();
   if (await getFreshSession()) redirect(next);
 
   return (
     <>
+      {found?.expired && (
+        <p className="mb-5 rounded-input bg-warning-bg px-3 py-2.5 text-[13px] text-warning-fg">
+          Esta invitación venció. Pedile al propietario que te la reenvíe.
+        </p>
+      )}
       {invitation && (
         <p className="mb-5 rounded-input bg-net-bg px-3 py-2.5 text-[13px] text-net-fg">
           Te invitaron a <strong>{invitation.propertyNames}</strong>. Creá tu cuenta con este email
           para aceptar.
         </p>
       )}
-      <SignUpForm next={next} email={invitation?.email ?? null} googleEnabled={isGoogleEnabled} />
+      <SignUpForm
+        next={next}
+        email={invitation?.email ?? null}
+        invitationId={invitation?.id ?? null}
+        googleEnabled={isGoogleEnabled}
+      />
     </>
   );
 }

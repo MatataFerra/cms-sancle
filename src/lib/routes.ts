@@ -18,15 +18,18 @@ const base = (slug: string) => `/propiedades/${slug}`;
  * "/\\evil.com" or "https://…"), so `?volver=` can't become an open redirect.
  */
 export function safeNextPath(value: string | null | undefined): string {
-  if (!value?.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) {
-    return "/propiedades";
-  }
+  const fallback = "/propiedades";
+  if (!value?.startsWith("/") || value.startsWith("//") || value.includes("\\")) return fallback;
   try {
     const url = new URL(value, "http://local.invalid");
-    if (url.origin !== "http://local.invalid") return "/propiedades";
-    return url.pathname + url.search;
+    if (url.origin !== "http://local.invalid") return fallback;
+    const path = url.pathname + url.search;
+    // Check what's returned, not just the input: resolving dot segments turns "/.//evil.com"
+    // into "//evil.com", which a browser reads as another host.
+    if (path.startsWith("//") || path.includes("\\")) return fallback;
+    return path;
   } catch {
-    return "/propiedades";
+    return fallback;
   }
 }
 

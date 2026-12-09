@@ -50,6 +50,13 @@
       "when": 1796708971056,
       "tag": "0006_invitation_batch",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796796289394,
+      "tag": "0007_auth_rate_limit",
+      "breakpoints": true
     }
   ]
 }

@@ -8,7 +8,7 @@ import { routes } from "@/lib/routes";
 
 import { auth } from "./auth";
 
-export type CurrentUser = { id: string; name: string; email: string };
+export type CurrentUser = { id: string; name: string; email: string; emailVerified: boolean };
 
 /** The session for this request (deduplicated per render), or null when signed out. */
 export const getSession = cache(async () => auth.api.getSession({ headers: await headers() }));
@@ -32,6 +32,6 @@ export async function getFreshSession() {
 export async function getCurrentUser(): Promise<CurrentUser> {
   const session = await getSession();
   if (!session) redirect(routes.signIn());
-  const { id, name, email } = session.user;
-  return { id, name, email };
+  const { id, name, email, emailVerified } = session.user;
+  return { id, name, email, emailVerified };
 }

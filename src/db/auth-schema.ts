@@ -1,4 +1,4 @@
-import { boolean, index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { bigint, boolean, index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 /**
  * better-auth core tables (user, session, account, verification). Field names follow
@@ -70,3 +70,14 @@ export const verification = pgTable(
   },
   (t) => [index().on(t.identifier)],
 );
+
+/**
+ * better-auth's rate-limit counters (`rateLimit.storage: "database"`), shared by every server
+ * instance so the limit holds across serverless invocations.
+ */
+export const rateLimit = pgTable("rate_limit", {
+  id: text("id").primaryKey(),
+  key: text("key").notNull().unique(),
+  count: integer("count").notNull(),
+  lastRequest: bigint("last_request", { mode: "number" }).notNull(),
+});

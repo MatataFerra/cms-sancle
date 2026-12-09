@@ -11,8 +11,8 @@ import nextEnv from "@next/env";
 
 nextEnv.loadEnvConfig(process.cwd());
 
-if (process.env.NODE_ENV === "production") {
-  throw new Error("Refusing to seed with NODE_ENV=production.");
+if (process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production") {
+  throw new Error("Refusing to seed a production environment.");
 }
 
 const email = process.argv

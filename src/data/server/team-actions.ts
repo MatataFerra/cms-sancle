@@ -4,24 +4,43 @@ import { and, eq, inArray } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { z } from "zod";
 
+import { getCurrentUser } from "@/auth/current-user";
 import { db } from "@/db/client";
 import * as schema from "@/db/schema";
-import { teamInvitationInputSchema } from "@/domain/team";
+import { can, MEMBER_ROLES } from "@/domain/permissions";
+import { MAX_TEAM_PROPERTIES, teamInvitationInputSchema } from "@/domain/team";
 
 import { authorize, ForbiddenError } from "./authorize";
+import { revokeMembership } from "./revoke-member";
 import { sendInvitation } from "./send-invitation";
 
 type FormResult = { ok: true } | { ok: false; error: string };
 
 const uuid = z.uuid();
 
-/** Checks `member:manage` on every property; returns the caller. */
+const MANAGER_ROLES = MEMBER_ROLES.filter((role) => can(role, "member:manage"));
+
+/**
+ * Checks `member:manage` (owner) on every property with one query, so a long list costs the
+ * database one round trip, not one per id. Returns the caller.
+ */
 async function authorizeAll(propertyIds: readonly string[]) {
-  const [first] = await Promise.all(
-    propertyIds.map((id) => authorize(uuid.parse(id), "member:manage")),
-  );
-  if (!first) throw new ForbiddenError();
-  return first.user;
+  const ids = [...new Set(propertyIds.map((id) => uuid.parse(id)))];
+  const user = await getCurrentUser();
+  if (ids.length === 0 || ids.length > MAX_TEAM_PROPERTIES) throw new ForbiddenError();
+  const owned = await db
+    .select({ propertyId: schema.member.propertyId })
+    .from(schema.member)
+    .where(
+      and(
+        eq(schema.member.userId, user.id),
+        inArray(schema.member.propertyId, ids),
+        // Same rule as can(role, "member:manage").
+        inArray(schema.member.role, MANAGER_ROLES),
+      ),
+    );
+  if (owned.length !== ids.length) throw new ForbiddenError();
+  return user;
 }
 
 /** One invitation (one email, one link) for several properties. */
@@ -56,17 +75,17 @@ export async function setTeamAccessAction(
 
   if (!enabled) {
     if (!current) return { ok: true };
-    if (current.role === "owner") {
-      return {
-        ok: false,
+    const result = await revokeMembership({
+      propertyId,
+      userId: target,
+      newAgendaHolder: user.id,
+      refuseRole: {
+        role: "owner",
         error: "A un propietario se lo saca desde Miembros de esa propiedad.",
-      };
-    }
-    await db
-      .delete(schema.member)
-      .where(and(eq(schema.member.propertyId, propertyId), eq(schema.member.userId, target)));
-    refresh();
-    return { ok: true };
+      },
+    });
+    if (result.ok) refresh();
+    return result;
   }
 
   if (current) return { ok: true };
@@ -86,10 +105,28 @@ export async function setTeamAccessAction(
       ),
   });
   if (!inTeam) throw new ForbiddenError();
-  await db
-    .insert(schema.member)
-    .values({ propertyId, userId: target, role: "admin" })
-    .onConflictDoNothing();
+  const targetUser = await db.query.user.findFirst({
+    columns: { email: true },
+    where: (u, { eq }) => eq(u.id, target),
+  });
+  await db.transaction(async (tx) => {
+    await tx
+      .insert(schema.member)
+      .values({ propertyId, userId: target, role: "admin" })
+      .onConflictDoNothing();
+    // Access granted directly uses up a pending invitation for the same property, so it can't
+    // bring them back after a later removal.
+    if (targetUser) {
+      await tx
+        .delete(schema.invitation)
+        .where(
+          and(
+            eq(schema.invitation.propertyId, propertyId),
+            eq(schema.invitation.email, targetUser.email.toLowerCase()),
+          ),
+        );
+    }
+  });
   refresh();
   return { ok: true };
 }
