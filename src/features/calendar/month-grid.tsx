@@ -2,23 +2,42 @@ import { SwapIcon } from "@/components/icons";
 import type { DayCell } from "@/domain/calendar-grid";
 import type { Booking } from "@/domain/model";
 import { bookingBarClass, bookingTextColor } from "@/features/bookings/booking-style";
+import type { DraftRange } from "@/features/bookings/draft-range";
 import { cn } from "@/lib/cn";
 import type { PlainDate } from "@/lib/dates";
 import { formatShortDate } from "@/lib/format";
 
 const WEEKDAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
-const SELECTED_RING = "shadow-[inset_0_-3px_0_rgb(16_40_46/0.6)]";
+/** Thin outline of the selected stay: top and bottom edges on every half, plus its two ends. */
+const SELECTED_EDGES =
+  "shadow-[inset_0_1.5px_0_var(--color-stay-outline),inset_0_-1.5px_0_var(--color-stay-outline)]";
+const SELECTED_START =
+  "shadow-[inset_0_1.5px_0_var(--color-stay-outline),inset_0_-1.5px_0_var(--color-stay-outline),inset_1.5px_0_0_var(--color-stay-outline)]";
+const SELECTED_END =
+  "shadow-[inset_0_1.5px_0_var(--color-stay-outline),inset_0_-1.5px_0_var(--color-stay-outline),inset_-1.5px_0_0_var(--color-stay-outline)]";
+
+function selectedHalf(isStart: boolean, isEnd: boolean) {
+  if (isStart) return SELECTED_START;
+  if (isEnd) return SELECTED_END;
+  return SELECTED_EDGES;
+}
+
+/** The form's dates, drawn as a dashed stay: the afternoon of check-in to the morning of check-out. */
+const DRAFT_HALF = "border-y-[1.5px] border-dashed border-accent/70 bg-accent/10";
 
 export function MonthGrid({
   grid,
   today,
   selectedId,
+  draft = null,
   guestName,
   onPickDay,
 }: {
   grid: DayCell<Booking>[][];
   today: PlainDate;
   selectedId: string | null;
+  /** Dates the side form is holding (new or edited stay), drawn over the month. */
+  draft?: DraftRange | null;
   guestName: (booking: Booking) => string;
   onPickDay: (cell: DayCell<Booking>) => void;
 }) {
@@ -39,6 +58,7 @@ export function MonthGrid({
               cell={cell}
               isToday={cell.date === today}
               selectedId={selectedId}
+              draft={draft}
               guestName={guestName}
               onPick={onPickDay}
             />
@@ -53,24 +73,41 @@ function DayButton({
   cell,
   isToday,
   selectedId,
+  draft,
   guestName,
   onPick,
 }: {
   cell: DayCell<Booking>;
   isToday: boolean;
   selectedId: string | null;
+  draft: DraftRange | null;
   guestName: (booking: Booking) => string;
   onPick: (cell: DayCell<Booking>) => void;
 }) {
   const { morning, afternoon, label, turnover } = cell;
   const occupant = afternoon ?? morning;
+  const draftMorning = draft !== null && draft.checkIn < cell.date && cell.date <= draft.checkOut;
+  const draftAfternoon = draft !== null && draft.checkIn <= cell.date && cell.date < draft.checkOut;
+  // Tinted from check-in through check-out day: the guest is still there that morning.
+  const inSelection =
+    draftMorning ||
+    draftAfternoon ||
+    (selectedId !== null && (morning?.id === selectedId || afternoon?.id === selectedId));
+  const draftNote =
+    draft?.checkIn === cell.date
+      ? ", entrada de la reserva que estás cargando"
+      : draft?.checkOut === cell.date
+        ? ", salida de la reserva que estás cargando"
+        : draftAfternoon
+          ? ", noche de la reserva que estás cargando"
+          : "";
   const aria = `${formatShortDate(cell.date)}${
     turnover && morning && afternoon
       ? `, recambio: sale ${guestName(morning)}, entra ${guestName(afternoon)}`
       : occupant
         ? `, ${guestName(occupant)}`
         : ", libre"
-  }`;
+  }${draftNote}`;
 
   return (
     <button
@@ -78,9 +115,10 @@ function DayButton({
       onClick={() => {
         onPick(cell);
       }}
+      aria-current={draft?.checkIn === cell.date ? "date" : undefined}
       className={cn(
-        "relative h-[92px] border-r border-b border-r-line-soft border-b-track p-0 text-left transition-colors hover:bg-hover",
-        cell.inMonth ? "bg-card" : "bg-outside",
+        "relative h-[92px] border-r border-b border-r-line-soft border-b-track p-0 text-left transition-colors duration-200 ease-out hover:bg-hover",
+        inSelection ? "bg-selected" : cell.inMonth ? "bg-card" : "bg-outside",
       )}
     >
       {/* The cell reads as one sentence; the drawn parts below are hidden from screen readers. */}
@@ -91,9 +129,11 @@ function DayButton({
           "absolute top-2 left-2 flex size-7 items-center justify-center rounded-full text-sm font-semibold",
           isToday
             ? "bg-accent-strong text-on-accent"
-            : cell.inMonth
-              ? "text-ink"
-              : "text-day-outside",
+            : draft?.checkIn === cell.date
+              ? "bg-ink text-page"
+              : cell.inMonth
+                ? "text-ink"
+                : "text-day-outside",
         )}
       >
         {cell.day}
@@ -103,21 +143,49 @@ function DayButton({
       <span aria-hidden="true" className="absolute right-[-1px] bottom-4 left-0 flex h-7">
         <span
           className={cn(
-            "flex-1",
+            "flex-1 transition-shadow duration-200 ease-out",
             morning && bookingBarClass(morning),
-            morning?.id === selectedId && SELECTED_RING,
+            morning !== null && morning.id === selectedId && selectedHalf(false, cell.morningEnds),
             cell.morningEnds && "mr-[5px] rounded-r-[14px]",
           )}
         />
         <span
           className={cn(
-            "flex-1",
+            "flex-1 transition-shadow duration-200 ease-out",
             afternoon && bookingBarClass(afternoon),
-            afternoon?.id === selectedId && SELECTED_RING,
+            afternoon !== null &&
+              afternoon.id === selectedId &&
+              selectedHalf(cell.afternoonStarts, false),
             cell.afternoonStarts && "ml-[5px] rounded-l-[14px]",
           )}
         />
       </span>
+
+      {(draftMorning || draftAfternoon) && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute right-[-1px] bottom-4 left-0 z-[1] flex h-7 motion-safe:animate-appear"
+        >
+          <span
+            className={cn(
+              "flex-1",
+              draftMorning && DRAFT_HALF,
+              draftMorning &&
+                draft.checkOut === cell.date &&
+                "mr-[5px] rounded-r-[14px] border-r-[1.5px]",
+            )}
+          />
+          <span
+            className={cn(
+              "flex-1",
+              draftAfternoon && DRAFT_HALF,
+              draftAfternoon &&
+                draft.checkIn === cell.date &&
+                "ml-[5px] rounded-l-[14px] border-l-[1.5px]",
+            )}
+          />
+        </span>
+      )}
 
       {label && (
         <span

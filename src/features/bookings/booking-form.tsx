@@ -6,6 +6,7 @@ import { useState, type SubmitEvent } from "react";
 import { defaultStay } from "@/domain/date-range";
 
 import { DateRangePicker } from "./date-range-picker";
+import { usePublishDraftRange } from "./draft-range";
 
 import { CloseIcon, SwapIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
@@ -141,6 +142,7 @@ export function BookingForm({
   const checkIn = parsePlainDate(form.checkIn);
   const checkOut = parsePlainDate(form.checkOut);
   const nightCount = checkIn && checkOut ? daysBetween(checkIn, checkOut) : 0;
+  usePublishDraftRange(checkIn ?? null, checkOut ?? null);
   const otherStays = data.bookings.filter((b) => b.id !== booking?.id);
   const suggested = toInt(form.nightlyRate) * Math.max(nightCount, 0);
   const finalTotal =
