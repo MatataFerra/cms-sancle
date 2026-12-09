@@ -4,7 +4,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 
 import { parseYearMonth, type YearMonth } from "@/lib/dates";
 
-export type Section = "calendario" | "gastos" | "contactos" | "reservas" | "miembros";
+export type Section = "calendario" | "gastos" | "contactos" | "reservas" | "miembros" | "ajustes";
 
 /** Current section (from /propiedades/[slug]/<section>) and the `?mes=` value. */
 export function useSection(): { section: Section; month: YearMonth | null } {
@@ -15,7 +15,8 @@ export function useSection(): { section: Section; month: YearMonth | null } {
     segment === "gastos" ||
     segment === "contactos" ||
     segment === "reservas" ||
-    segment === "miembros"
+    segment === "miembros" ||
+    segment === "ajustes"
       ? segment
       : "calendario";
   return { section, month: parseYearMonth(searchParams.get("mes")) };

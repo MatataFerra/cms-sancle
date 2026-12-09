@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { SettingsIcon } from "@/components/icons";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { upcomingStays } from "@/domain/booking";
 import { useCan, useProperty } from "@/features/property/property-context";
@@ -17,6 +18,7 @@ import { useSection, type Section } from "./use-section";
 export function PropertyHeader() {
   const { property, properties, data, today, user } = useProperty();
   const canManageMembers = useCan("member:manage");
+  const canEditProperty = useCan("property:update");
   const { section, month } = useSection();
   const activeTab: Section = section === "reservas" ? "calendario" : section;
 
@@ -94,9 +96,25 @@ export function PropertyHeader() {
       </nav>
       <div className="order-2 flex items-center gap-2 sm:order-3">
         <ThemeToggle />
+        {canEditProperty && (
+          <Link
+            href={routes.propertySettings(property.slug)}
+            aria-label="Ajustes de la propiedad"
+            title="Ajustes de la propiedad"
+            aria-current={section === "ajustes" ? "page" : undefined}
+            className={cn(
+              // Phones keep it in the account menu: the header row has no room left there.
+              "hidden size-11 shrink-0 items-center justify-center rounded-full text-ink no-underline transition-colors sm:flex",
+              section === "ajustes" ? "bg-inverse text-on-inverse" : "bg-track hover:bg-hover",
+            )}
+          >
+            <SettingsIcon size={18} />
+          </Link>
+        )}
         <UserMenu
           user={user}
           membersHref={canManageMembers ? routes.members(property.slug) : undefined}
+          settingsHref={canEditProperty ? routes.propertySettings(property.slug) : undefined}
           showTeam={properties.some((p) => can(p.role, "member:manage"))}
         />
       </div>
