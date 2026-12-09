@@ -1,16 +1,35 @@
 "use server";
 
 import { eq } from "drizzle-orm";
+import { refresh } from "next/cache";
 import { z } from "zod";
 
 import { db } from "@/db/client";
 import * as schema from "@/db/schema";
+import { propertyInputSchema } from "@/domain/property";
 import { confirmsPropertyName } from "@/domain/property-delete";
 import { getStorage } from "@/storage";
 
 import { authorize } from "./authorize";
 
 const uuid = z.uuid();
+
+/**
+ * Renames a property or changes its description. The slug stays: links already shared keep
+ * working. Returns an error message, or nothing when it's saved.
+ */
+export async function updatePropertyAction(
+  propertyId: string,
+  input: unknown,
+): Promise<string | undefined> {
+  const id = uuid.parse(propertyId);
+  await authorize(id, "property:update");
+  const parsed = propertyInputSchema.safeParse(input);
+  if (!parsed.success) return parsed.error.issues[0]?.message ?? "Revisá los datos.";
+  await db.update(schema.property).set(parsed.data).where(eq(schema.property.id, id));
+  refresh();
+  return undefined;
+}
 
 /**
  * Deletes a property for good: its bookings (with payments and documents), expenses, members
