@@ -142,13 +142,17 @@ function CalendarContent() {
             aria-label="Calendario"
             className="rounded-[22px] border border-line bg-card px-[18px] pt-[18px] pb-3.5"
           >
-            <CalendarLegend />
+            <CalendarLegend
+              checkInTime={property.checkInTime}
+              checkOutTime={property.checkOutTime}
+            />
             <MonthGrid
               grid={buildMonthGrid(month, bookings)}
               today={today}
               selectedId={panel.mode === "new" ? null : (selected?.id ?? null)}
               draft={panel.mode === "detail" ? null : draft}
               guestName={guestName}
+              times={property}
               onPickDay={onPickDay}
             />
           </section>

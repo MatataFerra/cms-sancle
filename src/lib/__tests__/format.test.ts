@@ -22,6 +22,11 @@ describe("money and numbers", () => {
     expect(nbsp(formatMoney(2136000))).toBe("$ 2.136.000");
   });
 
+  it("shows dollars with their own symbol and the same separators", () => {
+    expect(nbsp(formatMoney(2136000, "USD"))).toBe("US$ 2.136.000");
+    expect(nbsp(formatSignedMoney(-15000, "USD"))).toBe("− US$ 15.000");
+  });
+
   it("uses a typographic minus for negatives", () => {
     expect(nbsp(formatSignedMoney(-15000))).toBe("− $ 15.000");
   });

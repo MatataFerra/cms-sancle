@@ -3,6 +3,7 @@ import { z } from "zod";
 import { plainDateSchema } from "@/lib/date-schemas";
 
 import { BOOKING_COLOR_IDS } from "./colors";
+import { CURRENCIES } from "./property-settings";
 import {
   ACCEPTED_DOCUMENT_MIME_TYPES,
   BOOKING_STATUSES,
@@ -138,6 +139,11 @@ export const propertySchema = z.object({
   addressBookId: id,
   /** Null when the owner hasn't added a photo. */
   photoId: id.nullable(),
+  currency: z.enum(CURRENCIES),
+  checkInTime: z.string(),
+  checkOutTime: z.string(),
+  maxGuests: z.int().min(1).max(MAX_GUESTS),
+  suggestedNightlyRate: money.nullable(),
 });
 export type Property = z.infer<typeof propertySchema>;
 

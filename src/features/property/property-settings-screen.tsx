@@ -14,7 +14,9 @@ import {
 import { ArrowRightIcon, CheckIcon, TrashIcon, UploadIcon, UsersIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Field, FormError, TextInput } from "@/components/ui/field";
+import { Field, FormError, Select, TextInput } from "@/components/ui/field";
+import { MoneyInput } from "@/components/ui/money-input";
+import { TogglePills } from "@/components/ui/toggle-pills";
 import { SectionCard } from "@/components/ui/section-card";
 import {
   confirmPropertyPhotoAction,
@@ -22,12 +24,23 @@ import {
   preparePropertyPhotoAction,
   removePropertyPhotoAction,
   updatePropertyAction,
+  updatePropertySettingsAction,
 } from "@/data/server/property-actions";
+import {
+  clockOptions,
+  CURRENCIES,
+  CURRENCY_LABEL,
+  formatHours,
+  GUEST_LIMIT,
+  turnoverGapHours,
+  type Currency,
+  type PropertySettings,
+} from "@/domain/property-settings";
 import { confirmsPropertyName } from "@/domain/property-delete";
 import { useCan, useProperty } from "@/features/property/property-context";
 import { cn } from "@/lib/cn";
 import { formText } from "@/lib/form";
-import { plural } from "@/lib/format";
+import { currencySymbol, formatMoney, plural } from "@/lib/format";
 import { hardNavigate } from "@/lib/navigate";
 import { shrinkToJpeg } from "@/lib/shrink-image";
 import { routes } from "@/lib/routes";
@@ -37,6 +50,8 @@ import { PropertyPhoto } from "./property-photo";
 const SECTIONS = [
   { id: "datos", label: "Datos" },
   { id: "foto", label: "Foto" },
+  { id: "moneda", label: "Moneda y tarifa" },
+  { id: "estadias", label: "Estadías" },
   { id: "accesos", label: "Accesos" },
   { id: "borrar", label: "Borrar propiedad" },
 ] as const;
@@ -88,6 +103,8 @@ export function PropertySettingsScreen() {
         <div className="flex min-w-0 flex-col gap-[22px]">
           <DetailsSection />
           <PhotoSection />
+          <MoneySection />
+          <StaysSection />
           <AccessSection />
           {canDelete && <DangerSection />}
         </div>
@@ -338,6 +355,174 @@ function PhotoSection() {
   );
 }
 
+/** Saves a slice of the property settings; the server leaves the other fields alone. */
+function useSaveSettings() {
+  const { property } = useProperty();
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [pending, start] = useTransition();
+  function save(patch: Partial<PropertySettings>) {
+    setError(null);
+    setSaved(false);
+    start(async () => {
+      const result = await updatePropertySettingsAction(property.id, patch);
+      if (result) setError(result);
+      else setSaved(true);
+    });
+  }
+  return {
+    save,
+    pending,
+    error,
+    saved,
+    reset: () => {
+      setSaved(false);
+    },
+  };
+}
+
+function SaveRow({ pending, saved }: { pending: boolean; saved: boolean }) {
+  return (
+    <div className="flex items-center gap-3">
+      <Button type="submit" variant="ink" disabled={pending}>
+        {pending ? "Guardando…" : "Guardar cambios"}
+      </Button>
+      {saved && (
+        <span role="status" className="flex items-center gap-1.5 text-sm text-ink-3">
+          <CheckIcon size={16} className="text-positive-fg" />
+          Guardado
+        </span>
+      )}
+    </div>
+  );
+}
+
+function MoneySection() {
+  const { property } = useProperty();
+  const { save, pending, error, saved, reset } = useSaveSettings();
+  const [currency, setCurrency] = useState<Currency>(property.currency);
+  const [rate, setRate] = useState(
+    property.suggestedNightlyRate === null ? "" : String(property.suggestedNightlyRate),
+  );
+  const changedCurrency = currency !== property.currency;
+
+  return (
+    <SettingsSection
+      id="moneda"
+      title="Moneda y tarifa"
+      description="En qué moneda se muestran los montos de esta propiedad y con qué tarifa arrancan las reservas nuevas."
+    >
+      <form
+        className="flex flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          save({ currency, suggestedNightlyRate: rate === "" ? null : Number(rate) });
+        }}
+      >
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[13px] font-semibold text-ink-2">Moneda</span>
+          <TogglePills
+            label="Moneda"
+            options={CURRENCIES.map((value) => ({ value, label: CURRENCY_LABEL[value] }))}
+            value={currency}
+            onChange={(next) => {
+              setCurrency(next);
+              reset();
+            }}
+          />
+          <span
+            className={cn(
+              "text-xs font-medium",
+              changedCurrency ? "text-warning-fg" : "text-ink-4",
+            )}
+          >
+            {changedCurrency
+              ? `Los montos ya cargados no se convierten: ${formatMoney(100000, property.currency)} pasa a mostrarse como ${formatMoney(100000, currency)}.`
+              : "Solo cambia cómo se muestran los montos; nada se convierte."}
+          </span>
+        </div>
+        <Field
+          label="Tarifa por noche sugerida (opcional)"
+          hint="Se completa sola en cada reserva nueva. La podés cambiar en cada una."
+        >
+          <MoneyInput
+            symbol={currencySymbol(currency)}
+            value={rate}
+            onValueChange={(digits) => {
+              setRate(digits);
+              reset();
+            }}
+            placeholder="Sin tarifa sugerida"
+            className="max-w-[260px]"
+          />
+        </Field>
+        {error && <FormError>{error}</FormError>}
+        <SaveRow pending={pending} saved={saved} />
+      </form>
+    </SettingsSection>
+  );
+}
+
+function StaysSection() {
+  const { property } = useProperty();
+  const { save, pending, error, saved, reset } = useSaveSettings();
+  const [checkInTime, setCheckInTime] = useState(property.checkInTime);
+  const [checkOutTime, setCheckOutTime] = useState(property.checkOutTime);
+  const [maxGuests, setMaxGuests] = useState(String(property.maxGuests));
+  const gap = turnoverGapHours(checkOutTime, checkInTime);
+
+  return (
+    <SettingsSection
+      id="estadias"
+      title="Estadías"
+      description="Horarios de entrada y salida y cuántas personas entran. Se usan en el calendario, las fichas y los recambios."
+    >
+      <form
+        className="flex flex-col gap-4"
+        onChange={reset}
+        onSubmit={(event) => {
+          event.preventDefault();
+          save({ checkInTime, checkOutTime, maxGuests: Number(maxGuests) });
+        }}
+      >
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Field label="Entrada desde">
+            <ClockSelect value={checkInTime} onChange={setCheckInTime} />
+          </Field>
+          <Field label="Salida hasta">
+            <ClockSelect value={checkOutTime} onChange={setCheckOutTime} />
+          </Field>
+          <Field label="Máximo de personas">
+            <TextInput
+              type="number"
+              inputMode="numeric"
+              required
+              min={1}
+              max={GUEST_LIMIT}
+              value={maxGuests}
+              onChange={(event) => {
+                setMaxGuests(event.target.value);
+              }}
+            />
+          </Field>
+        </div>
+        <p
+          className={cn(
+            "rounded-xl px-3.5 py-2.5 text-[13px]",
+            gap > 0 ? "bg-subtle text-ink-3" : "bg-warning-bg text-warning-fg",
+          )}
+        >
+          {gap > 0
+            ? `En un recambio quedan ${formatHours(gap)} para limpiar entre la salida y la entrada.`
+            : "La entrada es antes o a la misma hora que la salida: en un recambio no queda tiempo para limpiar."}
+        </p>
+        {error && <FormError>{error}</FormError>}
+        <SaveRow pending={pending} saved={saved} />
+      </form>
+    </SettingsSection>
+  );
+}
+
 function AccessSection() {
   const { property } = useProperty();
   const links = [
@@ -460,5 +645,25 @@ function DangerSection() {
         </div>
       </div>
     </SettingsSection>
+  );
+}
+
+/** Check-in/out in 24-hour format: a native time input follows the browser's 12/24h locale. */
+function ClockSelect({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  return (
+    <Select
+      required
+      value={value}
+      onChange={(event) => {
+        onChange(event.target.value);
+      }}
+      className="tabular-nums"
+    >
+      {clockOptions(value).map((time) => (
+        <option key={time} value={time}>
+          {time} h
+        </option>
+      ))}
+    </Select>
   );
 }

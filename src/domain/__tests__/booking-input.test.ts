@@ -27,7 +27,7 @@ const guestForm = (overrides: Partial<BookingFormValues> = {}): BookingFormValue
 });
 
 let counter = 0;
-const plan = (values: BookingFormValues, bookingId?: string) =>
+const plan = (values: BookingFormValues, bookingId?: string, maxGuests?: number) =>
   planBookingSave({
     input: bookingInputSchema.parse(values),
     propertyId: SEED_PROPERTY_ID,
@@ -37,6 +37,7 @@ const plan = (values: BookingFormValues, bookingId?: string) =>
     contacts: seedContacts,
     newId: () => `new-${String(++counter)}`,
     now: new Date("2026-12-07T15:00:00Z"),
+    maxGuests,
   });
 
 describe("bookingInputSchema", () => {
@@ -68,6 +69,14 @@ describe("bookingInputSchema", () => {
 });
 
 describe("planBookingSave", () => {
+  it("rejects more guests than the property allows", () => {
+    expect(plan(guestForm({ guests: 5 }), undefined, 4)).toEqual({
+      ok: false,
+      error: { kind: "too_many_guests", max: 4 },
+    });
+    expect(plan(guestForm({ guests: 4 }), undefined, 4).ok).toBe(true);
+  });
+
   it("creates a contact and the next code for a new guest", () => {
     const result = plan(guestForm());
     expect(result.ok && result.plan.contact).toMatchObject({

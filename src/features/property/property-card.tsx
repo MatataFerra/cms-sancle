@@ -115,7 +115,7 @@ export function PropertyCard({ property, today }: { property: PropertySummary; t
                 }
               >
                 {property.receivable > 0
-                  ? `Por cobrar ${formatMoney(property.receivable)}`
+                  ? `Por cobrar ${formatMoney(property.receivable, property.currency)}`
                   : "Todo cobrado"}
               </span>
             )}

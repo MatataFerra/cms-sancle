@@ -1,8 +1,9 @@
 import { bookingTotal, nights } from "@/domain/booking";
 import type { Booking } from "@/domain/model";
 import { BOOKING_BG, StatusChip } from "@/features/bookings/booking-style";
+import { useMoney } from "@/features/property/property-context";
 import { cn } from "@/lib/cn";
-import { formatMoney, formatMonthAbbr, formatShortDate } from "@/lib/format";
+import { formatMonthAbbr, formatShortDate } from "@/lib/format";
 
 export function UpcomingStays({
   stays,
@@ -18,6 +19,7 @@ export function UpcomingStays({
   guestName: (booking: Booking) => string;
   onPick: (booking: Booking) => void;
 }) {
+  const money = useMoney();
   return (
     <section
       aria-label="Próximas estadías"
@@ -69,10 +71,10 @@ export function UpcomingStays({
                   </span>
                 </span>
                 <span className="min-w-24 text-right text-sm font-semibold text-ink">
-                  {ownerUse ? "—" : formatMoney(bookingTotal(stay))}
+                  {ownerUse ? "—" : money.format(bookingTotal(stay))}
                   {!ownerUse && dueOf(stay) > 0 && (
                     <span className="block text-xs font-medium text-warning-fg">
-                      Falta {formatMoney(dueOf(stay))}
+                      Falta {money.format(dueOf(stay))}
                     </span>
                   )}
                 </span>

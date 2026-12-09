@@ -64,6 +64,13 @@
       "when": 1796828794932,
       "tag": "0008_property-photo",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796829112832,
+      "tag": "0009_property-settings",
+      "breakpoints": true
     }
   ]
 }

@@ -8,7 +8,7 @@ import { z } from "zod";
 import { db } from "@/db/client";
 import * as schema from "@/db/schema";
 import { detectContentType, SNIFF_BYTES } from "@/domain/documents";
-import { propertyInputSchema } from "@/domain/property";
+import { propertyInputSchema, propertySettingsSchema } from "@/domain/property";
 import {
   PHOTO_CONTENT_TYPE,
   PHOTO_MAX_BYTES,
@@ -82,6 +82,25 @@ export async function deletePropertyAction(
     // The rows are gone; a failure here only leaves orphan files.
     console.error("Could not delete the property's files", id, error);
   }
+  return undefined;
+}
+
+/**
+ * Currency, check-in/out times, guest limit and suggested rate. Changing the currency only
+ * changes how amounts are shown: nothing is converted.
+ */
+export async function updatePropertySettingsAction(
+  propertyId: string,
+  input: unknown,
+): Promise<string | undefined> {
+  const id = uuid.parse(propertyId);
+  await authorize(id, "property:update");
+  // Each settings card sends only its own fields, so saving one never resets another.
+  const parsed = propertySettingsSchema.partial().safeParse(input);
+  if (!parsed.success) return parsed.error.issues[0]?.message ?? "Revisá los datos.";
+  if (Object.keys(parsed.data).length === 0) return undefined;
+  await db.update(schema.property).set(parsed.data).where(eq(schema.property.id, id));
+  refresh();
   return undefined;
 }
 

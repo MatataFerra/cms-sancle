@@ -30,6 +30,10 @@ export async function recordPaymentAction(
   const found = await db.query.booking.findFirst({ where: (b, { eq }) => eq(b.id, id) });
   if (!found) throw new ForbiddenError();
   await authorize(found.propertyId, "booking:update");
+  const property = await db.query.property.findFirst({
+    columns: { currency: true },
+    where: (p, { eq }) => eq(p.id, found.propertyId),
+  });
 
   const result = await db.transaction(async (tx) => {
     // Lock the booking so two payments at once can't both fit in the same balance.
@@ -53,7 +57,7 @@ export async function recordPaymentAction(
         error:
           due === 0
             ? "Esta estadía ya está cobrada."
-            : `Supera lo que falta cobrar (${formatMoney(due)}).`,
+            : `Supera lo que falta cobrar (${formatMoney(due, property?.currency)}).`,
       };
     }
     await tx.insert(schema.bookingPayment).values({ bookingId: id, ...input.data });

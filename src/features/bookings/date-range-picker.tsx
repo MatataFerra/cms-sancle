@@ -35,6 +35,8 @@ export function DateRangePicker({
   others,
   onChange,
   fallbackMonth,
+  checkInTime,
+  checkOutTime,
   id,
 }: {
   checkIn: PlainDate | null;
@@ -44,6 +46,8 @@ export function DateRangePicker({
   onChange: (checkIn: PlainDate, checkOut: PlainDate) => void;
   /** Month to show when there are no dates yet. */
   fallbackMonth: YearMonth;
+  checkInTime: string;
+  checkOutTime: string;
   id?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -112,7 +116,7 @@ export function DateRangePicker({
                   : "Elegí la entrada"}
             </Popover.Title>
             <p className="mb-3 text-xs text-ink-4">
-              Entrada 15:00 · Salida 10:00 · Se puede entrar el día que otro sale.
+              Entrada {checkInTime} · Salida {checkOutTime} · Se puede entrar el día que otro sale.
             </p>
             <div className="flex items-start gap-6">
               <MonthView

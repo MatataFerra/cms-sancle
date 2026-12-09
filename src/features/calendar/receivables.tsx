@@ -1,8 +1,9 @@
 import type { Booking } from "@/domain/model";
 import type { Receivable } from "@/domain/payments";
 import { BOOKING_BG } from "@/features/bookings/booking-style";
+import { useMoney } from "@/features/property/property-context";
 import { cn } from "@/lib/cn";
-import { formatMoney, formatShortDate } from "@/lib/format";
+import { formatShortDate } from "@/lib/format";
 
 /** Every stay that still owes money, so no balance gets lost (oldest first). */
 export function Receivables({
@@ -16,6 +17,7 @@ export function Receivables({
   guestName: (booking: Booking) => string;
   onPick: (booking: Booking) => void;
 }) {
+  const money = useMoney();
   if (items.length === 0) return null;
   const total = items.reduce((sum, r) => sum + r.due, 0);
 
@@ -26,7 +28,7 @@ export function Receivables({
     >
       <div className="mb-3 flex items-baseline justify-between gap-3">
         <h2 className="font-display text-xl font-bold">Por cobrar</h2>
-        <span className="text-sm font-semibold text-warning-fg">{formatMoney(total)}</span>
+        <span className="text-sm font-semibold text-warning-fg">{money.format(total)}</span>
       </div>
       <div className="flex flex-col">
         {items.map(({ booking, due, overdue }) => (
@@ -62,7 +64,7 @@ export function Receivables({
               </span>
             )}
             <span className="min-w-24 text-right text-sm font-semibold text-ink">
-              {formatMoney(due)}
+              {money.format(due)}
             </span>
           </button>
         ))}

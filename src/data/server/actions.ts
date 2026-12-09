@@ -76,7 +76,10 @@ export async function saveBookingAction(args: {
     const result = await db.transaction(async (tx) => {
       // Serialize saves per property so codes and overlap checks don't race.
       const [locked] = await tx
-        .select({ addressBookId: schema.property.addressBookId })
+        .select({
+          addressBookId: schema.property.addressBookId,
+          maxGuests: schema.property.maxGuests,
+        })
         .from(schema.property)
         .where(eq(schema.property.id, propertyId))
         .for("update");
@@ -98,6 +101,7 @@ export async function saveBookingAction(args: {
         contacts: contacts.map(toContact),
         newId: uuidv7,
         now: new Date(),
+        maxGuests: locked.maxGuests,
       });
       if (!planned.ok) return planned;
 

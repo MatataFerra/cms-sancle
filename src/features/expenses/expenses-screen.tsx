@@ -18,7 +18,7 @@ import {
   type Expense,
   type ExpenseCategory,
 } from "@/domain/model";
-import { useCan, useGuestName, useProperty } from "@/features/property/property-context";
+import { useCan, useGuestName, useProperty, useMoney } from "@/features/property/property-context";
 import { cn } from "@/lib/cn";
 import {
   isInMonth,
@@ -27,7 +27,7 @@ import {
   yearMonthOf,
   type YearMonth,
 } from "@/lib/dates";
-import { formatMoney, formatMonthName, formatShortDate, formatSignedMoney } from "@/lib/format";
+import { formatMonthName, formatShortDate } from "@/lib/format";
 import { routes } from "@/lib/routes";
 
 import {
@@ -106,6 +106,7 @@ function MonthResult({
   finance: ReturnType<typeof monthlyFinance>;
   showFinance: boolean;
 }) {
+  const money = useMoney();
   const monthName = formatMonthName(month);
   const base = Math.max(finance.income, finance.expenses, 1);
   const bars = EXPENSE_CATEGORIES.filter((c) => finance.expensesByCategory[c] > 0);
@@ -116,21 +117,21 @@ function MonthResult({
         <div className="flex-[1_1_210px] rounded-card-sm border border-line bg-card px-5 py-[18px]">
           <div className="section-label text-ink-4">Cobrado de {monthName}</div>
           <div className="mt-2.5 font-display text-[30px] leading-tight font-extrabold">
-            {formatMoney(finance.income)}
+            {money.format(finance.income)}
           </div>
           <div className="mt-1.5 text-[13px] text-ink-3">
             {finance.rentedNights} noches alquiladas
-            {finance.receivable > 0 && ` · ${formatMoney(finance.receivable)} por cobrar`}
+            {finance.receivable > 0 && ` · ${money.format(finance.receivable)} por cobrar`}
           </div>
         </div>
       )}
       <div className="flex-[1_1_210px] rounded-card-sm border border-warning-line bg-warning-bg px-5 py-[18px]">
         <div className="section-label text-warning-fg">Gastos y roturas</div>
         <div className="mt-2.5 font-display text-[30px] leading-tight font-extrabold text-warning-strong">
-          − {formatMoney(finance.expenses)}
+          − {money.format(finance.expenses)}
         </div>
         <div className="mt-1.5 text-[13px] text-warning-fg">
-          {formatMoney(finance.recovered)} recuperado de huéspedes
+          {money.format(finance.recovered)} recuperado de huéspedes
         </div>
       </div>
       {showFinance && (
@@ -142,7 +143,7 @@ function MonthResult({
             </div>
           </div>
           <div className="mt-2 font-display text-[40px] leading-tight font-extrabold">
-            {formatSignedMoney(finance.net)}
+            {money.signed(finance.net)}
           </div>
           <div className="mt-3 flex h-3 overflow-hidden rounded-md bg-tide-free">
             <span
@@ -152,7 +153,7 @@ function MonthResult({
             {bars.map((category) => (
               <span
                 key={category}
-                title={`${CATEGORY_LABEL[category]} ${formatMoney(finance.expensesByCategory[category])}`}
+                title={`${CATEGORY_LABEL[category]} ${money.format(finance.expensesByCategory[category])}`}
                 className={CATEGORY_BG[category]}
                 style={{ width: `${String((finance.expensesByCategory[category] * 100) / base)}%` }}
               />
@@ -162,7 +163,7 @@ function MonthResult({
             <LegendDot className="bg-net-bar">Neto</LegendDot>
             {bars.map((category) => (
               <LegendDot key={category} className={CATEGORY_BG[category]}>
-                {CATEGORY_LABEL[category]} {formatMoney(finance.expensesByCategory[category])}
+                {CATEGORY_LABEL[category]} {money.format(finance.expensesByCategory[category])}
               </LegendDot>
             ))}
           </div>
@@ -182,6 +183,7 @@ function LegendDot({ className, children }: { className: string; children: React
 }
 
 function ExpenseRow({ expense }: { expense: Expense }) {
+  const money = useMoney();
   const { data } = useProperty();
   const repository = useRepository();
   const guestName = useGuestName();
@@ -220,7 +222,7 @@ function ExpenseRow({ expense }: { expense: Expense }) {
         )}
       >
         {expense.amount
-          ? `${expense.chargedToGuest ? "" : "− "}${formatMoney(expense.amount)}`
+          ? `${expense.chargedToGuest ? "" : "− "}${money.format(expense.amount)}`
           : "Sin costo aún"}
       </span>
       <button
@@ -257,7 +259,7 @@ function ExpenseRow({ expense }: { expense: Expense }) {
             <div className="flex justify-between gap-3">
               <span className="min-w-0 truncate">{expense.description}</span>
               <span className="font-semibold">
-                {expense.amount === 0 ? "sin costo" : formatMoney(expense.amount)}
+                {expense.amount === 0 ? "sin costo" : money.format(expense.amount)}
               </span>
             </div>
           }
@@ -271,6 +273,7 @@ function ExpenseRow({ expense }: { expense: Expense }) {
 }
 
 function ExpenseForm({ defaultDate }: { defaultDate: string }) {
+  const money = useMoney();
   const router = useRouter();
   const repository = useRepository();
   const guestName = useGuestName();
@@ -371,6 +374,7 @@ function ExpenseForm({ defaultDate }: { defaultDate: string }) {
         </Field>
         <Field label="Monto (ARS)">
           <MoneyInput
+            symbol={money.symbol}
             placeholder="0 si aún no hay costo"
             value={form.amount}
             onValueChange={(amount) => {

@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 import { MEMBER_ROLES } from "./permissions";
+import { CURRENCIES, GUEST_LIMIT, isClockTime } from "./property-settings";
+import { MAX_AMOUNT } from "./vocabulary";
 
 /** "Dúplex San Clemente" → "duplex-san-clemente". */
 export function slugify(name: string): string {
@@ -44,3 +46,18 @@ export const ROLE_HINT = {
   owner: "Todo, incluido el resultado del mes y borrar.",
   admin: "Reservas, gastos, contactos y documentos. No ve ingresos ni neto, ni borra.",
 } as const;
+
+const clockTime = (label: string) =>
+  z.string().refine(isClockTime, `${label}: elegí una hora válida (HH:MM).`);
+
+export const propertySettingsSchema = z.object({
+  currency: z.enum(CURRENCIES),
+  checkInTime: clockTime("Entrada"),
+  checkOutTime: clockTime("Salida"),
+  maxGuests: z
+    .int("Máximo de personas: ingresá un número.")
+    .min(1, "Tiene que entrar al menos una persona.")
+    .max(GUEST_LIMIT, `El máximo posible es de ${String(GUEST_LIMIT)} personas.`),
+  suggestedNightlyRate: z.int().min(0).max(MAX_AMOUNT, "La tarifa es muy alta.").nullable(),
+});
+export type PropertySettingsInput = z.input<typeof propertySettingsSchema>;

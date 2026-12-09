@@ -133,7 +133,9 @@ describe("bookingSchema", () => {
     ).toBe(false);
   });
 
-  it("limits guests to 1–8", () => {
-    expect(bookingSchema.safeParse({ ...base, guests: 9 }).success).toBe(false);
+  it("caps guests at the global limit (each property sets its own below it)", () => {
+    expect(bookingSchema.safeParse({ ...base, guests: 0 }).success).toBe(false);
+    expect(bookingSchema.safeParse({ ...base, guests: 12 }).success).toBe(true);
+    expect(bookingSchema.safeParse({ ...base, guests: 31 }).success).toBe(false);
   });
 });

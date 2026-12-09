@@ -23,6 +23,7 @@ import {
   EXPENSE_CATEGORIES,
 } from "@/domain/model";
 import { MEMBER_ROLES } from "@/domain/permissions";
+import { CURRENCIES, GUEST_LIMIT } from "@/domain/property-settings";
 
 import { user } from "./auth-schema";
 
@@ -38,6 +39,7 @@ export const bookingColor = pgEnum("booking_color", BOOKING_COLOR_IDS);
 export const documentType = pgEnum("document_type", DOCUMENT_TYPES);
 export const expenseCategory = pgEnum("expense_category", EXPENSE_CATEGORIES);
 export const memberRole = pgEnum("member_role", MEMBER_ROLES);
+export const currency = pgEnum("currency", CURRENCIES);
 
 const id = () =>
   uuid("id")
@@ -55,6 +57,12 @@ export const property = pgTable(
     description: text("description"),
     /** Optional photo (see domain/property-photo.ts); a new id per upload keeps caches honest. */
     photoId: uuid("photo_id"),
+    /** How amounts are shown; they're never converted (see domain/property-settings.ts). */
+    currency: currency("currency").notNull().default("ARS"),
+    checkInTime: text("check_in_time").notNull().default("15:00"),
+    checkOutTime: text("check_out_time").notNull().default("10:00"),
+    maxGuests: integer("max_guests").notNull().default(8),
+    suggestedNightlyRate: integer("suggested_nightly_rate"),
     /**
      * Whose contact agenda this property uses: the owner who created it. Every property in the
      * same agenda shares its guests (a guest of one house can book another).
@@ -64,7 +72,18 @@ export const property = pgTable(
       .references(() => user.id, { onDelete: "restrict" }),
     createdAt: createdAt(),
   },
-  (t) => [index().on(t.addressBookId)],
+  (t) => [
+    index().on(t.addressBookId),
+    check(
+      "property_times",
+      sql`${t.checkInTime} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and ${t.checkOutTime} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`,
+    ),
+    check("property_max_guests", sql`${t.maxGuests} between 1 and ${sql.raw(String(GUEST_LIMIT))}`),
+    check(
+      "property_suggested_rate",
+      sql`${t.suggestedNightlyRate} is null or ${t.suggestedNightlyRate} >= 0`,
+    ),
+  ],
 );
 
 export const member = pgTable(
@@ -127,7 +146,8 @@ export const booking = pgTable(
     index().on(t.propertyId, t.checkIn),
     uniqueIndex("booking_property_code_unique").on(t.propertyId, t.code),
     check("booking_dates", sql`${t.checkOut} > ${t.checkIn}`),
-    check("booking_guests", sql`${t.guests} between 1 and 8`),
+    // The upper bound per property is checked by the app (property.max_guests).
+    check("booking_guests", sql`${t.guests} between 1 and ${sql.raw(String(GUEST_LIMIT))}`),
     check(
       "booking_owner_use_has_no_contact",
       sql`(${t.status} = 'owner_use') = (${t.contactId} is null)`,

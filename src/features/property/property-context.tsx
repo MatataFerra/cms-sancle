@@ -7,6 +7,7 @@ import { useUiState } from "@/data/hooks";
 import type { PropertyView } from "@/data/types";
 import type { Contact } from "@/domain/model";
 import { can, type Action } from "@/domain/permissions";
+import { currencySymbol, formatMoney, formatSignedMoney } from "@/lib/format";
 
 export type PropertyContextValue = PropertyView;
 
@@ -57,4 +58,14 @@ export function useGuestName() {
   const byId = new Map<string, Contact>(data.contacts.map((c) => [c.id, c]));
   return (booking: { contactId: string | null }) =>
     booking.contactId === null ? "Uso propio" : (byId.get(booking.contactId)?.name ?? "—");
+}
+
+/** Money in the property's currency: `format`, `signed` (typographic minus) and the input `symbol`. */
+export function useMoney() {
+  const { currency } = useProperty().property;
+  return {
+    format: (amount: number) => formatMoney(amount, currency),
+    signed: (amount: number) => formatSignedMoney(amount, currency),
+    symbol: currencySymbol(currency),
+  };
 }

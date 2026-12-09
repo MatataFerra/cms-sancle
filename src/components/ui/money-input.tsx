@@ -14,11 +14,14 @@ import { inputClass } from "./field";
 export function MoneyInput({
   value,
   onValueChange,
+  symbol = "$",
   className,
   ...props
 }: Omit<ComponentProps<"input">, "type" | "value" | "onChange" | "inputMode"> & {
   value: string;
   onValueChange: (digits: string) => void;
+  /** Currency prefix: "$" or "US$". */
+  symbol?: string;
 }) {
   const ref = useRef<HTMLInputElement>(null);
   // Digits left of the caret after the last keystroke, to put it back once dots move.
@@ -40,7 +43,7 @@ export function MoneyInput({
         aria-hidden="true"
         className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-ink-4"
       >
-        $
+        {symbol}
       </span>
       <input
         ref={ref}
@@ -53,7 +56,7 @@ export function MoneyInput({
           pendingCaret.current = digitsBefore(typed, selectionStart ?? typed.length);
           onValueChange(moneyDigits(typed));
         }}
-        className={cn(inputClass, "pl-7 tabular-nums", className)}
+        className={cn(inputClass, symbol.length > 1 ? "pl-11" : "pl-7", "tabular-nums", className)}
         {...props}
       />
     </div>

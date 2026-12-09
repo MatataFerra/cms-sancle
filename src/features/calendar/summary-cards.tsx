@@ -2,8 +2,9 @@ import { bookingOnNight, isGuestBooking } from "@/domain/booking";
 import type { MonthlyFinance } from "@/domain/finance";
 import type { Booking } from "@/domain/model";
 import { addDays, monthBounds, type YearMonth } from "@/lib/dates";
+import { useMoney } from "@/features/property/property-context";
 import { cn } from "@/lib/cn";
-import { formatMoney, formatMonthName, formatSignedMoney } from "@/lib/format";
+import { formatMonthName } from "@/lib/format";
 
 const card = "rounded-card-sm px-5 py-[18px]";
 const label = "section-label";
@@ -25,6 +26,7 @@ export function SummaryCards({
   turnovers: number;
   showFinance: boolean;
 }) {
+  const money = useMoney();
   const monthName = formatMonthName(month);
   const { start, days } = monthBounds(month);
 
@@ -68,14 +70,14 @@ export function SummaryCards({
         <div className={cn(card, "border border-net-line bg-net-bg")}>
           <div className={cn(label, "text-positive-fg")}>Neto de {monthName}</div>
           <div className="mt-2.5 font-display text-[34px] leading-tight font-extrabold text-ink">
-            {formatSignedMoney(finance.net)}
+            {money.signed(finance.net)}
           </div>
           <div className="mt-1.5 text-[13px] text-net-fg">
-            {formatMoney(finance.income)} cobrado − {formatMoney(finance.expenses)} gastos
+            {money.format(finance.income)} cobrado − {money.format(finance.expenses)} gastos
           </div>
           {finance.receivable > 0 && (
             <div className="mt-1 text-[13px] font-semibold text-warning-fg">
-              Por cobrar {formatMoney(finance.receivable)}
+              Por cobrar {money.format(finance.receivable)}
             </div>
           )}
         </div>

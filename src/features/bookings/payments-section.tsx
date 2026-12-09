@@ -10,9 +10,9 @@ import { useRepository } from "@/data/hooks";
 import { bookingTotal } from "@/domain/booking";
 import type { Booking, Payment } from "@/domain/model";
 import { amountDue, depositCollected, paymentsFor } from "@/domain/payments";
-import { useCan, useProperty } from "@/features/property/property-context";
+import { useCan, useProperty, useMoney } from "@/features/property/property-context";
 import { parsePlainDate } from "@/lib/dates";
-import { formatMoney, formatShortDate } from "@/lib/format";
+import { formatShortDate } from "@/lib/format";
 
 /**
  * Deposit + balance payments of a stay. The balance is usually paid in full at check-in,
@@ -25,6 +25,7 @@ export function PaymentsSection({
   booking: Booking;
   payments: readonly Payment[];
 }) {
+  const money = useMoney();
   const repository = useRepository();
   const { today } = useProperty();
   const canUpdate = useCan("booking:update");
@@ -64,7 +65,7 @@ export function PaymentsSection({
       return;
     }
     if (value > due) {
-      setError(`Supera lo que falta cobrar (${formatMoney(due)}).`);
+      setError(`Supera lo que falta cobrar (${money.format(due)}).`);
       return;
     }
     void record(value, paidOn);
@@ -77,7 +78,7 @@ export function PaymentsSection({
     >
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="text-[13px] font-semibold">Cobros</h3>
-        <span className="text-xs text-ink-4">Total {formatMoney(bookingTotal(booking))}</span>
+        <span className="text-xs text-ink-4">Total {money.format(bookingTotal(booking))}</span>
       </div>
 
       <ul className="mt-2 flex flex-col gap-1.5 text-[13px] text-ink-2">
@@ -85,21 +86,21 @@ export function PaymentsSection({
           <span>Seña</span>
           <span className={depositPending ? "text-warning-fg" : undefined}>
             {depositPending
-              ? `${formatMoney(booking.deposit)} pendiente`
-              : formatMoney(depositCollected(booking))}
+              ? `${money.format(booking.deposit)} pendiente`
+              : money.format(depositCollected(booking))}
           </span>
         </li>
         {payments.map((payment) => (
           <li key={payment.id} className="flex min-h-7 items-center justify-between gap-2">
             <span>Pago del {formatShortDate(payment.paidOn)}</span>
             <span className="flex items-center gap-1">
-              {formatMoney(payment.amount)}
+              {money.format(payment.amount)}
               {canUpdate && (
                 <ConfirmDialog
                   trigger={
                     <button
                       type="button"
-                      aria-label={`Borrar el pago de ${formatMoney(payment.amount)} del ${formatShortDate(payment.paidOn)}`}
+                      aria-label={`Borrar el pago de ${money.format(payment.amount)} del ${formatShortDate(payment.paidOn)}`}
                       className="-mr-2 flex size-9 items-center justify-center rounded-lg text-ink-4 hover:bg-hover hover:text-danger-fg"
                     >
                       <CloseIcon size={14} />
@@ -110,7 +111,7 @@ export function PaymentsSection({
                   details={
                     <div className="flex justify-between gap-3">
                       <span>Pago del {formatShortDate(payment.paidOn)}</span>
-                      <span className="font-semibold">{formatMoney(payment.amount)}</span>
+                      <span className="font-semibold">{money.format(payment.amount)}</span>
                     </div>
                   }
                   confirmLabel="Borrar pago"
@@ -127,7 +128,7 @@ export function PaymentsSection({
         {due > 0 ? (
           <>
             <span className="text-warning-fg">Falta cobrar</span>
-            <span className="text-warning-fg">{formatMoney(due)}</span>
+            <span className="text-warning-fg">{money.format(due)}</span>
           </>
         ) : (
           <span className="flex items-center gap-1.5 text-positive-fg">
@@ -155,7 +156,7 @@ export function PaymentsSection({
                 disabled={saving}
                 onClick={() => void record(due, today)}
               >
-                {depositPending ? "Cobrar el total" : "Cobrar saldo"} ({formatMoney(due)})
+                {depositPending ? "Cobrar el total" : "Cobrar saldo"} ({money.format(due)})
               </Button>
               <Button
                 variant="outline"
@@ -173,6 +174,7 @@ export function PaymentsSection({
               <div className="grid grid-cols-2 gap-2.5">
                 <Field label="Monto">
                   <MoneyInput
+                    symbol={money.symbol}
                     autoFocus
                     value={amount}
                     onValueChange={(digits) => {

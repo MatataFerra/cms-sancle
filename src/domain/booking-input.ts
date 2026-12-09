@@ -70,7 +70,10 @@ export const bookingInputSchema = z
 export type BookingInput = z.infer<typeof bookingInputSchema>;
 export type BookingFormValues = z.input<typeof bookingInputSchema>;
 
-export type BookingSaveError = { kind: "overlap"; with: Booking } | { kind: "not_found" };
+export type BookingSaveError =
+  | { kind: "overlap"; with: Booking }
+  | { kind: "not_found" }
+  | { kind: "too_many_guests"; max: number };
 
 export type BookingSavePlan = {
   booking: Booking;
@@ -93,8 +96,13 @@ export function planBookingSave(args: {
   contacts: readonly Contact[];
   newId: () => string;
   now: Date;
+  /** The property's own limit (property settings); the schema only caps it globally. */
+  maxGuests?: number;
 }): { ok: true; plan: BookingSavePlan } | { ok: false; error: BookingSaveError } {
   const { input, propertyId, addressBookId, bookingId, bookings, contacts, newId, now } = args;
+  if (args.maxGuests !== undefined && input.guests > args.maxGuests) {
+    return { ok: false, error: { kind: "too_many_guests", max: args.maxGuests } };
+  }
   const existing = bookingId ? bookings.find((b) => b.id === bookingId) : undefined;
   if (bookingId && !existing) return { ok: false, error: { kind: "not_found" } };
 
