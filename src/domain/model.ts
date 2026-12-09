@@ -136,6 +136,8 @@ export const propertySchema = z.object({
   name: z.string().trim().min(1),
   description: optionalText,
   addressBookId: id,
+  /** Null when the owner hasn't added a photo. */
+  photoId: id.nullable(),
 });
 export type Property = z.infer<typeof propertySchema>;
 

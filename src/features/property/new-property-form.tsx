@@ -48,6 +48,9 @@ export function NewPropertyForm() {
       <Field label="Descripción (opcional)" hint="Aparece debajo del nombre.">
         <TextInput name="description" maxLength={160} placeholder="Temporada 2026–27" />
       </Field>
+      <p className="text-[13px] text-ink-3">
+        Después le podés agregar una foto desde los ajustes de la propiedad.
+      </p>
       {error && <FormError>{error}</FormError>}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="ink" size="lg" disabled={pending}>

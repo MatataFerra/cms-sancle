@@ -53,6 +53,8 @@ export const property = pgTable(
     slug: text("slug").notNull().unique(),
     name: text("name").notNull(),
     description: text("description"),
+    /** Optional photo (see domain/property-photo.ts); a new id per upload keeps caches honest. */
+    photoId: uuid("photo_id"),
     /**
      * Whose contact agenda this property uses: the owner who created it. Every property in the
      * same agenda shares its guests (a guest of one house can book another).

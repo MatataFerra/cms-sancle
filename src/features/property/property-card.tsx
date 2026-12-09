@@ -7,6 +7,8 @@ import { addDays, type PlainDate } from "@/lib/dates";
 import { formatDayMonth, formatMoney, formatShortDate, plural } from "@/lib/format";
 import { routes } from "@/lib/routes";
 
+import { PropertyPhoto } from "./property-photo";
+
 const TIDE = {
   rented: "bg-tide-rented",
   owner: "bg-tide-owner",
@@ -24,6 +26,12 @@ export function PropertyCard({ property, today }: { property: PropertySummary; t
       href={routes.calendar(property.slug)}
       className="group relative flex h-full flex-col rounded-card border border-line bg-card text-ink no-underline transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-positive"
     >
+      {property.photoId && (
+        <PropertyPhoto
+          property={property}
+          className="mx-px mt-px aspect-[16/7] w-[calc(100%-2px)] rounded-t-[calc(var(--radius-card)-1px)]"
+        />
+      )}
       <div className="flex flex-1 flex-col gap-5 px-6 pt-6 pb-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">

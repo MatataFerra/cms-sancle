@@ -6,6 +6,7 @@ import { SettingsIcon } from "@/components/icons";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { upcomingStays } from "@/domain/booking";
 import { useCan, useProperty } from "@/features/property/property-context";
+import { PropertyPhoto } from "@/features/property/property-photo";
 import { cn } from "@/lib/cn";
 import { can } from "@/domain/permissions";
 import { routes } from "@/lib/routes";
@@ -54,7 +55,12 @@ export function PropertyHeader() {
           aria-label="Tus propiedades"
           className="shrink-0 rounded-logo"
         >
-          <Logo />
+          {/* The photo, when there is one, tells properties apart at a glance. */}
+          {property.photoId ? (
+            <PropertyPhoto property={property} className="size-12 rounded-logo" />
+          ) : (
+            <Logo />
+          )}
         </Link>
         <div className="min-w-0">
           <PropertySwitcher current={property} properties={properties} />
