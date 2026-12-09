@@ -22,7 +22,7 @@ export function AuthFrame({ children }: { children: ReactNode }) {
           className="flex items-center gap-3 rounded-logo text-ink no-underline"
         >
           <Logo />
-          <span className="font-display text-xl font-extrabold tracking-[-0.02em]">Sancle</span>
+          <span className="font-display text-2xl font-extrabold tracking-[-0.02em]">Sancle</span>
         </Link>
         <ThemeToggle />
       </header>

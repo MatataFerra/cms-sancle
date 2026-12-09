@@ -56,10 +56,10 @@ export function LandingPage() {
             >
               <Logo />
               <span className="flex flex-col">
-                <span className="font-display text-2xl leading-none font-extrabold tracking-[-0.02em] text-ink">
+                <span className="font-display text-[28px] leading-none font-extrabold tracking-[-0.025em] text-ink">
                   Sancle
                 </span>
-                <span className="mt-[3px] text-xs text-ink-3">administratupropiedad.com.ar</span>
+                <span className="mt-1 text-xs text-ink-3">administratupropiedad.com.ar</span>
               </span>
             </Link>
             <nav aria-label="Principal" className="flex items-center gap-2">
