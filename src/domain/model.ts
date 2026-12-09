@@ -8,7 +8,9 @@ import {
   BOOKING_STATUSES,
   DOCUMENT_TYPES,
   EXPENSE_CATEGORIES,
+  MAX_AMOUNT,
   MAX_GUESTS,
+  MAX_NAME_LENGTH,
 } from "./vocabulary";
 
 export {
@@ -16,7 +18,9 @@ export {
   BOOKING_STATUSES,
   DOCUMENT_TYPES,
   EXPENSE_CATEGORIES,
+  MAX_AMOUNT,
   MAX_GUESTS,
+  MAX_NAME_LENGTH,
 };
 
 /** Entities (spec §2, translated per docs/GLOSSARY.md). Money is integer ARS. */
@@ -145,10 +149,15 @@ export type Member = z.infer<typeof memberSchema>;
 export const expenseInputSchema = z.object({
   date: plainDateSchema,
   category: expenseCategorySchema,
-  description: z.string().trim().min(1, "Contá brevemente qué pasó o qué se pagó."),
+  description: z
+    .string()
+    .trim()
+    .min(1, "Contá brevemente qué pasó o qué se pagó.")
+    .max(500, "La descripción es muy larga."),
   amount: z
     .int("Monto: ingresá un número en pesos, sin decimales.")
-    .min(0, "El monto no puede ser negativo."),
+    .min(0, "El monto no puede ser negativo.")
+    .max(MAX_AMOUNT, "El monto es demasiado grande."),
   chargedToGuest: z.boolean(),
   pending: z.boolean(),
 });

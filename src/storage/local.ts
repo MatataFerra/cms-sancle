@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { mkdir, open, rm, stat } from "node:fs/promises";
+import { mkdir, open, rename, rm, stat } from "node:fs/promises";
 import path from "node:path";
 
 import { z } from "zod";
@@ -109,12 +109,24 @@ export function createLocalStorage({
         try {
           const head = new Uint8Array(bytes);
           const { bytesRead } = await handle.read(head, 0, bytes, 0);
-          return { size, head: head.subarray(0, bytesRead) };
+          return { size, head: head.subarray(0, bytesRead), etag: null };
         } finally {
           await handle.close();
         }
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+        throw error;
+      }
+    },
+
+    async move(from, to) {
+      const target = localPath(to);
+      await ensureParentDir(target);
+      try {
+        await rename(localPath(from), target);
+        return true;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
         throw error;
       }
     },

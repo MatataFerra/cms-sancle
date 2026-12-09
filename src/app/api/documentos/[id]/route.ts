@@ -38,5 +38,14 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/documentos/
     contentType: doc.contentType,
     fileName: doc.fileName,
   });
-  return Response.redirect(url, 302);
+  // The signed URL works for anyone holding it for a few minutes: keep it out of shared caches
+  // and out of the Referer of whatever the document links to.
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: url,
+      "Cache-Control": "private, no-store",
+      "Referrer-Policy": "no-referrer",
+    },
+  });
 }

@@ -82,16 +82,33 @@ export async function loadTeam(): Promise<TeamView> {
     people.set(m.userId, person);
   }
 
+  // The batch id is the secret in the invitation link, which names every property of the batch.
+  // Show a batch only to someone who manages all of them: a co-owner of one property mustn't
+  // get a link that reveals the other owner's other properties.
+  const batchIds = [...new Set(invitations.map((i) => i.batchId))];
+  const batchRows =
+    batchIds.length === 0
+      ? []
+      : await db.query.invitation.findMany({
+          columns: { batchId: true, propertyId: true },
+          where: (i) => inArray(i.batchId, batchIds),
+        });
+  const managed = new Set(ids);
+  const foreign = new Set(
+    batchRows.filter((r) => !managed.has(r.propertyId)).map((r) => r.batchId),
+  );
+  const visible = invitations.filter((i) => !foreign.has(i.batchId));
+
   return {
     properties,
     people: [...people.values()].sort(
       (a, b) => Number(b.isYou) - Number(a.isYou) || a.name.localeCompare(b.name, "es"),
     ),
-    invitations: groupInvitations(invitations, new Date()).map((b) => ({
+    invitations: groupInvitations(visible, new Date()).map((b) => ({
       ...b,
       expiresAt: b.expiresAt.toISOString(),
       inviterName:
-        invitations.find((i) => i.batchId === b.batchId)?.inviter.name ?? "Alguien del equipo",
+        visible.find((i) => i.batchId === b.batchId)?.inviter.name ?? "Alguien del equipo",
     })),
   };
 }

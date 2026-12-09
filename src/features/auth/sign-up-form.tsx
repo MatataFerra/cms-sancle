@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type SubmitEvent } from "react";
 
 import { authClient } from "@/auth/auth-client";
+import { INVITATION_HEADER } from "@/auth/invitation-proof";
 import { PasswordField } from "@/components/ui/password-field";
 import { Button } from "@/components/ui/button";
 import { Field, FormError, TextInput } from "@/components/ui/field";
@@ -18,10 +19,13 @@ import { GoogleButton } from "./google-button";
 export function SignUpForm({
   next,
   email,
+  invitationId,
   googleEnabled,
 }: {
   next: string;
   email: string | null;
+  /** The id from the invitation link: proves the mailbox, so the server accepts the sign-up. */
+  invitationId: string | null;
   googleEnabled: boolean;
 }) {
   const [error, setError] = useState<string | null>(null);
@@ -40,13 +44,16 @@ export function SignUpForm({
       setError(throwaway);
       return;
     }
-    const { data, error } = await authClient.signUp.email({
-      name: formText(form, "name").trim(),
-      email,
-      password: formText(form, "password"),
-      // Where the verification link lands after confirming.
-      callbackURL: next,
-    });
+    const { data, error } = await authClient.signUp.email(
+      {
+        name: formText(form, "name").trim(),
+        email,
+        password: formText(form, "password"),
+        // Where the verification link lands after confirming.
+        callbackURL: next,
+      },
+      { headers: invitationId ? { [INVITATION_HEADER]: invitationId } : {} },
+    );
     setPending(false);
     if (error) {
       setError(authErrorMessage(error));
@@ -72,7 +79,10 @@ export function SignUpForm({
         }
       >
         Si ese email está habilitado, te llega un enlace para confirmarlo y entrar. Vence en 24
-        horas. Si no llega, pedile una invitación al propietario.
+        horas.{" "}
+        {invitationId
+          ? "Si no llega, pedile al propietario que te reenvíe la invitación."
+          : "Si te invitaron, creá la cuenta desde el enlace del email de invitación."}
       </AuthSent>
     );
   }

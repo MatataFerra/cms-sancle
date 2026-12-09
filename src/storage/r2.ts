@@ -1,6 +1,8 @@
 import "server-only";
 
 import {
+  CopyObjectCommand,
+  DeleteObjectCommand,
   DeleteObjectsCommand,
   GetObjectCommand,
   HeadObjectCommand,
@@ -60,7 +62,7 @@ export function createR2Storage(config: {
           new GetObjectCommand({ Bucket, Key: key, Range: `bytes=0-${String(bytes - 1)}` }),
         );
         const body = range.Body ? await range.Body.transformToByteArray() : new Uint8Array();
-        return { size: head.ContentLength ?? 0, head: body };
+        return { size: head.ContentLength ?? 0, head: body, etag: head.ETag ?? null };
       } catch (error) {
         if (error instanceof NotFound) return null;
         if (error instanceof S3ServiceException && error.$metadata.httpStatusCode === 404) {
@@ -68,6 +70,25 @@ export function createR2Storage(config: {
         }
         throw error;
       }
+    },
+
+    async move(from, to, etag) {
+      try {
+        await client.send(
+          new CopyObjectCommand({
+            Bucket,
+            Key: to,
+            CopySource: `${Bucket}/${from}`,
+            ...(etag ? { CopySourceIfMatch: etag } : {}),
+          }),
+        );
+      } catch (error) {
+        const status = error instanceof S3ServiceException ? error.$metadata.httpStatusCode : 0;
+        if (status === 404 || status === 412) return false;
+        throw error;
+      }
+      await client.send(new DeleteObjectCommand({ Bucket, Key: from }));
+      return true;
     },
 
     async delete(keys) {

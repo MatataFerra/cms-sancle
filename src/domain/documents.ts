@@ -38,6 +38,18 @@ export function documentStorageKey(propertyId: string, bookingId: string, docume
   return `properties/${propertyId}/bookings/${bookingId}/${documentId}`;
 }
 
+/**
+ * Where the browser uploads a document before it's checked. Only after the bytes pass the
+ * check is the object copied to `documentStorageKey`, so a signed PUT reused later can't
+ * change a saved document, and abandoned uploads stay under a prefix a bucket lifecycle rule
+ * can expire.
+ */
+export const PENDING_UPLOAD_PREFIX = "pending/";
+
+export function pendingUploadKey(propertyId: string, bookingId: string, documentId: string) {
+  return PENDING_UPLOAD_PREFIX + documentStorageKey(propertyId, bookingId, documentId);
+}
+
 /** Bytes needed by `detectContentType`. */
 export const SNIFF_BYTES = 8;
 

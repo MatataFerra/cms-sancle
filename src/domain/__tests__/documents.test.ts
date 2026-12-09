@@ -4,6 +4,7 @@ import {
   detectContentType,
   documentChecklist,
   documentStorageKey,
+  pendingUploadKey,
   inlineContentDisposition,
   isDocumentationComplete,
   MAX_DOCUMENT_BYTES,
@@ -65,6 +66,7 @@ describe("document uploads", () => {
 
   it("builds keys from ids only", () => {
     expect(documentStorageKey("p1", "b1", "d1")).toBe("properties/p1/bookings/b1/d1");
+    expect(pendingUploadKey("p1", "b1", "d1")).toBe("pending/properties/p1/bookings/b1/d1");
   });
 });
 

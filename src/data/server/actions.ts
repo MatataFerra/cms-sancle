@@ -19,6 +19,7 @@ import { findOverlap } from "@/domain/booking";
 import {
   detectContentType,
   documentStorageKey,
+  pendingUploadKey,
   MAX_DOCUMENTS_PER_UPLOAD,
   SNIFF_BYTES,
 } from "@/domain/documents";
@@ -195,7 +196,7 @@ export async function prepareDocumentUploadsAction(
   const prepared = await Promise.all(
     parsed.data.map(async (file) => {
       const id = uuidv7();
-      const key = documentStorageKey(propertyId, bookingId, id);
+      const key = pendingUploadKey(propertyId, bookingId, id);
       return { id, ...(await storage.presignUpload(key, file)) };
     }),
   );
@@ -208,8 +209,9 @@ const confirmedUploadsSchema = z
   .max(MAX_DOCUMENTS_PER_UPLOAD);
 
 /**
- * Step 2: for each uploaded file, checks that the object exists, has the declared size and
- * really is a PDF/JPG/PNG (magic bytes), then saves the row. Files that fail are deleted.
+ * Step 2: for each uploaded file, checks that the pending object exists, has the declared size
+ * and really is a PDF/JPG/PNG (magic bytes), moves exactly that version to its final key and
+ * saves the row. Files that fail are deleted.
  */
 export async function confirmDocumentUploadsAction(
   bookingId: string,
@@ -222,19 +224,21 @@ export async function confirmDocumentUploadsAction(
 
   const checked = await Promise.all(
     parsed.map(async (file) => {
-      // The key is rebuilt from trusted ids, so a client can't claim someone else's object.
+      // Keys are rebuilt from trusted ids, so a client can't claim someone else's object.
+      const pendingKey = pendingUploadKey(propertyId, bookingId, file.id);
       const storageKey = documentStorageKey(propertyId, bookingId, file.id);
-      const stored = await storage.inspect(storageKey, SNIFF_BYTES);
+      const stored = await storage.inspect(pendingKey, SNIFF_BYTES);
       const valid =
         stored !== null &&
         stored.size === file.size &&
-        detectContentType(stored.head) === file.contentType;
-      return { file, storageKey, stored, valid };
+        detectContentType(stored.head) === file.contentType &&
+        (await storage.move(pendingKey, storageKey, stored.etag));
+      return { file, pendingKey, storageKey, stored, valid };
     }),
   );
 
   const invalid = checked.filter((c) => !c.valid);
-  await deleteStoredFiles(invalid.filter((c) => c.stored !== null).map((c) => c.storageKey));
+  await deleteStoredFiles(invalid.filter((c) => c.stored !== null).map((c) => c.pendingKey));
   const valid = checked.filter((c) => c.valid);
   if (valid.length > 0) {
     await db

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, gt, inArray } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 
 import type { CurrentUser } from "@/auth/current-user";
@@ -16,6 +16,46 @@ import { env } from "@/env";
 import { routes } from "@/lib/routes";
 
 type Result = { ok: true; invited: number } | { ok: false; error: string };
+
+const TTL_MS = INVITATION_TTL_DAYS * 24 * 60 * 60 * 1000;
+/** Re-sending to the same person waits this long, so a click loop can't flood their inbox. */
+const RESEND_COOLDOWN_MS = 10 * 60 * 1000;
+/** Invitation emails one person can send per day: far above real use, well below abuse. */
+const DAILY_LIMIT = 30;
+
+/**
+ * Outgoing invitation mail goes out from our domain and shares the Resend quota with sign-up
+ * and password emails, so it's metered. Rows store `expiresAt = sentAt + TTL`, which gives the
+ * send time without another column. Returns the error to show, or null.
+ */
+async function throttle(inviterId: string, email: string, propertyIds: string[]) {
+  const now = Date.now();
+  const recent = await db.query.invitation.findFirst({
+    columns: { id: true },
+    where: (i, { and, eq, gt, inArray }) =>
+      and(
+        eq(i.email, email),
+        inArray(i.propertyId, propertyIds),
+        gt(i.expiresAt, new Date(now + TTL_MS - RESEND_COOLDOWN_MS)),
+      ),
+  });
+  if (recent) {
+    return "Ya le mandamos una invitación hace un rato. Esperá unos minutos para reenviarla.";
+  }
+  const today = await db
+    .selectDistinct({ batchId: schema.invitation.batchId })
+    .from(schema.invitation)
+    .where(
+      and(
+        eq(schema.invitation.invitedBy, inviterId),
+        gt(schema.invitation.expiresAt, new Date(now + TTL_MS - 24 * 60 * 60 * 1000)),
+      ),
+    );
+  if (today.length >= DAILY_LIMIT) {
+    return "Llegaste al límite de invitaciones por hoy. Probá de nuevo mañana.";
+  }
+  return null;
+}
 
 /**
  * Invites `email` to `propertyIds` in one batch: one email, one link, accepted once. Properties
@@ -47,8 +87,11 @@ export async function sendInvitation(args: {
     };
   }
 
+  const throttled = await throttle(inviter.id, email, propertyIds);
+  if (throttled) return { ok: false, error: throttled };
+
   const batchId = uuidv7();
-  const expiresAt = new Date(Date.now() + INVITATION_TTL_DAYS * 24 * 60 * 60 * 1000);
+  const expiresAt = new Date(Date.now() + TTL_MS);
   await db
     .insert(schema.invitation)
     .values(

@@ -8,10 +8,14 @@ import { invitationInputSchema } from "./property";
  * cover several properties at once (one email, one link, accepted once).
  */
 
+/** More properties than anyone manages; bounds the work one invitation request can ask for. */
+export const MAX_TEAM_PROPERTIES = 50;
+
 export const teamInvitationInputSchema = invitationInputSchema.extend({
   propertyIds: z
     .array(z.uuid())
     .min(1, "Elegí al menos una propiedad.")
+    .max(MAX_TEAM_PROPERTIES, "Elegí menos propiedades.")
     .transform((ids) => [...new Set(ids)]),
 });
 export type TeamInvitationInput = z.input<typeof teamInvitationInputSchema>;

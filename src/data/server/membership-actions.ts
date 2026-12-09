@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -12,6 +12,7 @@ import { invitationInputSchema, propertyInputSchema, slugify } from "@/domain/pr
 import { routes } from "@/lib/routes";
 
 import { authorize, ForbiddenError } from "./authorize";
+import { revokeMembership } from "./revoke-member";
 import { sendInvitation } from "./send-invitation";
 
 type FormResult = { ok: true } | { ok: false; error: string };
@@ -76,25 +77,23 @@ export async function cancelInvitationAction(invitationId: string) {
 }
 
 export async function removeMemberAction(propertyId: string, userId: string): Promise<FormResult> {
-  await authorize(uuid.parse(propertyId), "member:manage");
-  const members = await db.query.member.findMany({
-    where: (m, { eq }) => eq(m.propertyId, propertyId),
+  const { user } = await authorize(uuid.parse(propertyId), "member:manage");
+  const result = await revokeMembership({
+    propertyId,
+    userId: z.string().min(1).parse(userId),
+    newAgendaHolder: user.id,
   });
-  const target = members.find((m) => m.userId === userId);
-  if (!target) return { ok: true };
-  if (target.role === "owner" && members.filter((m) => m.role === "owner").length === 1) {
-    return { ok: false, error: "La propiedad tiene que tener al menos un propietario." };
-  }
-  await db
-    .delete(schema.member)
-    .where(and(eq(schema.member.propertyId, propertyId), eq(schema.member.userId, userId)));
-  refresh();
-  return { ok: true };
+  if (result.ok) refresh();
+  return result;
 }
 
-/** Joins the signed-in user to every property of the invitation. The email must match. */
+/**
+ * Joins the signed-in user to every property of the invitation. The email must match and be
+ * verified, the same as the automatic acceptance on sign-in.
+ */
 export async function acceptInvitationAction(batchId: string): Promise<FormResult> {
   const user = await getCurrentUser();
+  if (!user.emailVerified) throw new ForbiddenError();
   const rows = await db.query.invitation.findMany({
     where: (i, { eq }) => eq(i.batchId, uuid.parse(batchId)),
     with: { property: { columns: { slug: true } } },
