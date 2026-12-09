@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 
+import { ChevronDownIcon } from "@/components/icons";
 import { cn } from "@/lib/cn";
 
 export { MoneyInput } from "./money-input";
@@ -47,6 +48,22 @@ export function Field({
 
 export function TextInput({ className, ...props }: ComponentProps<"input">) {
   return <input className={cn(inputClass, className)} {...props} />;
+}
+
+/** A native select styled like the other inputs, with its own chevron. */
+export function Select({ className, children, ...props }: ComponentProps<"select">) {
+  return (
+    <span className="relative flex">
+      <select className={cn(inputClass, "appearance-none pr-9", className)} {...props}>
+        {children}
+      </select>
+      <ChevronDownIcon
+        size={16}
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-ink-3"
+      />
+    </span>
+  );
 }
 
 export function TextArea({ className, ...props }: ComponentProps<"textarea">) {
