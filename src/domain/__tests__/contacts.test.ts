@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { seedBookings, seedContacts } from "@/data/seed";
 
-import { contactStats, contactTag, findContactByName } from "../contacts";
+import { contactStats, contactTag, duplicateNameError, findContactByName } from "../contacts";
 import { date } from "./test-utils";
 
 describe("findContactByName", () => {
@@ -46,5 +46,22 @@ describe("contactTag", () => {
     expect(contactTag("contact-molina", seedBookings, date("2027-03-01"))).toEqual({
       kind: "past",
     });
+  });
+});
+
+describe("duplicateNameError", () => {
+  const contacts = [
+    { id: "a", name: "Pablo Gómez" },
+    { id: "b", name: "Ana" },
+  ];
+
+  it("flags another contact with the same name, ignoring case and spaces", () => {
+    expect(duplicateNameError(contacts, "b", "pablo  gómez")).toBe(
+      "Ya hay un contacto llamado Pablo Gómez.",
+    );
+  });
+
+  it("lets a contact keep or re-case its own name", () => {
+    expect(duplicateNameError(contacts, "a", "PABLO GÓMEZ")).toBeNull();
   });
 });
