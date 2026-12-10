@@ -37,20 +37,18 @@ export const routes = {
   /** The public landing; signed-in visitors are sent on to their properties by the proxy. */
   home: () => "/",
   signIn: (next?: string | null) => withQuery("/ingresar", { volver: next }),
-  signUp: ({
-    invitation,
-    key,
-    email,
-  }: { invitation?: string; key?: string | null; email?: string } = {}) =>
-    withQuery("/registrarse", { invitacion: invitation, clave: key, email }),
+  signUp: ({ invitation, email }: { invitation?: string; email?: string } = {}) =>
+    withQuery("/registrarse", { invitacion: invitation, email }),
   forgotPassword: () => "/recuperar",
   terms: () => "/terminos",
   privacy: () => "/privacidad",
-  /** `key` is the sign-up key, only in the emailed link. */
-  invitation: (id: string, key?: string | null) => withQuery(`/invitacion/${id}`, { clave: key }),
+  invitation: (id: string) => `/invitacion/${id}`,
   team: () => "/equipo",
   account: () => "/cuenta",
   reactivateAccount: () => "/cuenta/reactivar",
+  /** Where the email confirmation link lands: the new account picks its password. */
+  choosePassword: (next?: string | null) =>
+    withQuery("/cuenta/elegir-contrasena", { volver: next }),
   confirmPasswordChange: (code: string) => withQuery("/cuenta/contrasena", { codigo: code }),
   properties: () => "/propiedades",
   newProperty: () => "/propiedades/nueva",

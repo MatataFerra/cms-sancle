@@ -4,9 +4,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
-import { randomUUID } from "node:crypto";
-
-import { and, eq, gt, inArray, ne } from "drizzle-orm";
+import { and, eq, gt, inArray } from "drizzle-orm";
 
 import { consumeQuotas, DAY, HOUR } from "@/data/server/quota";
 import { db } from "@/db/client";
@@ -21,22 +19,6 @@ import { env } from "@/env";
 import { routes } from "@/lib/routes";
 
 import { sendEmail } from "./email";
-import { INVITATION_HEADER } from "./invitation-proof";
-import { hashSignupKey } from "./signup-key";
-
-/** Sign-up is closed: only allowlisted emails, or emails with a live invitation. */
-export async function canSignUp(email: string): Promise<boolean> {
-  const normalized = email.trim().toLowerCase();
-  if (env.AUTH_ALLOWED_EMAILS.includes(normalized)) return true;
-  const invite = await db.query.invitation.findFirst({
-    columns: { id: true },
-    where: and(
-      eq(schema.invitation.email, normalized),
-      gt(schema.invitation.expiresAt, new Date()),
-    ),
-  });
-  return invite !== undefined;
-}
 
 /** A person's name as shown to others: one line, no control characters, bounded length. */
 function cleanName(name: string): string {
@@ -49,48 +31,16 @@ function cleanName(name: string): string {
   );
 }
 
-/** Whether `key` is the sign-up key of a live invitation emailed to `email`. */
-async function holdsInvitation(email: string, key: string | null | undefined) {
-  if (!key || key.length > 100) return false;
-  const invite = await db.query.invitation.findFirst({
-    columns: { id: true },
-    where: and(
-      eq(schema.invitation.signupKeyHash, hashSignupKey(key)),
-      eq(schema.invitation.email, email),
-      gt(schema.invitation.expiresAt, new Date()),
-    ),
-  });
-  return invite !== undefined;
-}
-
 /**
- * An allowlisted email may sign up with a password without an invitation, so nothing proves
- * the person who chose that password reads the mailbox. This marker makes the confirmation
- * link discard that password (see `beforeEmailVerification`).
+ * Runs when the confirmation link is opened, before the email counts as verified. Sign-up is
+ * open, so anyone can register any address: nothing attached to the account before the mailbox
+ * was proven can be trusted to belong to its owner (pre-account takeover). The sign-up password
+ * (the form sends a throwaway one), a Google identity whose email Google hadn't verified and any
+ * session all go; the owner then chooses a password (routes.choosePassword) or uses Google.
  */
-const unprovenSignupKey = (email: string) => `unproven-signup:${email}`;
-
-/**
- * Runs when the confirmation link is opened, before the email counts as verified. Whatever was
- * attached to the account before the mailbox was proven can't be trusted to belong to its
- * owner (pre-account takeover): a Google identity whose email Google hadn't verified, or a
- * password chosen without proof of the mailbox. Both go, along with any session; the owner
- * then sets a password with "Olvidé mi contraseña" or signs in with Google.
- */
-async function discardUnprovenAccess(user: { id: string; email: string }) {
-  const marker = unprovenSignupKey(user.email.toLowerCase());
+async function discardUnprovenAccess(user: { id: string }) {
   await db.transaction(async (tx) => {
-    const unproven = await tx
-      .delete(schema.verification)
-      .where(eq(schema.verification.identifier, marker))
-      .returning({ id: schema.verification.id });
-    await tx
-      .delete(schema.account)
-      .where(
-        unproven.length > 0
-          ? eq(schema.account.userId, user.id)
-          : and(eq(schema.account.userId, user.id), ne(schema.account.providerId, "credential")),
-      );
+    await tx.delete(schema.account).where(eq(schema.account.userId, user.id));
     await tx.delete(schema.session).where(eq(schema.session.userId, user.id));
   });
 }
@@ -174,7 +124,8 @@ export const auth = betterAuth({
     enabled: true,
     minPasswordLength: MIN_PASSWORD,
     maxPasswordLength: MAX_PASSWORD,
-    // Proves the mailbox is theirs, so nobody can claim an allowlisted or invited email first.
+    // No account works until its mailbox is confirmed; confirming discards anything set before
+    // (discardUnprovenAccess), so registering someone else's address first gains nothing.
     requireEmailVerification: true,
     revokeSessionsOnPasswordReset: true,
     resetPasswordTokenExpiresIn: 60 * 60,
@@ -183,7 +134,9 @@ export const auth = betterAuth({
     // a new confirmation link if it was never confirmed, or a note that the account exists.
     onExistingUserSignUp: async ({ user }) => {
       if (!user.emailVerified) {
-        await auth.api.sendVerificationEmail({ body: { email: user.email } });
+        await auth.api.sendVerificationEmail({
+          body: { email: user.email, callbackURL: routes.choosePassword() },
+        });
         return;
       }
       if (!(await withinAuthMailQuota(user.email))) return;
@@ -263,37 +216,15 @@ export const auth = betterAuth({
     },
     user: {
       create: {
-        before: async (user, context) => {
-          // Covers Google too. Someone the owner allowlisted by hand is let through anyway.
+        before: (user) => {
+          // Sign-up is open to anyone with a real mailbox (confirmed before the account is
+          // usable). Covers Google too. Someone allowlisted by hand skips the disposable check.
           const email = user.email.trim().toLowerCase();
           const allowlisted = env.AUTH_ALLOWED_EMAILS.includes(email);
           if (!allowlisted && isThrowawayEmail(user.email)) {
             throw new APIError("FORBIDDEN", { message: THROWAWAY_EMAIL_MESSAGE });
           }
-          const notEnabled = new APIError("FORBIDDEN", {
-            message: "Este email no está habilitado. Pedile una invitación al propietario.",
-          });
-          if (!(await canSignUp(email))) throw notEnabled;
-          // A password sign-up must come from the emailed invitation link: its key reaches only
-          // the invitee's mailbox (the inviter sees just the batch id). Otherwise whoever
-          // registered the address first would keep their password after the invitee confirms
-          // it, and could sign in as them (pre-account takeover).
-          if (context?.path === "/sign-up/email") {
-            const proven = await holdsInvitation(email, context.headers?.get(INVITATION_HEADER));
-            if (!proven && !allowlisted) throw notEnabled;
-            await db
-              .delete(schema.verification)
-              .where(eq(schema.verification.identifier, unprovenSignupKey(email)));
-            if (!proven) {
-              await db.insert(schema.verification).values({
-                id: randomUUID(),
-                identifier: unprovenSignupKey(email),
-                value: "1",
-                expiresAt: new Date(Date.now() + 2 * DAY),
-              });
-            }
-          }
-          return { data: { ...user, email, name: cleanName(user.name) } };
+          return Promise.resolve({ data: { ...user, email, name: cleanName(user.name) } });
         },
       },
       update: {

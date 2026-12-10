@@ -133,3 +133,35 @@ export async function cancelPasswordChangeAction(): Promise<void> {
     .delete(schema.verification)
     .where(eq(schema.verification.identifier, passwordChangeKey(user.id)));
 }
+
+/**
+ * A new account's first password, right after confirming the email (the confirmation link signs
+ * you in). Also lets someone who signs in with Google add one. Only while there's none yet:
+ * changing an existing password goes through requestPasswordChangeAction.
+ */
+export async function choosePasswordAction(input: unknown): Promise<PasswordChangeResult> {
+  const user = await getCurrentUser();
+  const parsed = z.string().min(MIN_PASSWORD).max(MAX_PASSWORD).safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: `La contraseña tiene que tener entre ${String(MIN_PASSWORD)} y ${String(MAX_PASSWORD)} caracteres.`,
+    };
+  }
+  if (await credentialHash(user.id)) {
+    return { ok: false, error: "Tu cuenta ya tiene contraseña. Cambiala desde tu cuenta." };
+  }
+  const context = await auth.$context;
+  const password = await context.password.hash(parsed.data);
+  await db
+    .insert(schema.account)
+    .values({
+      id: randomUUID(),
+      accountId: user.id,
+      providerId: "credential",
+      userId: user.id,
+      password,
+    })
+    .onConflictDoNothing();
+  return { ok: true };
+}

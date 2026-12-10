@@ -92,6 +92,13 @@
       "when": 1796908537616,
       "tag": "0012_invitation-signup-key",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796910182470,
+      "tag": "0013_drop-invitation-signup-key",
+      "breakpoints": true
     }
   ]
 }

@@ -5,7 +5,6 @@ import { v7 as uuidv7 } from "uuid";
 
 import type { CurrentUser } from "@/auth/current-user";
 import { sendEmail } from "@/auth/email";
-import { newSignupKey } from "@/auth/signup-key";
 import { db } from "@/db/client";
 import * as schema from "@/db/schema";
 import { isThrowawayEmail, THROWAWAY_EMAIL_MESSAGE } from "@/domain/email";
@@ -77,7 +76,6 @@ export async function sendInvitation(args: {
   if (throttled) return { ok: false, error: throttled };
 
   const batchId = uuidv7();
-  const signup = newSignupKey();
   const expiresAt = new Date(Date.now() + TTL_MS);
   await db
     .insert(schema.invitation)
@@ -89,12 +87,11 @@ export async function sendInvitation(args: {
         invitedBy: inviter.id,
         expiresAt,
         batchId,
-        signupKeyHash: signup.hash,
       })),
     )
     .onConflictDoUpdate({
       target: [schema.invitation.propertyId, schema.invitation.email],
-      set: { role, invitedBy: inviter.id, expiresAt, batchId, signupKeyHash: signup.hash },
+      set: { role, invitedBy: inviter.id, expiresAt, batchId },
     });
   const properties = await db.query.property.findMany({
     columns: { name: true },
@@ -110,7 +107,7 @@ export async function sendInvitation(args: {
         inviterName: inviter.name,
         propertyName: names,
         roleLabel: ROLE_LABEL[role].toLowerCase(),
-        url: new URL(routes.invitation(batchId, signup.key), env.BETTER_AUTH_URL).toString(),
+        url: new URL(routes.invitation(batchId), env.BETTER_AUTH_URL).toString(),
       }),
     });
   } catch (error) {

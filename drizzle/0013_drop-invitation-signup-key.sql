@@ -1,0 +1,1 @@
+ALTER TABLE "invitation" DROP COLUMN "signup_key_hash";

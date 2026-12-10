@@ -16,7 +16,7 @@ async function SignUp({
 }: {
   searchParams: PageProps<"/registrarse">["searchParams"];
 }) {
-  const { invitacion, clave } = await searchParams;
+  const { invitacion } = await searchParams;
   const found = typeof invitacion === "string" ? await findInvitation(invitacion) : null;
   // An expired link reveals nothing and can't be used to register.
   const invitation = found?.expired ? null : found;
@@ -36,12 +36,7 @@ async function SignUp({
           para aceptar.
         </p>
       )}
-      <SignUpForm
-        next={next}
-        email={invitation?.email ?? null}
-        invitationKey={invitation && typeof clave === "string" ? clave : null}
-        googleEnabled={isGoogleEnabled}
-      />
+      <SignUpForm next={next} email={invitation?.email ?? null} googleEnabled={isGoogleEnabled} />
     </>
   );
 }
@@ -51,7 +46,7 @@ export default function SignUpPage(props: PageProps<"/registrarse">) {
     <>
       <AuthHeading
         title="Crear cuenta"
-        subtitle="El registro está cerrado: solo para emails habilitados o invitados."
+        subtitle="Te mandamos un enlace para confirmar tu email y elegir tu contraseña."
       />
       <Suspense fallback={<AuthFallback google={isGoogleEnabled} fields={3} hints={1} links={1} />}>
         <SignUp searchParams={props.searchParams} />

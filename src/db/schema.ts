@@ -231,11 +231,6 @@ export const invitation = pgTable(
      * accepted once for every property in it.
      */
     batchId: uuid("batch_id").notNull(),
-    /**
-     * sha256 of the sign-up key that only travels in the emailed link (`?clave=`). Unlike the
-     * batch id, the inviter never sees it, so holding it proves the invitee's mailbox.
-     */
-    signupKeyHash: text("signup_key_hash"),
     invitedBy: text("invited_by")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),

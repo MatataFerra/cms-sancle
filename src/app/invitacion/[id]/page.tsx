@@ -13,17 +13,8 @@ import { routes } from "@/lib/routes";
 
 export const metadata: Metadata = { title: "Invitación" };
 
-async function Invitation({
-  params,
-  searchParams,
-}: {
-  params: PageProps<"/invitacion/[id]">["params"];
-  searchParams: PageProps<"/invitacion/[id]">["searchParams"];
-}) {
+async function Invitation({ params }: { params: PageProps<"/invitacion/[id]">["params"] }) {
   const { id } = await params;
-  // The sign-up key from the email; the sign-up form needs it to create a password account.
-  const { clave } = await searchParams;
-  const key = typeof clave === "string" ? clave : null;
   const [invitation, session] = await Promise.all([findInvitation(id), getSession()]);
 
   // Signing in accepts the invitation (acceptPendingInvitations), so a signed-in visitor
@@ -69,7 +60,7 @@ async function Invitation({
         {intro}
         <div className="flex flex-col gap-2">
           <Link
-            href={routes.signUp({ invitation: invitation.id, key })}
+            href={routes.signUp({ invitation: invitation.id })}
             className={buttonClass({ variant: "ink", size: "lg" })}
           >
             Crear cuenta
@@ -109,7 +100,7 @@ export default function InvitationPage(props: PageProps<"/invitacion/[id]">) {
   return (
     <AuthFrame>
       <Suspense fallback={<AuthFallback head fields={0} actions={2} links={0} />}>
-        <Invitation params={props.params} searchParams={props.searchParams} />
+        <Invitation params={props.params} />
       </Suspense>
     </AuthFrame>
   );

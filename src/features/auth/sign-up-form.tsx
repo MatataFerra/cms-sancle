@@ -4,13 +4,10 @@ import Link from "next/link";
 import { useState, type SubmitEvent } from "react";
 
 import { authClient } from "@/auth/auth-client";
-import { INVITATION_HEADER } from "@/auth/invitation-proof";
-import { PasswordField } from "@/components/ui/password-field";
 import { Button } from "@/components/ui/button";
 import { Field, FormError, TextInput } from "@/components/ui/field";
 import { throwawayEmailError } from "@/data/server/sign-up-actions";
 import { formText } from "@/lib/form";
-import { hardNavigate } from "@/lib/navigate";
 import { routes } from "@/lib/routes";
 
 import { AuthSent, authErrorMessage, Divider } from "./auth-ui";
@@ -19,13 +16,10 @@ import { GoogleButton } from "./google-button";
 export function SignUpForm({
   next,
   email,
-  invitationKey,
   googleEnabled,
 }: {
   next: string;
   email: string | null;
-  /** The sign-up key from the emailed link: proves the mailbox, so the server accepts it. */
-  invitationKey: string | null;
   googleEnabled: boolean;
 }) {
   const [error, setError] = useState<string | null>(null);
@@ -44,26 +38,21 @@ export function SignUpForm({
       setError(throwaway);
       return;
     }
-    const { data, error } = await authClient.signUp.email(
-      {
-        name: formText(form, "name").trim(),
-        email,
-        password: formText(form, "password"),
-        // Where the verification link lands after confirming.
-        callbackURL: next,
-      },
-      { headers: invitationKey ? { [INVITATION_HEADER]: invitationKey } : {} },
-    );
+    const { error } = await authClient.signUp.email({
+      name: formText(form, "name").trim(),
+      email,
+      // The password is chosen after confirming the email, so only the mailbox owner picks it.
+      // better-auth needs one to create the account; this one is discarded on confirmation.
+      password: throwawayPassword(),
+      // The confirmation link signs you in and lands on "Elegí tu contraseña", then `next`.
+      callbackURL: routes.choosePassword(next),
+    });
     setPending(false);
     if (error) {
       setError(authErrorMessage(error));
       return;
     }
-    if (data.token) {
-      hardNavigate(next);
-    } else {
-      setSentTo(email);
-    }
+    setSentTo(email);
   }
 
   if (sentTo) {
@@ -78,11 +67,8 @@ export function SignUpForm({
             : undefined
         }
       >
-        Si ese email está habilitado, te llega un enlace para confirmarlo y entrar. Vence en 24
-        horas.{" "}
-        {invitationKey
-          ? "Si no llega, pedile al propietario que te reenvíe la invitación."
-          : "Si te invitaron, creá la cuenta desde el enlace del email de invitación."}
+        Te llega un enlace para confirmar tu email y elegir tu contraseña. Vence en 24 horas. Si no
+        lo ves, revisá el correo no deseado.
       </AuthSent>
     );
   }
@@ -109,14 +95,6 @@ export function SignUpForm({
             readOnly={email !== null}
           />
         </Field>
-        <PasswordField
-          label="Contraseña"
-          hint="Al menos 10 caracteres."
-          name="password"
-          autoComplete="new-password"
-          minLength={10}
-          required
-        />
         {error && <FormError>{error}</FormError>}
         <p className="text-[13px] leading-relaxed text-ink-3">
           Al crear tu cuenta aceptás los{" "}
@@ -140,4 +118,10 @@ export function SignUpForm({
       </p>
     </>
   );
+}
+
+/** A random password nobody knows, for the account until its owner confirms the email. */
+function throwawayPassword(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(24));
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
