@@ -36,6 +36,9 @@ export function SiteFooter({ className }: { className?: string }) {
           Sancle · administratupropiedad.com.ar · Hecho en San Clemente del Tuyú, Buenos Aires
         </p>
         <div className="flex flex-wrap items-center gap-x-5">
+          <Link href={routes.guides()} className={link}>
+            Guías
+          </Link>
           <LegalLinks />
           <a href={`mailto:${LEGAL.email}`} className={link}>
             {LEGAL.email}
