@@ -16,6 +16,8 @@ import { deleteSampleProperties, insertSampleData } from "@/db/sample-data";
 import * as schema from "@/db/schema";
 import { bookingInputSchema, planBookingSave, type BookingSaveError } from "@/domain/booking-input";
 import { findOverlap } from "@/domain/booking";
+import { contactInputSchema } from "@/domain/contact-input";
+import { duplicateNameError } from "@/domain/contacts";
 import {
   detectContentType,
   documentStorageKey,
@@ -25,7 +27,13 @@ import {
 } from "@/domain/documents";
 import { documentUploadSchema, documentUploadsSchema } from "@/domain/document-upload";
 import { getStorage } from "@/storage";
-import { bookingColorSchema, expenseInputSchema, type Booking, type Expense } from "@/domain/model";
+import {
+  bookingColorSchema,
+  expenseInputSchema,
+  type Booking,
+  type Contact,
+  type Expense,
+} from "@/domain/model";
 
 import type { Result } from "../repository";
 import { toBooking, toContact, toExpense } from "./mappers";
@@ -54,6 +62,12 @@ async function propertyOfExpense(expenseId: string) {
   });
   if (!row) throw new ForbiddenError();
   return row.propertyId;
+}
+
+/** Postgres unique violation, e.g. two contacts with the same name in one agenda. */
+function isUniqueViolation(error: unknown) {
+  const cause = (error as { cause?: { code?: string } } | null)?.cause ?? error;
+  return (cause as { code?: string } | null)?.code === "23505";
 }
 
 /** Postgres exclusion violation: the `booking_no_overlap` constraint. */
@@ -165,6 +179,60 @@ export async function deleteBookingAction(bookingId: string) {
   await db.delete(schema.booking).where(eq(schema.booking.id, bookingId)); // cascades to rows
   await deleteStoredFiles(docs.map((d) => d.storageKey));
   refresh();
+}
+
+/**
+ * Edits a guest in the property's agenda. The agenda is shared across the owner's houses, so
+ * the change shows everywhere; bookings keep pointing at the same contact.
+ */
+export async function updateContactAction(
+  propertyId: string,
+  contactId: string,
+  input: unknown,
+): Promise<Result<Contact, string>> {
+  const pid = uuid.parse(propertyId);
+  const cid = uuid.parse(contactId);
+  await authorize(pid, "contact:update");
+  const parsed = contactInputSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Revisá los datos." };
+  }
+  const fields = parsed.data;
+
+  try {
+    const result = await db.transaction(async (tx) => {
+      const property = await tx.query.property.findFirst({
+        columns: { addressBookId: true },
+        where: (p, { eq }) => eq(p.id, pid),
+      });
+      if (!property) throw new ForbiddenError();
+      const { addressBookId } = property;
+      // Same lock as booking saves, which create contacts by name in this agenda.
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${addressBookId}))`);
+      const contacts = await tx.query.contact.findMany({
+        columns: { id: true, name: true },
+        where: (c, { eq }) => eq(c.addressBookId, addressBookId),
+      });
+      if (!contacts.some((c) => c.id === cid)) throw new ForbiddenError();
+      const duplicate = duplicateNameError(contacts, cid, fields.name);
+      if (duplicate) return { ok: false as const, error: duplicate };
+
+      const [row] = await tx
+        .update(schema.contact)
+        .set(fields)
+        .where(and(eq(schema.contact.id, cid), eq(schema.contact.addressBookId, addressBookId)))
+        .returning();
+      if (!row) throw new ForbiddenError();
+      return { ok: true as const, value: toContact(row) };
+    });
+    if (result.ok) refresh();
+    return result;
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      return { ok: false, error: `Ya hay un contacto llamado ${fields.name}.` };
+    }
+    throw error;
+  }
 }
 
 /** Removes stored files after their rows are gone. A failure only leaves an orphan file. */

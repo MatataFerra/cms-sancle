@@ -10,6 +10,7 @@ import {
   saveBookingAction,
   setBookingColorAction,
   toggleExpensePendingAction,
+  updateContactAction,
 } from "./server/actions";
 import { recordPaymentAction, removePaymentAction } from "./server/payment-actions";
 
@@ -21,6 +22,8 @@ export const serverRepository: Repository = {
   removePayment: (paymentId) => removePaymentAction(paymentId),
   setBookingColor: (bookingId, color) => setBookingColorAction(bookingId, color),
   deleteBooking: (bookingId) => deleteBookingAction(bookingId),
+  updateContact: ({ propertyId, contactId, input }) =>
+    updateContactAction(propertyId, contactId, input),
   uploadDocuments: async (bookingId, type, files) => {
     const declared = files.map((file) => ({
       type,
