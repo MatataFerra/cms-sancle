@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition, type SubmitEvent } from "react";
 
 import { SearchIcon } from "@/components/icons";
-import { buttonClass } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
+import { Field, TextInput } from "@/components/ui/field";
+import { useRepository } from "@/data/hooks";
 import { bookingTotal, nights } from "@/domain/booking";
-import { contactBookings, contactStats, contactTag } from "@/domain/contacts";
+import { contactBookings, contactStats, contactTag, duplicateNameError } from "@/domain/contacts";
 import type { Contact } from "@/domain/model";
 import {
   BOOKING_BG,
@@ -15,7 +17,7 @@ import {
   bookingTextColor,
   STATUS_LABEL,
 } from "@/features/bookings/booking-style";
-import { useProperty, useMoney } from "@/features/property/property-context";
+import { useCan, useProperty, useMoney } from "@/features/property/property-context";
 import { cn } from "@/lib/cn";
 import { yearMonthOf } from "@/lib/dates";
 import { formatDateWithYear, formatDayMonth, initials, plural } from "@/lib/format";
@@ -126,7 +128,9 @@ export function ContactsScreen() {
         </div>
       </section>
 
-      {selected && <ContactCard contact={selected} avatarStyle={avatarStyle(selected)} />}
+      {selected && (
+        <ContactCard key={selected.id} contact={selected} avatarStyle={avatarStyle(selected)} />
+      )}
     </div>
   );
 }
@@ -145,39 +149,61 @@ function ContactCard({
   // Only name the house when the agenda spans more than one.
   const showProperty = new Set(data.guestStays.map((s) => s.property.slug)).size > 1;
   const firstName = contact.name.split(" ")[0] ?? contact.name;
+  const canEdit = useCan("contact:update");
+  const [editing, setEditing] = useState(false);
 
   return (
     <section
       aria-label="Ficha del contacto"
       className="flex min-w-0 flex-[999_1_560px] flex-col gap-5 rounded-[22px] border border-line bg-card p-6"
     >
-      <div className="flex flex-wrap items-center gap-[18px]">
-        <span
-          className="flex size-[72px] items-center justify-center rounded-[22px] font-display text-[26px] font-extrabold"
-          style={avatarStyle}
-        >
-          {initials(contact.name)}
-        </span>
-        <div className="min-w-0 flex-[1_1_220px]">
-          <h2 className="font-display text-[30px] leading-tight font-extrabold tracking-[-0.02em]">
-            {contact.name}
-          </h2>
-          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
-            {contact.phone && <a href={`tel:${contact.phone}`}>{contact.phone}</a>}
-            {contact.email && <a href={`mailto:${contact.email}`}>{contact.email}</a>}
-            {contact.city && <span className="text-ink-3">{contact.city}</span>}
+      {editing ? (
+        <ContactEditForm
+          contact={contact}
+          avatarStyle={avatarStyle}
+          onDone={() => {
+            setEditing(false);
+          }}
+        />
+      ) : (
+        <div className="flex flex-wrap items-center gap-[18px]">
+          <span
+            className="flex size-[72px] items-center justify-center rounded-[22px] font-display text-[26px] font-extrabold"
+            style={avatarStyle}
+          >
+            {initials(contact.name)}
+          </span>
+          <div className="min-w-0 flex-[1_1_220px]">
+            <h2 className="font-display text-[30px] leading-tight font-extrabold tracking-[-0.02em]">
+              {contact.name}
+            </h2>
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
+              {contact.phone && <a href={`tel:${contact.phone}`}>{contact.phone}</a>}
+              {contact.email && <a href={`mailto:${contact.email}`}>{contact.email}</a>}
+              {contact.city && <span className="text-ink-3">{contact.city}</span>}
+            </div>
           </div>
+          <Link
+            href={routes.newBooking(property.slug)}
+            className={buttonClass({
+              variant: "ink",
+              className: "rounded-full px-[18px] no-underline",
+            })}
+          >
+            Nueva reserva para {firstName}
+          </Link>
+          {canEdit && (
+            <Button
+              className="rounded-full px-[18px]"
+              onClick={() => {
+                setEditing(true);
+              }}
+            >
+              Editar
+            </Button>
+          )}
         </div>
-        <Link
-          href={routes.newBooking(property.slug)}
-          className={buttonClass({
-            variant: "ink",
-            className: "rounded-full px-[18px] no-underline",
-          })}
-        >
-          Nueva reserva para {firstName}
-        </Link>
-      </div>
+      )}
 
       <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
         <Metric label="Estadías" value={String(stats.stays)} />
@@ -230,6 +256,115 @@ function ContactCard({
         </div>
       </div>
     </section>
+  );
+}
+
+function ContactEditForm({
+  contact,
+  avatarStyle,
+  onDone,
+}: {
+  contact: Contact;
+  avatarStyle: React.CSSProperties;
+  onDone: () => void;
+}) {
+  const repository = useRepository();
+  const { property, data } = useProperty();
+  const [name, setName] = useState(contact.name);
+  const [phone, setPhone] = useState(contact.phone ?? "");
+  const [email, setEmail] = useState(contact.email ?? "");
+  const [city, setCity] = useState(contact.city ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  const submit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const duplicate = duplicateNameError(data.contacts, contact.id, name);
+    if (duplicate) {
+      setError(duplicate);
+      return;
+    }
+    startTransition(async () => {
+      const result = await repository.updateContact({
+        propertyId: property.id,
+        contactId: contact.id,
+        input: { name, phone, email, city },
+      });
+      // Close inside the transition so it commits with the refreshed contact, not before it.
+      startTransition(() => {
+        if (result.ok) onDone();
+        else setError(result.error);
+      });
+    });
+  };
+
+  return (
+    <form onSubmit={submit} className="flex flex-wrap items-start gap-[18px]" noValidate>
+      <span
+        className="flex size-[72px] flex-none items-center justify-center rounded-[22px] font-display text-[26px] font-extrabold"
+        style={avatarStyle}
+      >
+        {initials(name || contact.name)}
+      </span>
+      <div className="flex min-w-0 flex-[1_1_280px] flex-col gap-3">
+        <h2 className="font-display text-xl font-extrabold">Editar contacto</h2>
+        <Field label="Nombre">
+          <TextInput
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+            }}
+            required
+            autoComplete="off"
+            autoFocus
+          />
+        </Field>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3">
+          <Field label="Teléfono">
+            <TextInput
+              type="tel"
+              value={phone}
+              onChange={(e) => {
+                setPhone(e.target.value);
+              }}
+              autoComplete="off"
+            />
+          </Field>
+          <Field label="Email">
+            <TextInput
+              type="email"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+              }}
+              autoComplete="off"
+            />
+          </Field>
+          <Field label="Ciudad">
+            <TextInput
+              value={city}
+              onChange={(e) => {
+                setCity(e.target.value);
+              }}
+              autoComplete="off"
+            />
+          </Field>
+        </div>
+        {error && (
+          <p role="alert" className="text-[13px] text-danger-fg">
+            {error}
+          </p>
+        )}
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button onClick={onDone} disabled={pending}>
+            Cancelar
+          </Button>
+          <Button type="submit" variant="ink" disabled={pending}>
+            {pending ? "Guardando…" : "Guardar"}
+          </Button>
+        </div>
+      </div>
+    </form>
   );
 }
 
