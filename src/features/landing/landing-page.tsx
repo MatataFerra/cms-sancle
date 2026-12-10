@@ -80,7 +80,9 @@ export function LandingPage() {
           </header>
 
           <div className="flex flex-wrap justify-between gap-3 text-xs font-semibold tracking-[0.14em] text-ink-2 uppercase">
-            <span>Alquileres de temporada · Reservas · Cobros · Gastos · Huéspedes</span>
+            <span>
+              Software para alquileres temporarios · Reservas · Cobros · Gastos · Huéspedes
+            </span>
             <span>36°21′ S · 56°43′ O · Hecho en San Clemente del Tuyú</span>
           </div>
 

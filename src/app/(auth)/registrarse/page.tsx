@@ -9,7 +9,14 @@ import { AuthFallback, AuthHeading } from "@/features/auth/auth-ui";
 import { SignUpForm } from "@/features/auth/sign-up-form";
 import { routes } from "@/lib/routes";
 
-export const metadata: Metadata = { title: "Crear cuenta" };
+export const metadata: Metadata = {
+  title: "Crear cuenta",
+  description:
+    "Creá tu cuenta en Sancle y administrá las reservas, cobros, gastos y huéspedes de tu alquiler temporario.",
+  // Sign-up is open, so it's the second door worth finding (and it's in the sitemap).
+  robots: { index: true, follow: true },
+  alternates: { canonical: "/registrarse" },
+};
 
 async function SignUp({
   searchParams,
