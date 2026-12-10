@@ -5,6 +5,7 @@ import { plainDateSchema } from "@/lib/date-schemas";
 import { findOverlap, isGuestBooking, nextBookingCode } from "./booking";
 
 export { adjacentStays } from "./booking";
+import { emptyToNull, optionalEmail, optionalTrimmed } from "./contact-input";
 import { findContactByName } from "./contacts";
 import {
   bookingColorSchema,
@@ -17,17 +18,11 @@ import {
 
 /** Form payload shared by the booking form (client) and the save command (server later). */
 
-/** Blank optional text is stored as null. */
-const emptyToNull = (value: string | null) => (value === null || value === "" ? null : value);
-
 const amount = (label: string) =>
   z
     .int(`${label}: ingresá un monto en pesos, sin decimales.`)
     .min(0, `${label}: no puede ser negativo.`)
     .max(MAX_AMOUNT, `${label}: el monto es demasiado grande.`);
-
-// Accepts "" or null so already-parsed input (client → server action) parses again.
-const optionalTrimmed = z.string().trim().max(200).nullable().transform(emptyToNull);
 
 const common = {
   checkIn: plainDateSchema,
@@ -48,10 +43,7 @@ const guestBookingInput = z.object({
     .min(1, "Falta el nombre del huésped titular.")
     .max(MAX_NAME_LENGTH, "El nombre es muy largo."),
   phone: optionalTrimmed,
-  email: z
-    .union([z.literal(""), z.email("El email no es válido.")])
-    .nullable()
-    .transform(emptyToNull),
+  email: optionalEmail,
   nightlyRate: amount("Precio por noche"),
   deposit: amount("Seña"),
   customTotal: amount("Total acordado").nullable(),

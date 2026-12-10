@@ -17,6 +17,16 @@ export function findContactByName<T extends Pick<Contact, "name">>(
   return contacts.find((c) => normalizeName(c.name) === target);
 }
 
+/** Error message when renaming a contact would collide with another one in the agenda. */
+export function duplicateNameError(
+  contacts: readonly Pick<Contact, "id" | "name">[],
+  contactId: string,
+  name: string,
+): string | null {
+  const other = findContactByName(contacts, name);
+  return other && other.id !== contactId ? `Ya hay un contacto llamado ${other.name}.` : null;
+}
+
 export function contactBookings<T extends Pick<Booking, "contactId" | "checkIn" | "checkOut">>(
   contactId: string,
   bookings: readonly T[],

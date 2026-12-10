@@ -1,6 +1,14 @@
 import type { BookingInput, BookingSaveError } from "@/domain/booking-input";
 import type { BookingColor } from "@/domain/colors";
-import type { Booking, DocumentType, Expense, ExpenseInput, PaymentInput } from "@/domain/model";
+import type { ContactInput } from "@/domain/contact-input";
+import type {
+  Booking,
+  Contact,
+  DocumentType,
+  Expense,
+  ExpenseInput,
+  PaymentInput,
+} from "@/domain/model";
 
 export type Result<T, E = never> = { ok: true; value: T } | { ok: false; error: E };
 
@@ -29,6 +37,13 @@ export type Repository = {
     files: File[],
   ): Promise<Result<{ saved: number }, string>>;
   removeDocument(documentId: string): Promise<void>;
+
+  /** Edits a guest; fails with a message when the name is taken or the input is invalid. */
+  updateContact(args: {
+    propertyId: string;
+    contactId: string;
+    input: ContactInput;
+  }): Promise<Result<Contact, string>>;
 
   createExpense(propertyId: string, input: ExpenseInput): Promise<Expense>;
   toggleExpensePending(expenseId: string): Promise<void>;
