@@ -14,9 +14,11 @@ import { MAX_PASSWORD, MIN_PASSWORD } from "@/domain/account";
 import { isThrowawayEmail, THROWAWAY_EMAIL_MESSAGE } from "@/domain/email";
 import { MAX_NAME_LENGTH } from "@/domain/vocabulary";
 import * as schema from "@/db/schema";
+import { ExistingAccountEmail } from "@/emails/existing-account-email";
 import { ResetPasswordEmail } from "@/emails/reset-password-email";
 import { VerifyEmail } from "@/emails/verify-email";
 import { env } from "@/env";
+import { routes } from "@/lib/routes";
 
 import { sendEmail } from "./email";
 import { INVITATION_HEADER } from "./invitation-proof";
@@ -176,6 +178,24 @@ export const auth = betterAuth({
     requireEmailVerification: true,
     revokeSessionsOnPasswordReset: true,
     resetPasswordTokenExpiresIn: 60 * 60,
+    // Signing up with an email that already has an account answers "te llega un mail" like any
+    // other sign-up (it mustn't reveal which emails exist), so the mail has to actually come:
+    // a new confirmation link if it was never confirmed, or a note that the account exists.
+    onExistingUserSignUp: async ({ user }) => {
+      if (!user.emailVerified) {
+        await auth.api.sendVerificationEmail({ body: { email: user.email } });
+        return;
+      }
+      if (!(await withinAuthMailQuota(user.email))) return;
+      await sendEmail({
+        to: user.email,
+        subject: "Ya tenés una cuenta",
+        template: ExistingAccountEmail({
+          name: user.name,
+          url: new URL(routes.signIn(), env.BETTER_AUTH_URL).toString(),
+        }),
+      });
+    },
     sendResetPassword: async ({ user, url }) => {
       if (!(await withinAuthMailQuota(user.email))) return;
       await sendEmail({
