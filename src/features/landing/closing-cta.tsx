@@ -22,12 +22,12 @@ export function ClosingCta() {
             La temporada ya empezó.
           </h2>
           <p className="mt-2 mb-0 text-base text-on-inverse-muted">
-            Entrá para ver quién llega esta semana, o pedí acceso para tu propiedad.
+            Entrá para ver quién llega esta semana, o creá tu cuenta para tu propiedad.
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
           <OutlineLink href={routes.signUp()} tone="inverse">
-            Pedir acceso
+            Crear cuenta
           </OutlineLink>
           <SignInCta className="shadow-none" />
         </div>

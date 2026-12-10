@@ -70,6 +70,12 @@ export function LandingPage() {
                 Qué hace
               </a>
               <Link
+                href={routes.guides()}
+                className={`flex h-11 items-center rounded-full px-3.5 text-[15px] font-medium text-ink no-underline hover:bg-hover ${landingFocus}`}
+              >
+                Guías
+              </Link>
+              <Link
                 href={routes.signIn()}
                 className={`flex h-12 items-center gap-2.5 rounded-full bg-inverse px-[22px] text-[15px] font-semibold text-on-inverse no-underline hover:bg-inverse-raised hover:text-on-inverse ${landingFocus}`}
               >
@@ -120,7 +126,7 @@ export function LandingPage() {
               <p className="m-0 text-sm text-ink-3">
                 ¿Todavía no tenés cuenta?{" "}
                 <Link href={routes.signUp()} className={`font-semibold ${landingFocus}`}>
-                  Pedí acceso
+                  Creá tu cuenta
                 </Link>
               </p>
             </div>

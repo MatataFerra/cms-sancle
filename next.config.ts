@@ -1,3 +1,4 @@
+import createMDX from "@next/mdx";
 import type { NextConfig } from "next";
 
 import "./src/env";
@@ -48,4 +49,7 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+/** The guides (`src/content/guias/*.mdx`) are imported as components; no MDX pages. */
+const withMDX = createMDX({});
+
+export default withMDX(nextConfig);
