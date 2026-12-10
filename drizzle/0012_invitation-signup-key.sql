@@ -1,0 +1,1 @@
+ALTER TABLE "invitation" ADD COLUMN "signup_key_hash" text;

@@ -19,13 +19,13 @@ import { GoogleButton } from "./google-button";
 export function SignUpForm({
   next,
   email,
-  invitationId,
+  invitationKey,
   googleEnabled,
 }: {
   next: string;
   email: string | null;
-  /** The id from the invitation link: proves the mailbox, so the server accepts the sign-up. */
-  invitationId: string | null;
+  /** The sign-up key from the emailed link: proves the mailbox, so the server accepts it. */
+  invitationKey: string | null;
   googleEnabled: boolean;
 }) {
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +52,7 @@ export function SignUpForm({
         // Where the verification link lands after confirming.
         callbackURL: next,
       },
-      { headers: invitationId ? { [INVITATION_HEADER]: invitationId } : {} },
+      { headers: invitationKey ? { [INVITATION_HEADER]: invitationKey } : {} },
     );
     setPending(false);
     if (error) {
@@ -80,7 +80,7 @@ export function SignUpForm({
       >
         Si ese email está habilitado, te llega un enlace para confirmarlo y entrar. Vence en 24
         horas.{" "}
-        {invitationId
+        {invitationKey
           ? "Si no llega, pedile al propietario que te reenvíe la invitación."
           : "Si te invitaron, creá la cuenta desde el enlace del email de invitación."}
       </AuthSent>

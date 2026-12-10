@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { isGoogleEnabled } from "@/auth/auth";
-import { getFreshSession } from "@/auth/current-user";
+import { getSession } from "@/auth/current-user";
 import { findInvitation } from "@/data/server/invitations";
 import { AuthFallback, AuthHeading } from "@/features/auth/auth-ui";
 import { SignUpForm } from "@/features/auth/sign-up-form";
@@ -16,12 +16,12 @@ async function SignUp({
 }: {
   searchParams: PageProps<"/registrarse">["searchParams"];
 }) {
-  const { invitacion } = await searchParams;
+  const { invitacion, clave } = await searchParams;
   const found = typeof invitacion === "string" ? await findInvitation(invitacion) : null;
   // An expired link reveals nothing and can't be used to register.
   const invitation = found?.expired ? null : found;
   const next = invitation ? routes.invitation(invitation.id) : routes.properties();
-  if (await getFreshSession()) redirect(next);
+  if (await getSession()) redirect(next);
 
   return (
     <>
@@ -39,7 +39,7 @@ async function SignUp({
       <SignUpForm
         next={next}
         email={invitation?.email ?? null}
-        invitationId={invitation?.id ?? null}
+        invitationKey={invitation && typeof clave === "string" ? clave : null}
         googleEnabled={isGoogleEnabled}
       />
     </>

@@ -231,6 +231,11 @@ export const invitation = pgTable(
      * accepted once for every property in it.
      */
     batchId: uuid("batch_id").notNull(),
+    /**
+     * sha256 of the sign-up key that only travels in the emailed link (`?clave=`). Unlike the
+     * batch id, the inviter never sees it, so holding it proves the invitee's mailbox.
+     */
+    signupKeyHash: text("signup_key_hash"),
     invitedBy: text("invited_by")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
@@ -244,6 +249,17 @@ export const invitation = pgTable(
     check("invitation_email_lowercase", sql`${t.email} = lower(${t.email})`),
   ],
 );
+
+/**
+ * Usage counters for things that cost us something (outgoing email, password checks): one row
+ * per key, a fixed window, bumped with a single atomic upsert (src/data/server/quota.ts).
+ * Unlike rows the user can delete or rewrite, a counter can't be reset by cancelling.
+ */
+export const quota = pgTable("quota", {
+  key: text("key").primaryKey(),
+  count: integer("count").notNull(),
+  windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+});
 
 export const invitationRelations = relations(invitation, ({ one }) => ({
   property: one(property, { fields: [invitation.propertyId], references: [property.id] }),

@@ -139,12 +139,20 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 - **Served by the app, not by signed URLs:** `/api/propiedades/[id]/foto/[photoId]` checks membership and answers with an immutable private cache. A new upload gets a new id, so each photo downloads once; a signed URL would change on every visit.
 
 ## Deactivating an account
-- `user.disabled_at`, checked by `getCurrentUser()` against the database once per request (not from the session, whose cookie cache lags up to 5 minutes). While it's set, every screen and action sends you to `/cuenta/reactivar`; signing in again and confirming clears it.
+- `user.disabled_at`, checked by `getCurrentUser()` against the database once per request (sessions aren't cached in the cookie, see below). While it's set, every screen and action sends you to `/cuenta/reactivar`; signing in again and confirming clears it.
 - Deactivating signs out every session. It's refused while you're the only owner of a property other people work on, so no property is left without someone who can manage it.
 - It isn't deletion: account deletion is still by email, as the legal texts say.
 
 ## Changing the password
 - **Only from the account screen, confirmed by email.** better-auth's `/change-password` (and `/change-email`) are turned off with `disabledPaths`, so a stolen session can't change the password through the API.
-- The account screen checks the current password (5 wrong tries lock it for 15 minutes) and emails a link valid for 1 hour. The new password is kept only as its hash, next to the hash of the link's code, in the `verification` table; one pending change per user, one email per minute.
+- The account screen checks the current password (5 tries per 15 minutes, counted atomically before checking) and emails a link valid for 1 hour. The new password is kept only as its hash, next to the hash of the link's code, in the `verification` table; one pending change per user, one email per minute.
 - The link works only for the same signed-in user and only after tapping "Confirmar" (mail scanners open links on their own). It applies the new password and signs out every other session. "No fui yo" drops the pending change.
 - "¿Olvidaste tu contraseña?" stays: it's already confirmed by email and is the way back in for someone who forgot it.
+
+## Security hardening after the second audit
+- **Sign-up proof is a key only the invitee's mailbox has.** Each invitation email carries a random key (`/invitacion/<batch>?clave=<key>`), stored as its sha256 in `invitation.signup_key_hash`. The sign-up form sends it in `x-sancle-invitation`. The batch id alone no longer works, because the inviter sees it in the team screen and could register the invitee's address with their own password.
+- **Confirming the email discards whatever came before the proof.** `emailVerification.beforeEmailVerification` deletes the user's non-password links (a Google account whose email Google hadn't verified) and sessions. An allowlisted email that signs up without an invitation key is marked `unproven-signup:<email>`; its password is deleted on confirmation too, and the owner then sets one with "¿Olvidaste tu contraseña?".
+- **No session cookie cache.** Every request checks the session in the database, so signing out, resetting or changing the password, and deactivating take effect immediately.
+- **Counters that can't be reset (`quota` table, one atomic upsert).** Invitations: 30 per inviter per day, 3 per recipient per hour and 10 per day. Reset and confirmation emails: 3 per recipient per hour and 6 per day; over that, nothing is sent and the response doesn't change. All email: 90 per day, so abuse can't use up the monthly Resend plan (3,000).
+- better-auth's `/verify-password` and `/unlink-account` are off as well: the app doesn't use them.
+- When someone removes themselves from a property whose agenda they hold, the agenda moves to another owner (`agendaHeir`). It never stays with the person leaving.

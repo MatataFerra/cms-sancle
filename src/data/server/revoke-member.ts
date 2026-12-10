@@ -5,6 +5,7 @@ import { v7 as uuidv7 } from "uuid";
 
 import { db, type Tx } from "@/db/client";
 import * as schema from "@/db/schema";
+import { agendaHeir } from "@/domain/agenda";
 import type { MemberRole } from "@/domain/permissions";
 
 type RevokeResult = { ok: true } | { ok: false; error: string };
@@ -16,8 +17,9 @@ type RevokeResult = { ok: true } | { ok: false; error: string };
  *   "at least one owner" check;
  * - invitations to the property that the removed person sent, or that are addressed to them,
  *   are deleted (otherwise the next sign-in would turn them back into a membership);
- * - if the property used the removed person's agenda, it moves to `newAgendaHolder` (the owner
- *   doing the removal), taking only the guests of its own bookings.
+ * - if the property used the removed person's agenda, it moves to an owner who stays — the
+ *   one doing the removal, or another owner when people remove themselves — taking only the
+ *   guests of its own bookings.
  *
  * `refuseRole` refuses the removal when the target has a role the caller can't remove here.
  */
@@ -73,7 +75,10 @@ export async function revokeMembership({
       );
 
     if (property.addressBookId === userId) {
-      await moveAgenda(tx, propertyId, userId, newAgendaHolder);
+      const heir = agendaHeir(members, userId, newAgendaHolder);
+      // Unreachable while the "at least one owner" check above holds; never keep the agenda.
+      if (!heir) throw new Error("No owner left to hold the property's agenda.");
+      await moveAgenda(tx, propertyId, userId, heir);
     }
     return { ok: true };
   });
