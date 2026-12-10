@@ -9,8 +9,11 @@ export const emptyToNull = (value: string | null) =>
 // Accepts "" or null so already-parsed input (client → server action) parses again.
 export const optionalTrimmed = z.string().trim().max(200).nullable().transform(emptyToNull);
 
+// Trimmed first: pasted or autofilled emails often carry a trailing space.
 export const optionalEmail = z
-  .union([z.literal(""), z.email("El email no es válido.")])
+  .string()
+  .trim()
+  .pipe(z.union([z.literal(""), z.email("El email no es válido.")]))
   .nullable()
   .transform(emptyToNull);
 

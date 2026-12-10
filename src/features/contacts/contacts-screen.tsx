@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, useTransition, type SubmitEvent } from "react";
+import { useEffect, useRef, useState, useTransition, type SubmitEvent } from "react";
 
 import { SearchIcon } from "@/components/icons";
 import { Button, buttonClass } from "@/components/ui/button";
@@ -151,6 +151,15 @@ function ContactCard({
   const firstName = contact.name.split(" ")[0] ?? contact.name;
   const canEdit = useCan("contact:update");
   const [editing, setEditing] = useState(false);
+  const editButton = useRef<HTMLButtonElement>(null);
+  const returnFocus = useRef(false);
+  // The form unmounts on save or cancel: hand keyboard focus back to "Editar".
+  useEffect(() => {
+    if (!editing && returnFocus.current) {
+      returnFocus.current = false;
+      editButton.current?.focus();
+    }
+  }, [editing]);
 
   return (
     <section
@@ -162,6 +171,7 @@ function ContactCard({
           contact={contact}
           avatarStyle={avatarStyle}
           onDone={() => {
+            returnFocus.current = true;
             setEditing(false);
           }}
         />
@@ -194,6 +204,7 @@ function ContactCard({
           </Link>
           {canEdit && (
             <Button
+              ref={editButton}
               className="rounded-full px-[18px]"
               onClick={() => {
                 setEditing(true);

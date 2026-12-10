@@ -20,6 +20,16 @@ describe("contactInputSchema", () => {
     expect(result.error?.issues[0]?.message).toBe("Falta el nombre.");
   });
 
+  it("trims a pasted email before checking it", () => {
+    expect(
+      contactInputSchema.parse({ name: "Ana", phone: null, email: " ana@x.com ", city: null })
+        .email,
+    ).toBe("ana@x.com");
+    expect(
+      contactInputSchema.parse({ name: "Ana", phone: null, email: "   ", city: null }).email,
+    ).toBeNull();
+  });
+
   it("rejects an invalid email", () => {
     const result = contactInputSchema.safeParse({
       name: "Ana",
