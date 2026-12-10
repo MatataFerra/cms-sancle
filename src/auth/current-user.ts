@@ -11,20 +11,12 @@ import { auth } from "./auth";
 
 export type CurrentUser = { id: string; name: string; email: string; emailVerified: boolean };
 
-/** The session for this request (deduplicated per render), or null when signed out. */
-export const getSession = cache(async () => auth.api.getSession({ headers: await headers() }));
-
 /**
- * The session checked against the database, skipping the 5-minute cookie cache. For the
- * signed-out screens, which redirect when you're already in: a cached session can outlive a
- * revoked one (password reset) and send you back and forth between /ingresar and the app.
+ * The session for this request (deduplicated per render), or null when signed out. Always
+ * checked against the database (better-auth's cookie cache is off), so a revoked session
+ * stops authorizing on the very next request.
  */
-export async function getFreshSession() {
-  return auth.api.getSession({
-    headers: await headers(),
-    query: { disableCookieCache: true },
-  });
-}
+export const getSession = cache(async () => auth.api.getSession({ headers: await headers() }));
 
 /**
  * The signed-in user. Redirects to /ingresar when there's no valid session — every data
@@ -48,10 +40,7 @@ export async function getAccountOwner(): Promise<CurrentUser> {
   return { id, name, email, emailVerified };
 }
 
-/**
- * When the account was deactivated, or null. Read from the database once per request, not
- * from the session: its cookie cache could say "deactivated" for minutes after reactivating.
- */
+/** When the account was deactivated, or null. Read from the database once per request. */
 export const disabledAt = cache(async (userId: string): Promise<Date | null> => {
   const row = await db.query.user.findFirst({
     columns: { disabledAt: true },

@@ -46,6 +46,9 @@ export const routes = {
   team: () => "/equipo",
   account: () => "/cuenta",
   reactivateAccount: () => "/cuenta/reactivar",
+  /** Where the email confirmation link lands: the new account picks its password. */
+  choosePassword: (next?: string | null) =>
+    withQuery("/cuenta/elegir-contrasena", { volver: next }),
   confirmPasswordChange: (code: string) => withQuery("/cuenta/contrasena", { codigo: code }),
   properties: () => "/propiedades",
   newProperty: () => "/propiedades/nueva",

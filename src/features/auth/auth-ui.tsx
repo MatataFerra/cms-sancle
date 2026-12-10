@@ -218,7 +218,7 @@ export function authErrorMessage(error: { code?: string; message?: string; statu
       return "El enlace venció o ya se usó. Pedí uno nuevo.";
     default:
       if (error.status === 429) return "Demasiados intentos. Esperá un minuto y probá de nuevo.";
-      // Messages we raise ourselves (allowlist) are already in Spanish.
+      // Messages we raise ourselves (sign-up hooks) are already in Spanish.
       if (error.status === 403 && error.message) return error.message;
       return "No pudimos completar el pedido. Probá de nuevo.";
   }

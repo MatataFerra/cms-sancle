@@ -22,40 +22,18 @@ import { env } from "@/env";
 import { MAX_PASSWORD, MIN_PASSWORD } from "@/domain/account";
 import { routes } from "@/lib/routes";
 
+import { consumeQuota, MINUTE } from "./quota";
+
 export type PasswordChangeResult = { ok: true } | { ok: false; error: string };
 
-const RESEND_AFTER_MS = 60 * 1000;
-const MAX_FAILURES = 5;
-const FAILURE_WINDOW_MS = 15 * 60 * 1000;
+/** Current-password checks per user: guessing it is capped like signing in. */
+const MAX_ATTEMPTS = 5;
+const ATTEMPT_WINDOW_MS = 15 * MINUTE;
 
 const requestSchema = z.object({
   current: z.string().min(1).max(MAX_PASSWORD),
   next: z.string().min(MIN_PASSWORD).max(MAX_PASSWORD),
 });
-
-const failuresKey = (userId: string) => `password-change-failures:${userId}`;
-
-/** Wrong current passwords in the last 15 minutes: guessing it is capped like signing in. */
-async function failures(userId: string): Promise<number> {
-  const row = await db.query.verification.findFirst({
-    columns: { value: true, expiresAt: true },
-    where: eq(schema.verification.identifier, failuresKey(userId)),
-  });
-  return row && row.expiresAt.getTime() > Date.now() ? Number(row.value) : 0;
-}
-
-async function recordFailure(userId: string, count: number) {
-  const identifier = failuresKey(userId);
-  await db.transaction(async (tx) => {
-    await tx.delete(schema.verification).where(eq(schema.verification.identifier, identifier));
-    await tx.insert(schema.verification).values({
-      id: randomUUID(),
-      identifier,
-      value: String(count),
-      expiresAt: new Date(Date.now() + FAILURE_WINDOW_MS),
-    });
-  });
-}
 
 /**
  * Step 1: checks the current password and emails a confirmation link. Nothing changes until
@@ -74,13 +52,12 @@ export async function requestPasswordChangeAction(input: unknown): Promise<Passw
   const stored = await credentialHash(user.id);
   if (!stored) return { ok: false, error: "Tu cuenta entra con Google y no tiene contraseña." };
 
-  const failed = await failures(user.id);
-  if (failed >= MAX_FAILURES) {
+  // Counted before checking, in one atomic step, so parallel requests can't each get a guess.
+  if (!(await consumeQuota(`password-check:${user.id}`, MAX_ATTEMPTS, ATTEMPT_WINDOW_MS))) {
     return { ok: false, error: "Demasiados intentos. Probá de nuevo en 15 minutos." };
   }
   const context = await auth.$context;
   if (!(await context.password.verify({ hash: stored, password: current }))) {
-    await recordFailure(user.id, failed + 1);
     return { ok: false, error: "La contraseña actual no es correcta." };
   }
   if (current === next) {
@@ -88,11 +65,7 @@ export async function requestPasswordChangeAction(input: unknown): Promise<Passw
   }
 
   const key = passwordChangeKey(user.id);
-  const pending = await db.query.verification.findFirst({
-    columns: { createdAt: true },
-    where: eq(schema.verification.identifier, key),
-  });
-  if (pending && Date.now() - pending.createdAt.getTime() < RESEND_AFTER_MS) {
+  if (!(await consumeQuota(`password-change-mail:${user.id}`, 1, MINUTE))) {
     return {
       ok: false,
       error: "Te mandamos un mail hace un momento. Esperá un minuto para pedir otro.",
@@ -106,9 +79,6 @@ export async function requestPasswordChangeAction(input: unknown): Promise<Passw
   });
   await db.transaction(async (tx) => {
     await tx.delete(schema.verification).where(eq(schema.verification.identifier, key));
-    await tx
-      .delete(schema.verification)
-      .where(eq(schema.verification.identifier, failuresKey(user.id)));
     await tx.insert(schema.verification).values({
       id: randomUUID(),
       identifier: key,
@@ -162,4 +132,36 @@ export async function cancelPasswordChangeAction(): Promise<void> {
   await db
     .delete(schema.verification)
     .where(eq(schema.verification.identifier, passwordChangeKey(user.id)));
+}
+
+/**
+ * A new account's first password, right after confirming the email (the confirmation link signs
+ * you in). Also lets someone who signs in with Google add one. Only while there's none yet:
+ * changing an existing password goes through requestPasswordChangeAction.
+ */
+export async function choosePasswordAction(input: unknown): Promise<PasswordChangeResult> {
+  const user = await getCurrentUser();
+  const parsed = z.string().min(MIN_PASSWORD).max(MAX_PASSWORD).safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: `La contraseña tiene que tener entre ${String(MIN_PASSWORD)} y ${String(MAX_PASSWORD)} caracteres.`,
+    };
+  }
+  if (await credentialHash(user.id)) {
+    return { ok: false, error: "Tu cuenta ya tiene contraseña. Cambiala desde tu cuenta." };
+  }
+  const context = await auth.$context;
+  const password = await context.password.hash(parsed.data);
+  await db
+    .insert(schema.account)
+    .values({
+      id: randomUUID(),
+      accountId: user.id,
+      providerId: "credential",
+      userId: user.id,
+      password,
+    })
+    .onConflictDoNothing();
+  return { ok: true };
 }

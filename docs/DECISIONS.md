@@ -6,7 +6,7 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 - **Multi-owner CMS** (overrides spec's single owner): each account can own N properties; each property has separate calendar/screens and its own members.
 - **Roles per property:** `owner` (everything) and `admin` (operates bookings, contacts, documents, expenses; sees rates and balances but **not** monthly income/net/margin; cannot delete or manage members/property). Encoded in a pure `can(role, action)`.
 - Contacts and the booking `code` sequence are **per property**.
-- Sign-up by **allowlist** (`AUTH_ALLOWED_EMAILS`), opened later with a flag; admins join by email invitation.
+- Sign-up was by **allowlist** at first; since 2026-12-10 it's **open** (see "Open sign-up" below). Admins still join by email invitation.
 
 ## Stack
 - Next.js 16 App Router (Cache Components on), React Compiler, TypeScript strict, Node **26** everywhere (`.nvmrc`, `engines`, CI, Vercel), pnpm 12.
@@ -47,8 +47,8 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 ## Auth (stage 4b)
 - better-auth runs inside the app (Drizzle adapter, our tables) with email/password and Google. Google only shows when its credentials are set.
 - **No organization plugin** (supersedes the earlier plan): properties, members and invitations are our own tables, so `can(role, action)` stays the single permission model and the URL slug (not an "active organization" in the session) picks the property.
-- Sign-up is closed: a `user.create.before` hook only lets through emails in `AUTH_ALLOWED_EMAILS` or with a live invitation.
-- Email/password accounts must **verify their email** before signing in, so nobody can register an allowlisted or invited address they don't own. Sign-up always answers "si el email está habilitado, te llega un mail", which doesn't reveal which emails are allowed or taken.
+- Sign-up is open to any real mailbox; a `user.create.before` hook rejects disposable domains (`AUTH_ALLOWED_EMAILS` only skips that check now).
+- Email/password accounts must **verify their email** before signing in; the password is chosen only after that (see "Open sign-up"), so nobody can hold an address they don't own.
 - Invitations: owners invite by email with a role; the link (`/invitacion/[id]`, 7 days) only works for a signed-in user with that same email. Accepting creates the membership and deletes the invitation. A property always keeps at least one owner.
 - `src/proxy.ts` only checks for the session cookie (fast redirect to `/ingresar`). The real check is `getCurrentUser()` in every query and Server Action. `?volver=` is restricted to same-site paths.
 - Emails use Resend + React Email. Without `RESEND_API_KEY`, development prints them to the server log. Until there's a verified domain, Resend's test sender only delivers to the account owner's address.
@@ -139,12 +139,21 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 - **Served by the app, not by signed URLs:** `/api/propiedades/[id]/foto/[photoId]` checks membership and answers with an immutable private cache. A new upload gets a new id, so each photo downloads once; a signed URL would change on every visit.
 
 ## Deactivating an account
-- `user.disabled_at`, checked by `getCurrentUser()` against the database once per request (not from the session, whose cookie cache lags up to 5 minutes). While it's set, every screen and action sends you to `/cuenta/reactivar`; signing in again and confirming clears it.
+- `user.disabled_at`, checked by `getCurrentUser()` against the database once per request (sessions aren't cached in the cookie, see below). While it's set, every screen and action sends you to `/cuenta/reactivar`; signing in again and confirming clears it.
 - Deactivating signs out every session. It's refused while you're the only owner of a property other people work on, so no property is left without someone who can manage it.
 - It isn't deletion: account deletion is still by email, as the legal texts say.
 
 ## Changing the password
 - **Only from the account screen, confirmed by email.** better-auth's `/change-password` (and `/change-email`) are turned off with `disabledPaths`, so a stolen session can't change the password through the API.
-- The account screen checks the current password (5 wrong tries lock it for 15 minutes) and emails a link valid for 1 hour. The new password is kept only as its hash, next to the hash of the link's code, in the `verification` table; one pending change per user, one email per minute.
+- The account screen checks the current password (5 tries per 15 minutes, counted atomically before checking) and emails a link valid for 1 hour. The new password is kept only as its hash, next to the hash of the link's code, in the `verification` table; one pending change per user, one email per minute.
 - The link works only for the same signed-in user and only after tapping "Confirmar" (mail scanners open links on their own). It applies the new password and signs out every other session. "No fui yo" drops the pending change.
 - "¿Olvidaste tu contraseña?" stays: it's already confirmed by email and is the way back in for someone who forgot it.
+
+## Security hardening after the second audit
+- **Open sign-up, password chosen after confirming (2026-12-10).** Anyone can create an account; an invitation is a separate thing (it adds you to a property). The form asks only name and email (it sends a random throwaway password, since better-auth requires one). The confirmation link signs you in and lands on `/cuenta/elegir-contrasena`, which sets the first password only while the account has none. This replaced the invitation sign-up key (`signup_key_hash`, dropped in migration 0013).
+- **Confirming the email discards everything set before it.** `emailVerification.beforeEmailVerification` deletes all the user's accounts (the throwaway password, a Google link whose email Google hadn't verified) and sessions. Whoever registers someone else's address first gains nothing: only the mailbox owner can confirm and then choose the password.
+- **No session cookie cache.** Every request checks the session in the database, so signing out, resetting or changing the password, and deactivating take effect immediately.
+- **Counters that can't be reset (`quota` table, one atomic upsert).** Invitations: 30 per inviter per day, 3 per recipient per hour and 10 per day. Reset and confirmation emails: 3 per recipient per hour and 6 per day; over that, nothing is sent and the response doesn't change. All email: 90 per day, so abuse can't use up the monthly Resend plan (3,000).
+- better-auth's `/verify-password` and `/unlink-account` are off as well: the app doesn't use them.
+- When someone removes themselves from a property whose agenda they hold, the agenda moves to another owner (`agendaHeir`). It never stays with the person leaving.
+- Signing up with an email that already has an account answers the same as a new sign-up (no account enumeration) and mails the owner: a new confirmation link if it was never confirmed, otherwise "Ya tenés una cuenta".

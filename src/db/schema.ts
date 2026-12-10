@@ -245,6 +245,17 @@ export const invitation = pgTable(
   ],
 );
 
+/**
+ * Usage counters for things that cost us something (outgoing email, password checks): one row
+ * per key, a fixed window, bumped with a single atomic upsert (src/data/server/quota.ts).
+ * Unlike rows the user can delete or rewrite, a counter can't be reset by cancelling.
+ */
+export const quota = pgTable("quota", {
+  key: text("key").primaryKey(),
+  count: integer("count").notNull(),
+  windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+});
+
 export const invitationRelations = relations(invitation, ({ one }) => ({
   property: one(property, { fields: [invitation.propertyId], references: [property.id] }),
   inviter: one(user, { fields: [invitation.invitedBy], references: [user.id] }),

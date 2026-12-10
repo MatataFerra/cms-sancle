@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { isGoogleEnabled } from "@/auth/auth";
-import { getFreshSession } from "@/auth/current-user";
+import { getSession } from "@/auth/current-user";
 import { findInvitation } from "@/data/server/invitations";
 import { AuthFallback, AuthHeading } from "@/features/auth/auth-ui";
 import { SignUpForm } from "@/features/auth/sign-up-form";
@@ -21,7 +21,7 @@ async function SignUp({
   // An expired link reveals nothing and can't be used to register.
   const invitation = found?.expired ? null : found;
   const next = invitation ? routes.invitation(invitation.id) : routes.properties();
-  if (await getFreshSession()) redirect(next);
+  if (await getSession()) redirect(next);
 
   return (
     <>
@@ -36,12 +36,7 @@ async function SignUp({
           para aceptar.
         </p>
       )}
-      <SignUpForm
-        next={next}
-        email={invitation?.email ?? null}
-        invitationId={invitation?.id ?? null}
-        googleEnabled={isGoogleEnabled}
-      />
+      <SignUpForm next={next} email={invitation?.email ?? null} googleEnabled={isGoogleEnabled} />
     </>
   );
 }
@@ -51,7 +46,7 @@ export default function SignUpPage(props: PageProps<"/registrarse">) {
     <>
       <AuthHeading
         title="Crear cuenta"
-        subtitle="El registro está cerrado: solo para emails habilitados o invitados."
+        subtitle="Te mandamos un enlace para confirmar tu email y elegir tu contraseña."
       />
       <Suspense fallback={<AuthFallback google={isGoogleEnabled} fields={3} hints={1} links={1} />}>
         <SignUp searchParams={props.searchParams} />
