@@ -14,15 +14,24 @@ const cell = (iso: string) => {
 
 describe("buildMonthGrid", () => {
   it("lays out Monday-first weeks, padding with days of other months", () => {
-    // Jan 1 2027 is a Friday → grid starts Monday Dec 28; 31 days need 5 weeks.
-    expect(january).toHaveLength(5);
+    // Jan 1 2027 is a Friday → grid starts Monday Dec 28.
+    expect(january).toHaveLength(6);
     expect(january[0]?.[0]?.date).toBe("2026-12-28");
     expect(january[0]?.[0]?.inMonth).toBe(false);
     expect(january[0]?.[4]?.date).toBe("2027-01-01");
   });
 
-  it("uses six weeks when the month needs them", () => {
-    expect(buildMonthGrid(month("2027-05"), [])).toHaveLength(6);
+  it("always uses six weeks so every month has the same height", () => {
+    // Feb 2027 fits in exactly four weeks; May 2027 needs six.
+    for (const m of ["2027-02", "2027-01", "2027-05"]) {
+      const grid = buildMonthGrid(month(m), []);
+      expect(grid).toHaveLength(6);
+      expect(grid.every((week) => week.length === 7)).toBe(true);
+    }
+    const february = buildMonthGrid(month("2027-02"), []);
+    expect(february[0]?.[0]?.date).toBe("2027-02-01");
+    expect(february[5]?.[6]?.date).toBe("2027-03-14");
+    expect(february[4]?.[0]?.inMonth).toBe(false);
   });
 
   it("splits check-in and check-out days into halves", () => {

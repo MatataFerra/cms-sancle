@@ -1,10 +1,12 @@
+import { useState } from "react";
+
 import { SwapIcon } from "@/components/icons";
 import type { DayCell } from "@/domain/calendar-grid";
 import type { Booking } from "@/domain/model";
 import { bookingBarClass, bookingTextColor } from "@/features/bookings/booking-style";
 import type { DraftRange } from "@/features/bookings/draft-range";
 import { cn } from "@/lib/cn";
-import type { PlainDate } from "@/lib/dates";
+import type { PlainDate, YearMonth } from "@/lib/dates";
 import { formatShortDate } from "@/lib/format";
 
 const WEEKDAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
@@ -26,6 +28,7 @@ function selectedHalf(isStart: boolean, isEnd: boolean) {
 const DRAFT_HALF = "border-y-[1.5px] border-dashed border-accent/70 bg-accent/10";
 
 export function MonthGrid({
+  month,
   grid,
   today,
   selectedId,
@@ -34,6 +37,7 @@ export function MonthGrid({
   times = { checkInTime: "15:00", checkOutTime: "10:00" },
   onPickDay,
 }: {
+  month: YearMonth;
   grid: DayCell<Booking>[][];
   today: PlainDate;
   selectedId: string | null;
@@ -44,6 +48,14 @@ export function MonthGrid({
   times?: { checkInTime: string; checkOutTime: string };
   onPickDay: (cell: DayCell<Booking>) => void;
 }) {
+  // Which way the month moved, so the new grid slides in from that side. Nothing on first render.
+  const [shownMonth, setShownMonth] = useState(month);
+  const [direction, setDirection] = useState<"next" | "prev" | null>(null);
+  if (month !== shownMonth) {
+    setShownMonth(month);
+    setDirection(month > shownMonth ? "next" : "prev");
+  }
+
   return (
     <div className="overflow-x-auto">
       <div className="min-w-[760px]">
@@ -54,7 +66,14 @@ export function MonthGrid({
             </span>
           ))}
         </div>
-        <div className="grid grid-cols-7 border-t border-track">
+        <div
+          key={month}
+          className={cn(
+            "grid grid-cols-7 border-t border-track",
+            direction === "next" && "motion-safe:animate-month-next",
+            direction === "prev" && "motion-safe:animate-month-prev",
+          )}
+        >
           {grid.flat().map((cell) => (
             <DayButton
               key={cell.date}

@@ -3,6 +3,9 @@ import { addDays, monthBounds, toEpochDay, type PlainDate, type YearMonth } from
 import { bookingOnNight } from "./booking";
 import type { Booking } from "./model";
 
+/** Enough for any month: one starting on Sunday with 31 days spans six weeks. */
+const WEEKS = 6;
+
 type GridBooking = Pick<Booking, "id" | "checkIn" | "checkOut">;
 
 export type DayLabel<T> = {
@@ -36,8 +39,8 @@ export type DayCell<T> = {
 };
 
 /**
- * Monday-first month grid (5 or 6 weeks) where each day is split in morning and afternoon
- * halves, as described in spec §4.2.
+ * Monday-first month grid where each day is split in morning and afternoon halves, as described
+ * in spec §4.2. Always six weeks, so the calendar keeps its height when switching months.
  */
 export function buildMonthGrid<T extends GridBooking>(
   month: YearMonth,
@@ -45,11 +48,10 @@ export function buildMonthGrid<T extends GridBooking>(
 ): DayCell<T>[][] {
   const { start, days } = monthBounds(month);
   const firstWeekday = (new Date(toEpochDay(start) * 86_400_000).getUTCDay() + 6) % 7;
-  const weeks = Math.ceil((firstWeekday + days) / 7);
   const gridStart = addDays(start, -firstWeekday);
 
   const grid: DayCell<T>[][] = [];
-  for (let w = 0; w < weeks; w++) {
+  for (let w = 0; w < WEEKS; w++) {
     const week: DayCell<T>[] = [];
     for (let column = 0; column < 7; column++) {
       const offset = w * 7 + column;
