@@ -147,6 +147,7 @@ function CalendarContent() {
               checkOutTime={property.checkOutTime}
             />
             <MonthGrid
+              month={month}
               grid={buildMonthGrid(month, bookings)}
               today={today}
               selectedId={panel.mode === "new" ? null : (selected?.id ?? null)}
