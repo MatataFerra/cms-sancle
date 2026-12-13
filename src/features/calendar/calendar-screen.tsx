@@ -13,13 +13,14 @@ import type { Booking } from "@/domain/model";
 import { BookingDetail } from "@/features/bookings/booking-detail";
 import { DraftRangeProvider, useDraftRange } from "@/features/bookings/draft-range";
 import { useCan, useGuestName, useProperty } from "@/features/property/property-context";
-import { isInMonth, parsePlainDate, parseYearMonth, yearMonthOf } from "@/lib/dates";
-import { formatShortDate } from "@/lib/format";
+import { addDays, isInMonth, parsePlainDate, parseYearMonth, yearMonthOf } from "@/lib/dates";
+import { formatMonthAbbr, formatShortDate } from "@/lib/format";
 import { routes } from "@/lib/routes";
 
 import { CalendarLegend } from "./calendar-legend";
 import { MonthGrid } from "./month-grid";
 import { Receivables } from "./receivables";
+import { SeasonBand, type SeasonSummary } from "./season-band";
 import { SummaryCards } from "./summary-cards";
 import { UpcomingStays } from "./upcoming-stays";
 
@@ -100,8 +101,9 @@ function CalendarContent() {
     endMonth: property.seasonEndMonth,
   };
   const seasonRange = seasonFor(month, seasonWindow);
-  const season = seasonRange && {
+  const season: SeasonSummary | null = seasonRange && {
     label: seasonRange.label,
+    span: `${formatMonthAbbr(seasonRange.start)}–${formatMonthAbbr(addDays(seasonRange.end, -1))}`,
     finance: periodFinance(bookings, data.expenses, data.payments, seasonRange),
   };
   const owed = receivables(bookings, data.payments, today);
@@ -129,10 +131,10 @@ function CalendarContent() {
 
   return (
     <>
+      {season && <SeasonBand season={season} showFinance={canSeeFinance} />}
       <SummaryCards
         month={month}
         finance={finance}
-        season={season}
         bookings={bookings}
         arrivals={arrivals}
         turnovers={countTurnovers(month, bookings)}

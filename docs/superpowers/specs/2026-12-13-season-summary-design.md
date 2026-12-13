@@ -21,12 +21,11 @@ Owners want to know, at a glance, **how much they earned in the season and its t
 
 **Settings** (`/propiedades/[slug]/ajustes`): a "Temporada" section with two month selects, *Desde* and *Hasta*, default November → March. The window may wrap the year. Only roles with `property:update` can change it. Stored as two integer columns on `property` (1–12) with a migration.
 
-**Calendar summary cards**: the season shown is the one **containing the month being viewed**, so moving months with the dock also walks through seasons.
+**Calendar season band**: the season shown is the one **containing the month being viewed**, so moving months with the dock also walks through seasons.
 
-- *Ocupación* card adds a line: `Temporada 26/27 · 58% (88/151)`.
-- *Neto* card adds a line: `Temporada 26/27 · $6.480.000 neto`.
-- Months outside the window show no season line.
-- Admins see season occupancy but not season net (same rule as the monthly net).
+- Revised after the first build (2026-12-13): season net comes first. A full-width band sits **above** the month cards: `Temporada 26/27 · nov–mar`, the season net in large type, cobrado − gastos, por cobrar, and season occupancy (nights + a single progress bar). Reading order: season → month → detail. The month cards keep no season lines.
+- Months outside the window show no band.
+- Admins see the band with season occupancy only, never season net (same rule as the monthly net).
 
 **Calculation**: same rules as the month.
 
