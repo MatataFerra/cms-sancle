@@ -34,4 +34,5 @@ UI copy stays in Spanish; identifiers use the English column. No other synonyms.
 | ingresos / gastos / recuperado | `income` / `expenses` / `recovered` | |
 | neto / margen | `net` / `margin` | |
 | ocupación | `occupancy` | |
+| Temporada | season, `SeasonWindow` | Recurring month window per property; default Nov → Mar |
 | mes (`?mes=2027-01`) | `YearMonth` | |

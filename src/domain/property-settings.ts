@@ -1,3 +1,4 @@
+import { DEFAULT_SEASON_WINDOW } from "./season";
 import { MAX_GUESTS } from "./vocabulary";
 
 /**
@@ -29,6 +30,9 @@ export type PropertySettings = {
   maxGuests: number;
   /** Pre-fills the nightly rate of new bookings; null leaves it empty. */
   suggestedNightlyRate: number | null;
+  /** The high season, as month numbers 1-12 (see domain/season.ts). */
+  seasonStartMonth: number;
+  seasonEndMonth: number;
 };
 
 export const DEFAULT_PROPERTY_SETTINGS: PropertySettings = {
@@ -37,6 +41,8 @@ export const DEFAULT_PROPERTY_SETTINGS: PropertySettings = {
   checkOutTime: DEFAULT_CHECK_OUT_TIME,
   maxGuests: DEFAULT_MAX_GUESTS,
   suggestedNightlyRate: null,
+  seasonStartMonth: DEFAULT_SEASON_WINDOW.startMonth,
+  seasonEndMonth: DEFAULT_SEASON_WINDOW.endMonth,
 };
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;

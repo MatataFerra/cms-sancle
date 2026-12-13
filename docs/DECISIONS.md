@@ -157,3 +157,9 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 - better-auth's `/verify-password` and `/unlink-account` are off as well: the app doesn't use them.
 - When someone removes themselves from a property whose agenda they hold, the agenda moves to another owner (`agendaHeir`). It never stays with the person leaving.
 - Signing up with an email that already has an account answers the same as a new sign-up (no account enumeration) and mails the owner: a new confirmation link if it was never confirmed, otherwise "Ya tenés una cuenta".
+
+## Season summary
+- **One recurring window per property, not per-year seasons.** `season_start_month` / `season_end_month` (1-12, default Nov → Mar, may wrap the year), set in Ajustes.
+- The season shown is derived from the viewed month: the calendar sums the occupancy and net of the season that month falls in.
+- Months outside the window show no season summary.
+- Archiving properties is a later step: archive instead of delete, so past seasons keep their figures.

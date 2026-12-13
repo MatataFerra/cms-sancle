@@ -52,6 +52,7 @@ const SECTIONS = [
   { id: "foto", label: "Foto" },
   { id: "moneda", label: "Moneda y tarifa" },
   { id: "estadias", label: "Estadías" },
+  { id: "temporada", label: "Temporada" },
   { id: "accesos", label: "Accesos" },
   { id: "borrar", label: "Borrar propiedad" },
 ] as const;
@@ -105,6 +106,7 @@ export function PropertySettingsScreen() {
           <PhotoSection />
           <MoneySection />
           <StaysSection />
+          <SeasonSection />
           <AccessSection />
           {canDelete && <DangerSection />}
         </div>
@@ -480,6 +482,77 @@ function StaysSection() {
         <SaveRow pending={pending} saved={saved} />
       </form>
     </SettingsSection>
+  );
+}
+
+const MONTH_NAMES = [
+  "Enero",
+  "Febrero",
+  "Marzo",
+  "Abril",
+  "Mayo",
+  "Junio",
+  "Julio",
+  "Agosto",
+  "Septiembre",
+  "Octubre",
+  "Noviembre",
+  "Diciembre",
+] as const;
+
+function SeasonSection() {
+  const { property } = useProperty();
+  const { save, pending, error, saved, reset } = useSaveSettings();
+  const [seasonStartMonth, setSeasonStartMonth] = useState(String(property.seasonStartMonth));
+  const [seasonEndMonth, setSeasonEndMonth] = useState(String(property.seasonEndMonth));
+
+  return (
+    <SettingsSection
+      id="temporada"
+      title="Temporada"
+      description="Los meses de la temporada alta. El calendario suma la ocupación y el neto de la temporada además de los del mes."
+    >
+      <form
+        className="flex flex-col gap-4"
+        onChange={reset}
+        onSubmit={(event) => {
+          event.preventDefault();
+          save({
+            seasonStartMonth: Number(seasonStartMonth),
+            seasonEndMonth: Number(seasonEndMonth),
+          });
+        }}
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Desde">
+            <MonthSelect value={seasonStartMonth} onChange={setSeasonStartMonth} />
+          </Field>
+          <Field label="Hasta">
+            <MonthSelect value={seasonEndMonth} onChange={setSeasonEndMonth} />
+          </Field>
+        </div>
+        {error && <FormError>{error}</FormError>}
+        <SaveRow pending={pending} saved={saved} />
+      </form>
+    </SettingsSection>
+  );
+}
+
+function MonthSelect({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  return (
+    <Select
+      required
+      value={value}
+      onChange={(event) => {
+        onChange(event.target.value);
+      }}
+    >
+      {MONTH_NAMES.map((name, index) => (
+        <option key={name} value={String(index + 1)}>
+          {name}
+        </option>
+      ))}
+    </Select>
   );
 }
 

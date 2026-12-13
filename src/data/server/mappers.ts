@@ -18,6 +18,8 @@ export const toProperty = (row: typeof schema.property.$inferSelect): Property =
   checkOutTime: row.checkOutTime,
   maxGuests: row.maxGuests,
   suggestedNightlyRate: row.suggestedNightlyRate,
+  seasonStartMonth: row.seasonStartMonth,
+  seasonEndMonth: row.seasonEndMonth,
 });
 
 export const toBooking = (row: typeof schema.booking.$inferSelect): Booking => ({
