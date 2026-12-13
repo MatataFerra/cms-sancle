@@ -1,5 +1,5 @@
 import { bookingOnNight, isGuestBooking } from "@/domain/booking";
-import type { MonthlyFinance } from "@/domain/finance";
+import type { PeriodFinance } from "@/domain/finance";
 import type { Booking } from "@/domain/model";
 import { addDays, monthBounds, type YearMonth } from "@/lib/dates";
 import { useMoney } from "@/features/property/property-context";
@@ -12,6 +12,7 @@ const label = "section-label";
 export function SummaryCards({
   month,
   finance,
+  season,
   bookings,
   nextArrival,
   arrivals,
@@ -19,7 +20,8 @@ export function SummaryCards({
   showFinance,
 }: {
   month: YearMonth;
-  finance: MonthlyFinance;
+  finance: PeriodFinance;
+  season: { label: string; finance: PeriodFinance } | null;
   bookings: readonly Booking[];
   nextArrival: { date: string; who: string } | null;
   arrivals: readonly Booking[];
@@ -64,6 +66,12 @@ export function SummaryCards({
             );
           })}
         </div>
+        {season && (
+          <div className="text-[13px] text-on-inverse-muted">
+            {season.label} · {Math.round(season.finance.occupancy * 100)}% (
+            {season.finance.rentedNights}/{season.finance.days})
+          </div>
+        )}
       </div>
 
       {showFinance && (
@@ -78,6 +86,11 @@ export function SummaryCards({
           {finance.receivable > 0 && (
             <div className="mt-1 text-[13px] font-semibold text-warning-fg">
               Por cobrar {money.format(finance.receivable)}
+            </div>
+          )}
+          {season && (
+            <div className="mt-1 text-[13px] text-net-fg">
+              {season.label} · {money.signed(season.finance.net)} neto
             </div>
           )}
         </div>

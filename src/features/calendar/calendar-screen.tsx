@@ -6,7 +6,8 @@ import { useEffect, useRef } from "react";
 
 import { buildMonthGrid, countTurnovers, type DayCell } from "@/domain/calendar-grid";
 import { isGuestBooking, nextCheckIn, sortByCheckIn } from "@/domain/booking";
-import { monthlyFinance } from "@/domain/finance";
+import { monthlyFinance, periodFinance } from "@/domain/finance";
+import { seasonFor } from "@/domain/season";
 import { amountDue, receivables } from "@/domain/payments";
 import type { Booking } from "@/domain/model";
 import { BookingDetail } from "@/features/bookings/booking-detail";
@@ -94,6 +95,15 @@ function CalendarContent() {
   }, [panelKey]);
 
   const finance = monthlyFinance(bookings, data.expenses, data.payments, month);
+  const seasonWindow = {
+    startMonth: property.seasonStartMonth,
+    endMonth: property.seasonEndMonth,
+  };
+  const seasonRange = seasonFor(month, seasonWindow);
+  const season = seasonRange && {
+    label: seasonRange.label,
+    finance: periodFinance(bookings, data.expenses, data.payments, seasonRange),
+  };
   const owed = receivables(bookings, data.payments, today);
   const arrivals = bookings.filter((b) => isGuestBooking(b) && isInMonth(b.checkIn, month));
   const next = nextCheckIn(bookings, today);
@@ -122,6 +132,7 @@ function CalendarContent() {
       <SummaryCards
         month={month}
         finance={finance}
+        season={season}
         bookings={bookings}
         arrivals={arrivals}
         turnovers={countTurnovers(month, bookings)}
