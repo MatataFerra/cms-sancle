@@ -510,7 +510,7 @@ function SeasonSection() {
     <SettingsSection
       id="temporada"
       title="Temporada"
-      description="Los meses de la temporada alta. El calendario suma la ocupación y el neto de la temporada además de los del mes."
+      description="Los meses de la temporada alta. El calendario suma la ocupación y el neto de la temporada además de los del mes. Puede cruzar el año, por ejemplo de noviembre a marzo."
     >
       <form
         className="flex flex-col gap-4"

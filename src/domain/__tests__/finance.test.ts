@@ -139,7 +139,11 @@ describe("periodFinance", () => {
   it("counts expenses by date inside the range only", () => {
     const result = periodFinance(
       [],
-      [expenseOn("e1", "2026-10-31", 5_000), expenseOn("e2", "2026-11-01", 7_000)],
+      [
+        expenseOn("e1", "2026-10-31", 5_000),
+        expenseOn("e2", "2026-11-01", 7_000),
+        expenseOn("e3", "2027-04-01", 9_000),
+      ],
       [],
       { start: date("2026-11-01"), end: date("2027-04-01") },
     );

@@ -7,13 +7,13 @@ import { amountCollected } from "./payments";
 
 export type PeriodFinance = {
   /**
-   * Money actually collected (deposit + payments), prorated by night: each night in the month
+   * Money actually collected (deposit + payments), prorated by night: each night in the period
    * adds collected / nights. Owner use adds 0.
    */
   income: number;
-  /** What guests still owe for this month's nights, prorated the same way. */
+  /** What guests still owe for the nights in the period, prorated the same way. */
   receivable: number;
-  /** Expenses in the month not charged to the guest. */
+  /** Expenses in the period not charged to the guest. */
   expenses: number;
   /** Expenses charged to the guest — reported apart, not subtracted from net. */
   recovered: number;
@@ -55,14 +55,14 @@ export function periodFinance(
   let rentedNights = 0;
   let ownerUseNights = 0;
   for (const booking of bookings) {
-    const inMonth = nightsInRange(booking, start, end);
-    if (inMonth === 0) continue;
+    const inRange = nightsInRange(booking, start, end);
+    if (inRange === 0) continue;
     if (isGuestBooking(booking)) {
-      rentedNights += inMonth;
-      exactIncome += (amountCollected(booking, payments) * inMonth) / nights(booking);
-      exactBooked += (bookingTotal(booking) * inMonth) / nights(booking);
+      rentedNights += inRange;
+      exactIncome += (amountCollected(booking, payments) * inRange) / nights(booking);
+      exactBooked += (bookingTotal(booking) * inRange) / nights(booking);
     } else {
-      ownerUseNights += inMonth;
+      ownerUseNights += inRange;
     }
   }
   const income = Math.round(exactIncome);
