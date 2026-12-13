@@ -47,6 +47,11 @@ export const ROLE_HINT = {
   admin: "Reservas, gastos, contactos y documentos. No ve ingresos ni neto, ni borra.",
 } as const;
 
+const seasonMonth = z
+  .int("Elegí un mes válido.")
+  .min(1, "Elegí un mes válido.")
+  .max(12, "Elegí un mes válido.");
+
 const clockTime = (label: string) =>
   z.string().refine(isClockTime, `${label}: elegí una hora válida (HH:MM).`);
 
@@ -59,5 +64,7 @@ export const propertySettingsSchema = z.object({
     .min(1, "Tiene que entrar al menos una persona.")
     .max(GUEST_LIMIT, `El máximo posible es de ${String(GUEST_LIMIT)} personas.`),
   suggestedNightlyRate: z.int().min(0).max(MAX_AMOUNT, "La tarifa es muy alta.").nullable(),
+  seasonStartMonth: seasonMonth,
+  seasonEndMonth: seasonMonth,
 });
 export type PropertySettingsInput = z.input<typeof propertySettingsSchema>;

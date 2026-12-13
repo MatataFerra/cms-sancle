@@ -63,6 +63,9 @@ export const property = pgTable(
     checkOutTime: text("check_out_time").notNull().default("10:00"),
     maxGuests: integer("max_guests").notNull().default(8),
     suggestedNightlyRate: integer("suggested_nightly_rate"),
+    /** Season window as month numbers 1-12; it may wrap the year (11 → 3). */
+    seasonStartMonth: integer("season_start_month").notNull().default(11),
+    seasonEndMonth: integer("season_end_month").notNull().default(3),
     /**
      * Whose contact agenda this property uses: the owner who created it. Every property in the
      * same agenda shares its guests (a guest of one house can book another).
@@ -79,6 +82,10 @@ export const property = pgTable(
       sql`${t.checkInTime} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and ${t.checkOutTime} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`,
     ),
     check("property_max_guests", sql`${t.maxGuests} between 1 and ${sql.raw(String(GUEST_LIMIT))}`),
+    check(
+      "property_season",
+      sql`${t.seasonStartMonth} between 1 and 12 and ${t.seasonEndMonth} between 1 and 12`,
+    ),
     check(
       "property_suggested_rate",
       sql`${t.suggestedNightlyRate} is null or ${t.suggestedNightlyRate} >= 0`,

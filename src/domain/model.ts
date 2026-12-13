@@ -144,6 +144,8 @@ export const propertySchema = z.object({
   checkOutTime: z.string(),
   maxGuests: z.int().min(1).max(MAX_GUESTS),
   suggestedNightlyRate: money.nullable(),
+  seasonStartMonth: z.int().min(1).max(12),
+  seasonEndMonth: z.int().min(1).max(12),
 });
 export type Property = z.infer<typeof propertySchema>;
 

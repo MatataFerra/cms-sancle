@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { seedBookings, seedExpenses } from "@/data/seed";
 
-import { monthlyFinance } from "../finance";
-import type { Payment } from "../model";
+import { monthBounds } from "@/lib/dates";
+
+import { monthlyFinance, periodFinance } from "../finance";
+import type { Booking, Expense, Payment } from "../model";
 import { amountDue } from "../payments";
 import { date, month } from "./test-utils";
 
@@ -87,5 +89,64 @@ describe("monthlyFinance — edge cases", () => {
     const empty = monthlyFinance([], seedExpenses, [], month("2027-03"));
     expect(empty.income).toBe(0);
     expect(empty.margin).toBeNull();
+  });
+});
+
+describe("periodFinance", () => {
+  const stay: Booking = {
+    id: "booking-period",
+    propertyId: seedBookings[0]?.propertyId ?? "property-1",
+    code: "#9001",
+    contactId: "contact-gomez",
+    checkIn: date("2026-10-28"),
+    checkOut: date("2026-11-03"),
+    guests: 2,
+    status: "confirmed",
+    nightlyRate: 10_000,
+    customTotal: null,
+    deposit: 60_000,
+    color: "ocean",
+    notes: null,
+  };
+  const expenseOn = (id: string, on: string, amount: number): Expense => ({
+    id,
+    propertyId: stay.propertyId,
+    date: date(on),
+    category: "cleaning",
+    description: "Limpieza",
+    amount,
+    chargedToGuest: false,
+    pending: false,
+  });
+
+  it("equals monthlyFinance for a calendar month", () => {
+    expect(
+      periodFinance(seedBookings, seedExpenses, paidInFull, monthBounds(month("2027-01"))),
+    ).toEqual(monthlyFinance(seedBookings, seedExpenses, paidInFull, month("2027-01")));
+  });
+
+  it("prorates a stay crossing the range start", () => {
+    const result = periodFinance([stay], [], [], {
+      start: date("2026-11-01"),
+      end: date("2027-04-01"),
+    });
+    expect(result.rentedNights).toBe(2);
+    expect(result.income).toBe(20_000);
+    expect(result.days).toBe(151);
+    expect(result.occupancy).toBeCloseTo(2 / 151);
+  });
+
+  it("counts expenses by date inside the range only", () => {
+    const result = periodFinance(
+      [],
+      [
+        expenseOn("e1", "2026-10-31", 5_000),
+        expenseOn("e2", "2026-11-01", 7_000),
+        expenseOn("e3", "2027-04-01", 9_000),
+      ],
+      [],
+      { start: date("2026-11-01"), end: date("2027-04-01") },
+    );
+    expect(result.expenses).toBe(7_000);
   });
 });

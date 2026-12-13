@@ -1,19 +1,19 @@
-import { daysBetween, isInMonth, monthBounds, type PlainDate, type YearMonth } from "@/lib/dates";
+import { daysBetween, monthBounds, type PlainDate, type YearMonth } from "@/lib/dates";
 
 import { bookingTotal, isGuestBooking, nights } from "./booking";
 import type { Booking, Expense, ExpenseCategory, Payment } from "./model";
 import { EXPENSE_CATEGORIES } from "./vocabulary";
 import { amountCollected } from "./payments";
 
-export type MonthlyFinance = {
+export type PeriodFinance = {
   /**
-   * Money actually collected (deposit + payments), prorated by night: each night in the month
+   * Money actually collected (deposit + payments), prorated by night: each night in the period
    * adds collected / nights. Owner use adds 0.
    */
   income: number;
-  /** What guests still owe for this month's nights, prorated the same way. */
+  /** What guests still owe for the nights in the period, prorated the same way. */
   receivable: number;
-  /** Expenses in the month not charged to the guest. */
+  /** Expenses in the period not charged to the guest. */
   expenses: number;
   /** Expenses charged to the guest — reported apart, not subtracted from net. */
   recovered: number;
@@ -22,11 +22,13 @@ export type MonthlyFinance = {
   margin: number | null;
   rentedNights: number;
   ownerUseNights: number;
-  daysInMonth: number;
-  /** Guest nights / days in month (owner use doesn't count). */
+  days: number;
+  /** Guest nights / days in the period (owner use doesn't count). */
   occupancy: number;
   expensesByCategory: Record<ExpenseCategory, number>;
 };
+
+export type MonthlyFinance = PeriodFinance;
 
 function nightsInRange(
   booking: Pick<Booking, "checkIn" | "checkOut">,
@@ -38,27 +40,29 @@ function nightsInRange(
   return Math.max(0, daysBetween(from, to));
 }
 
-export function monthlyFinance(
+/** Figures for any date range; `end` is exclusive. */
+export function periodFinance(
   bookings: readonly Booking[],
   expenses: readonly Expense[],
   payments: readonly Payment[],
-  month: YearMonth,
-): MonthlyFinance {
-  const { start, end, days } = monthBounds(month);
+  range: { start: PlainDate; end: PlainDate },
+): PeriodFinance {
+  const { start, end } = range;
+  const days = daysBetween(start, end);
 
   let exactIncome = 0;
   let exactBooked = 0;
   let rentedNights = 0;
   let ownerUseNights = 0;
   for (const booking of bookings) {
-    const inMonth = nightsInRange(booking, start, end);
-    if (inMonth === 0) continue;
+    const inRange = nightsInRange(booking, start, end);
+    if (inRange === 0) continue;
     if (isGuestBooking(booking)) {
-      rentedNights += inMonth;
-      exactIncome += (amountCollected(booking, payments) * inMonth) / nights(booking);
-      exactBooked += (bookingTotal(booking) * inMonth) / nights(booking);
+      rentedNights += inRange;
+      exactIncome += (amountCollected(booking, payments) * inRange) / nights(booking);
+      exactBooked += (bookingTotal(booking) * inRange) / nights(booking);
     } else {
-      ownerUseNights += inMonth;
+      ownerUseNights += inRange;
     }
   }
   const income = Math.round(exactIncome);
@@ -72,7 +76,7 @@ export function monthlyFinance(
   let costs = 0;
   let recovered = 0;
   for (const expense of expenses) {
-    if (!isInMonth(expense.date, month)) continue;
+    if (expense.date < start || expense.date >= end) continue;
     if (expense.chargedToGuest) {
       recovered += expense.amount;
     } else {
@@ -91,8 +95,17 @@ export function monthlyFinance(
     margin: income > 0 ? net / income : null,
     rentedNights,
     ownerUseNights,
-    daysInMonth: days,
+    days,
     occupancy: rentedNights / days,
     expensesByCategory,
   };
+}
+
+export function monthlyFinance(
+  bookings: readonly Booking[],
+  expenses: readonly Expense[],
+  payments: readonly Payment[],
+  month: YearMonth,
+): MonthlyFinance {
+  return periodFinance(bookings, expenses, payments, monthBounds(month));
 }

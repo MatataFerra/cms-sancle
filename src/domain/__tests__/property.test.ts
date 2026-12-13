@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { invitationInputSchema, propertyInputSchema, slugify } from "../property";
+import {
+  invitationInputSchema,
+  propertyInputSchema,
+  propertySettingsSchema,
+  slugify,
+} from "../property";
 
 describe("slugify", () => {
   it.each([
@@ -31,5 +36,22 @@ describe("property and invitation input", () => {
     expect(invitationInputSchema.parse({ email: " Ana@Mail.com ", role: "admin" }).email).toBe(
       "ana@mail.com",
     );
+  });
+});
+
+describe("season window settings", () => {
+  const partial = propertySettingsSchema.partial();
+
+  it("accepts a window that wraps the year", () => {
+    expect(partial.parse({ seasonStartMonth: 11, seasonEndMonth: 3 })).toEqual({
+      seasonStartMonth: 11,
+      seasonEndMonth: 3,
+    });
+  });
+
+  it.each([0, 13])("rejects month %i with a Spanish message", (month) => {
+    const result = partial.safeParse({ seasonStartMonth: month });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.message).toBe("Elegí un mes válido.");
   });
 });

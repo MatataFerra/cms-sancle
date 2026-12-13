@@ -1,5 +1,5 @@
 import { bookingOnNight, isGuestBooking } from "@/domain/booking";
-import type { MonthlyFinance } from "@/domain/finance";
+import type { PeriodFinance } from "@/domain/finance";
 import type { Booking } from "@/domain/model";
 import { addDays, monthBounds, type YearMonth } from "@/lib/dates";
 import { useMoney } from "@/features/property/property-context";
@@ -19,7 +19,7 @@ export function SummaryCards({
   showFinance,
 }: {
   month: YearMonth;
-  finance: MonthlyFinance;
+  finance: PeriodFinance;
   bookings: readonly Booking[];
   nextArrival: { date: string; who: string } | null;
   arrivals: readonly Booking[];

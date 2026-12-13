@@ -6,19 +6,21 @@ import { useEffect, useRef } from "react";
 
 import { buildMonthGrid, countTurnovers, type DayCell } from "@/domain/calendar-grid";
 import { isGuestBooking, nextCheckIn, sortByCheckIn } from "@/domain/booking";
-import { monthlyFinance } from "@/domain/finance";
+import { monthlyFinance, periodFinance } from "@/domain/finance";
+import { seasonFor } from "@/domain/season";
 import { amountDue, receivables } from "@/domain/payments";
 import type { Booking } from "@/domain/model";
 import { BookingDetail } from "@/features/bookings/booking-detail";
 import { DraftRangeProvider, useDraftRange } from "@/features/bookings/draft-range";
 import { useCan, useGuestName, useProperty } from "@/features/property/property-context";
-import { isInMonth, parsePlainDate, parseYearMonth, yearMonthOf } from "@/lib/dates";
-import { formatShortDate } from "@/lib/format";
+import { addDays, isInMonth, parsePlainDate, parseYearMonth, yearMonthOf } from "@/lib/dates";
+import { formatMonthAbbr, formatShortDate } from "@/lib/format";
 import { routes } from "@/lib/routes";
 
 import { CalendarLegend } from "./calendar-legend";
 import { MonthGrid } from "./month-grid";
 import { Receivables } from "./receivables";
+import { SeasonBand, type SeasonSummary } from "./season-band";
 import { SummaryCards } from "./summary-cards";
 import { UpcomingStays } from "./upcoming-stays";
 
@@ -94,6 +96,16 @@ function CalendarContent() {
   }, [panelKey]);
 
   const finance = monthlyFinance(bookings, data.expenses, data.payments, month);
+  const seasonWindow = {
+    startMonth: property.seasonStartMonth,
+    endMonth: property.seasonEndMonth,
+  };
+  const seasonRange = seasonFor(month, seasonWindow);
+  const season: SeasonSummary | null = seasonRange && {
+    label: seasonRange.label,
+    span: `${formatMonthAbbr(seasonRange.start)}–${formatMonthAbbr(addDays(seasonRange.end, -1))}`,
+    finance: periodFinance(bookings, data.expenses, data.payments, seasonRange),
+  };
   const owed = receivables(bookings, data.payments, today);
   const arrivals = bookings.filter((b) => isGuestBooking(b) && isInMonth(b.checkIn, month));
   const next = nextCheckIn(bookings, today);
@@ -119,6 +131,7 @@ function CalendarContent() {
 
   return (
     <>
+      {season && <SeasonBand season={season} showFinance={canSeeFinance} />}
       <SummaryCards
         month={month}
         finance={finance}
