@@ -7,6 +7,7 @@ import { useUiState } from "@/data/hooks";
 import type { PropertyView } from "@/data/types";
 import type { Contact } from "@/domain/model";
 import { can, type Action } from "@/domain/permissions";
+import { originLabel, type OriginStyle } from "@/domain/record-origin";
 import { currencySymbol, formatMoney, formatSignedMoney } from "@/lib/format";
 
 export type PropertyContextValue = PropertyView;
@@ -58,6 +59,18 @@ export function useGuestName() {
   const byId = new Map<string, Contact>(data.contacts.map((c) => [c.id, c]));
   return (booking: { contactId: string | null }) =>
     booking.contactId === null ? "Uso propio" : (byId.get(booking.contactId)?.name ?? "—");
+}
+
+/**
+ * "Cargada por Ana · 3 dic" for a booking, expense, payment or document, or null while a
+ * just-created record waits for the refreshed view.
+ */
+export function useOriginLabel() {
+  const { user, today, data } = useProperty();
+  return (recordId: string, style: OriginStyle): string | null => {
+    const origin = data.origins[recordId];
+    return origin ? originLabel(origin, { id: user.id, today }, style) : null;
+  };
 }
 
 /** Money in the property's currency: `format`, `signed` (typographic minus) and the input `symbol`. */

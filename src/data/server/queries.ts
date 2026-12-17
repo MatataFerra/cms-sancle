@@ -11,6 +11,7 @@ import { deactivationBlockers } from "@/domain/account";
 import type { Booking } from "@/domain/model";
 import { can, type MemberRole } from "@/domain/permissions";
 import { propertyOutlook } from "@/domain/property-outlook";
+import type { RecordOrigin } from "@/domain/record-origin";
 import { todayInArgentina } from "@/lib/dates";
 
 import { toBooking, toContact, toDocument, toExpense, toPayment, toProperty } from "./mappers";
@@ -87,6 +88,14 @@ export async function loadPropertyView(slug: string): Promise<PropertyView | nul
       ])
     : [[], []];
 
+  const created = [
+    ...bookings.map((r) => ({ id: r.id, by: r.createdBy, at: r.createdAt })),
+    ...expenses.map((r) => ({ id: r.id, by: r.createdBy, at: r.createdAt })),
+    ...payments.map((r) => ({ id: r.id, by: r.createdBy, at: r.createdAt })),
+    ...documents.map((r) => ({ id: r.id, by: r.createdBy, at: r.uploadedAt })),
+  ];
+  const origins = await recordOrigins(created);
+
   return {
     user,
     properties,
@@ -103,8 +112,36 @@ export async function loadPropertyView(slug: string): Promise<PropertyView | nul
         ...toBooking(row.booking),
         property: { slug: row.propertySlug, name: row.propertyName },
       })),
+      origins,
     },
   };
+}
+
+/**
+ * Who created each record, and when. Names come from `user`, not `member`, so a removed
+ * member's records keep showing who loaded them.
+ */
+async function recordOrigins(
+  records: { id: string; by: string | null; at: Date }[],
+): Promise<Record<string, RecordOrigin>> {
+  const authorIds = [...new Set(records.flatMap((r) => (r.by ? [r.by] : [])))];
+  const authors = authorIds.length
+    ? await db.query.user.findMany({
+        columns: { id: true, name: true },
+        where: (u) => inArray(u.id, authorIds),
+      })
+    : [];
+  const names = new Map(authors.map((a) => [a.id, a.name]));
+  return Object.fromEntries(
+    records.map((r) => [
+      r.id,
+      {
+        authorId: r.by,
+        authorName: r.by ? (names.get(r.by) ?? null) : null,
+        createdAt: r.at.toISOString(),
+      },
+    ]),
+  );
 }
 
 /** Properties the current user belongs to, each with its outlook (today, next, coming nights). */

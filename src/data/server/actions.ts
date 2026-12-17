@@ -83,7 +83,7 @@ export async function saveBookingAction(args: {
 }): Promise<Result<Booking, BookingSaveError>> {
   const propertyId = uuid.parse(args.propertyId);
   const bookingId = args.bookingId === undefined ? undefined : uuid.parse(args.bookingId);
-  await authorize(propertyId, bookingId ? "booking:update" : "booking:create");
+  const { user } = await authorize(propertyId, bookingId ? "booking:update" : "booking:create");
   const input = bookingInputSchema.parse(args.input);
 
   try {
@@ -130,7 +130,8 @@ export async function saveBookingAction(args: {
       const { id, propertyId: _p, ...fields } = booking;
       await tx
         .insert(schema.booking)
-        .values({ id, propertyId, ...fields })
+        // The author is set on insert only: editing someone else's booking keeps its author.
+        .values({ id, propertyId, ...fields, createdBy: user.id })
         .onConflictDoUpdate({ target: schema.booking.id, set: fields });
       return { ok: true as const, value: booking };
     });
@@ -290,7 +291,7 @@ export async function confirmDocumentUploadsAction(
   files: unknown,
 ): Promise<Result<{ saved: number }, string>> {
   const propertyId = await propertyOfBooking(bookingId);
-  await authorize(propertyId, "document:upload");
+  const { user } = await authorize(propertyId, "document:upload");
   const parsed = confirmedUploadsSchema.parse(files);
   const storage = getStorage();
 
@@ -324,6 +325,7 @@ export async function confirmDocumentUploadsAction(
           size: file.size,
           contentType: file.contentType,
           storageKey,
+          createdBy: user.id,
         })),
       )
       .onConflictDoNothing();
@@ -352,11 +354,11 @@ export async function removeDocumentAction(documentId: string) {
 }
 
 export async function createExpenseAction(propertyId: string, input: unknown): Promise<Expense> {
-  await authorize(uuid.parse(propertyId), "expense:create");
+  const { user } = await authorize(uuid.parse(propertyId), "expense:create");
   const parsed = expenseInputSchema.parse(input);
   const [row] = await db
     .insert(schema.expense)
-    .values({ propertyId, ...parsed })
+    .values({ propertyId, ...parsed, createdBy: user.id })
     .returning();
   if (!row) throw new Error("No se pudo guardar el gasto.");
   refresh();

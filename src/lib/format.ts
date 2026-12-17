@@ -3,7 +3,7 @@ import { es } from "date-fns/locale";
 
 import type { Currency } from "@/domain/property-settings";
 
-import { toEpochDay, type PlainDate, type YearMonth } from "./dates";
+import { todayInArgentina, toEpochDay, type PlainDate, type YearMonth } from "./dates";
 
 const moneyFormatters: Record<Currency, Intl.NumberFormat> = {
   ARS: new Intl.NumberFormat("es-AR", {
@@ -71,6 +71,12 @@ export function formatDateWithYear(date: PlainDate): string {
 /** "3 ene" */
 export function formatDayMonth(date: PlainDate): string {
   return format(toDate(date), "d MMM", { locale: es });
+}
+
+/** When a record was created (ISO timestamp), as its day in Argentina: "3 dic", or "3 dic 2025" in another year. */
+export function formatCreatedOn(createdAt: string, today: PlainDate): string {
+  const day = todayInArgentina(new Date(createdAt));
+  return day.slice(0, 4) === today.slice(0, 4) ? formatDayMonth(day) : formatDateWithYear(day);
 }
 
 /** "ene" */

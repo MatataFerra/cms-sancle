@@ -10,7 +10,12 @@ import { useRepository } from "@/data/hooks";
 import { bookingTotal } from "@/domain/booking";
 import type { Booking, Payment } from "@/domain/model";
 import { amountDue, depositCollected, paymentsFor } from "@/domain/payments";
-import { useCan, useProperty, useMoney } from "@/features/property/property-context";
+import {
+  useCan,
+  useMoney,
+  useOriginLabel,
+  useProperty,
+} from "@/features/property/property-context";
 import { parsePlainDate } from "@/lib/dates";
 import { formatShortDate } from "@/lib/format";
 
@@ -28,6 +33,7 @@ export function PaymentsSection({
   const money = useMoney();
   const repository = useRepository();
   const { today } = useProperty();
+  const originOf = useOriginLabel();
   const canUpdate = useCan("booking:update");
   const [partial, setPartial] = useState(false);
   const [amount, setAmount] = useState("");
@@ -92,7 +98,12 @@ export function PaymentsSection({
         </li>
         {payments.map((payment) => (
           <li key={payment.id} className="flex min-h-7 items-center justify-between gap-2">
-            <span>Pago del {formatShortDate(payment.paidOn)}</span>
+            <span className="flex flex-col">
+              <span>Pago del {formatShortDate(payment.paidOn)}</span>
+              {originOf(payment.id, "short") && (
+                <span className="text-xs text-ink-4">{originOf(payment.id, "short")}</span>
+              )}
+            </span>
             <span className="flex items-center gap-1">
               {money.format(payment.amount)}
               {canUpdate && (

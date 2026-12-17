@@ -11,7 +11,13 @@ import { CATEGORY_LABEL, CATEGORY_TEXT } from "@/features/expenses/expense-style
 import { stayIncidents } from "@/domain/expense-stay";
 import type { Booking } from "@/domain/model";
 import { formatHours, turnoverGapHours } from "@/domain/property-settings";
-import { useCan, useGuestName, useProperty, useMoney } from "@/features/property/property-context";
+import {
+  useCan,
+  useGuestName,
+  useMoney,
+  useOriginLabel,
+  useProperty,
+} from "@/features/property/property-context";
 import { cn } from "@/lib/cn";
 import { formatShortDate } from "@/lib/format";
 import { routes } from "@/lib/routes";
@@ -33,6 +39,7 @@ export function BookingDetail({
 }) {
   const money = useMoney();
   const { property, data } = useProperty();
+  const origin = useOriginLabel()(booking.id, "cargada");
   const gapHours = turnoverGapHours(property.checkOutTime, property.checkInTime);
   const repository = useRepository();
   const guestName = useGuestName();
@@ -142,6 +149,8 @@ export function BookingDetail({
           />
         </div>
       </div>
+
+      {origin && <p className="mx-[22px] mt-3 text-[13px] text-ink-3">{origin}</p>}
 
       {before && (
         <Notice>

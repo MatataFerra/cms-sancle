@@ -18,7 +18,13 @@ import {
   type Expense,
   type ExpenseCategory,
 } from "@/domain/model";
-import { useCan, useGuestName, useProperty, useMoney } from "@/features/property/property-context";
+import {
+  useCan,
+  useGuestName,
+  useMoney,
+  useOriginLabel,
+  useProperty,
+} from "@/features/property/property-context";
 import { cn } from "@/lib/cn";
 import {
   isInMonth,
@@ -190,6 +196,7 @@ function ExpenseRow({ expense }: { expense: Expense }) {
   const canUpdate = useCan("expense:update");
   const canDelete = useCan("expense:delete");
   const stay = stayForDate(data.bookings, expense.date);
+  const origin = useOriginLabel()(expense.id, "cargado");
 
   return (
     <li className="flex flex-wrap items-center gap-3.5 border-t border-line-soft px-1.5 py-3.5">
@@ -209,6 +216,7 @@ function ExpenseRow({ expense }: { expense: Expense }) {
           {stay &&
             (isGuestBooking(stay) ? ` · estadía de ${guestName(stay)}` : " · durante uso propio")}
         </span>
+        {origin && <span className="mt-0.5 block text-xs text-ink-4">{origin}</span>}
       </span>
       {expense.chargedToGuest && (
         <span className="rounded-full bg-positive-bg px-[9px] py-1 text-xs font-semibold text-positive-fg">

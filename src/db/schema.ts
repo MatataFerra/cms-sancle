@@ -147,6 +147,8 @@ export const booking = pgTable(
     color: bookingColor("color").notNull().default("sea"),
     notes: text("notes"),
     createdAt: createdAt(),
+    /** Who created it (null for records from before 2026-12-16). */
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
   },
   (t) => [
     foreignKey({ columns: [t.contactId], foreignColumns: [contact.id] }).onDelete("restrict"),
@@ -179,6 +181,7 @@ export const bookingDocument = pgTable(
     contentType: text("content_type", { enum: ACCEPTED_DOCUMENT_MIME_TYPES }).notNull(),
     storageKey: text("storage_key").notNull(),
     uploadedAt: timestamp("uploaded_at", { withTimezone: true }).notNull().defaultNow(),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
   },
   (t) => [
     index().on(t.bookingId),
@@ -200,6 +203,7 @@ export const bookingPayment = pgTable(
     amount: integer("amount").notNull(),
     paidOn: plainDate("paid_on").notNull(),
     createdAt: createdAt(),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
   },
   (t) => [index().on(t.bookingId), check("booking_payment_amount", sql`${t.amount} > 0`)],
 );
@@ -218,6 +222,7 @@ export const expense = pgTable(
     chargedToGuest: boolean("charged_to_guest").notNull().default(false),
     pending: boolean("pending").notNull().default(false),
     createdAt: createdAt(),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
   },
   (t) => [index().on(t.propertyId, t.date), check("expense_amount", sql`${t.amount} >= 0`)],
 );
