@@ -163,3 +163,9 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 - The season shown is derived from the viewed month: the calendar sums the occupancy and net of the season that month falls in.
 - Months outside the window show no season summary.
 - Archiving properties is a later step: archive instead of delete, so past seasons keep their figures.
+
+## Record author (2026-12-16)
+- **`created_by` on `booking`, `expense`, `booking_payment` and `booking_document`**, set only by the Server Actions from the authorized user, never from the client. Nullable, `on delete set null`.
+- **Editing doesn't change the author.** The booking upsert writes `created_by` on insert only. Who edited or deleted something is left to the later activity history.
+- **Every member sees it** (owners and admins): "Cargada por Ana · 3 dic", "Vos" when it's the viewer. Records from before this change show only the date.
+- Names come from `user`, not `member`, so a removed member's records keep showing who loaded them. The day is the one in Argentina.

@@ -14,10 +14,9 @@ import {
 } from "@/domain/documents";
 import type { BookingDocument, DocumentType } from "@/domain/model";
 import { ACCEPTED_DOCUMENT_MIME_TYPES } from "@/domain/vocabulary";
-import { useCan } from "@/features/property/property-context";
+import { useCan, useOriginLabel } from "@/features/property/property-context";
 import { cn } from "@/lib/cn";
-import { formatDayMonth, formatFileSize } from "@/lib/format";
-import type { PlainDate } from "@/lib/dates";
+import { formatFileSize } from "@/lib/format";
 
 const TYPE_LABEL: Record<DocumentType, string> = {
   id_card: "DNI",
@@ -47,6 +46,7 @@ export function DocumentsSection({
   const repository = useRepository();
   const canUpload = useCan("document:upload");
   const canDelete = useCan("document:delete");
+  const originOf = useOriginLabel();
   const [type, setType] = useState<DocumentType>(() => nextDocumentType(documents));
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -216,8 +216,9 @@ export function DocumentsSection({
                     {doc.fileName}
                   </a>
                   <span className="mt-0.5 block text-xs text-ink-4">
-                    {TYPE_LABEL[doc.type]} · {formatFileSize(doc.size)} · subido el{" "}
-                    {formatDayMonth(doc.uploadedAt.slice(0, 10) as PlainDate)}
+                    {[TYPE_LABEL[doc.type], formatFileSize(doc.size), originOf(doc.id, "short")]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </span>
                 </span>
                 {canDelete && (
