@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { plainDateSchema, yearMonthSchema } from "../date-schemas";
 import {
+  formatCreatedOn,
   formatDateWithYear,
   formatFileSize,
   formatInteger,
@@ -55,5 +56,19 @@ describe("text helpers", () => {
     expect(plural(1, "noche", "noches")).toBe("1 noche");
     expect(plural(7, "noche", "noches")).toBe("7 noches");
     expect(initials("Lucía Fernández")).toBe("LF");
+  });
+});
+
+describe("formatCreatedOn", () => {
+  it("shows the day and month of this year", () => {
+    expect(formatCreatedOn("2026-12-03T15:00:00.000Z", d("2026-12-16"))).toBe("3 dic");
+  });
+
+  it("uses the day in Argentina (UTC−3)", () => {
+    expect(formatCreatedOn("2026-12-03T01:30:00.000Z", d("2026-12-16"))).toBe("2 dic");
+  });
+
+  it("adds the year when it isn't the current one", () => {
+    expect(formatCreatedOn("2025-12-03T15:00:00.000Z", d("2026-12-16"))).toBe("3 dic 2025");
   });
 });
