@@ -2,6 +2,7 @@ import type { CurrentUser } from "@/auth/current-user";
 import type { Booking, BookingDocument, Contact, Expense, Payment, Property } from "@/domain/model";
 import type { MemberRole } from "@/domain/permissions";
 import type { NightKind } from "@/domain/property-outlook";
+import type { RecordOrigin } from "@/domain/record-origin";
 import type { PlainDate } from "@/lib/dates";
 
 /** Everything a property screen reads, scoped to one property. */
@@ -16,6 +17,8 @@ export type PropertyData = {
    * for contact history and returning-guest counts.
    */
   guestStays: GuestStay[];
+  /** Who created each booking, expense, payment and document, and when, keyed by its id. */
+  origins: Record<string, RecordOrigin>;
 };
 
 export type GuestStay = Booking & { property: { slug: string; name: string } };
