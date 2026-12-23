@@ -47,3 +47,5 @@ next-env.d.ts
 /docs/landing-brief.md
 /TODO.md
 /.data/
+
+.impeccable/
