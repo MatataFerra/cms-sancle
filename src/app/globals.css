@@ -303,6 +303,16 @@
   a {
     color: var(--color-positive);
   }
+
+  /* iOS Safari gives native date inputs an intrinsic min width that ignores min-width: 0,
+     so they overflow narrow grid cells; dropping the native appearance lets them shrink. */
+  input[type="date"] {
+    appearance: none;
+  }
+
+  input::-webkit-date-and-time-value {
+    text-align: left;
+  }
 }
 
 /* Spec §3 motif: 6px lifeguard stripe across the top of every screen. */
