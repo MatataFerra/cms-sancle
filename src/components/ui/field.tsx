@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn";
 export { MoneyInput } from "./money-input";
 
 export const inputClass =
-  "h-11 w-full min-w-0 rounded-input border border-line-strong bg-card px-3 text-sm font-normal text-ink placeholder:text-ink-4 focus-visible:border-positive";
+  "h-11 w-full min-w-0 rounded-input border border-line-strong bg-card px-3 text-base font-normal text-ink placeholder:text-ink-4 focus-visible:border-positive sm:text-sm";
 
 export function Field({
   label,
@@ -70,7 +70,7 @@ export function TextArea({ className, ...props }: ComponentProps<"textarea">) {
   return (
     <textarea
       className={cn(
-        "w-full resize-y rounded-input border border-line-strong bg-card px-3 py-2.5 text-sm font-normal text-ink placeholder:text-ink-4",
+        "w-full resize-y rounded-input border border-line-strong bg-card px-3 py-2.5 text-base font-normal text-ink placeholder:text-ink-4 sm:text-sm",
         className,
       )}
       {...props}

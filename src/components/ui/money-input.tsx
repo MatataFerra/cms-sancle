@@ -41,7 +41,7 @@ export function MoneyInput({
     <div className="relative min-w-0">
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-ink-4"
+        className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-base text-ink-4 sm:text-sm"
       >
         {symbol}
       </span>
