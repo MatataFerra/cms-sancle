@@ -615,6 +615,7 @@ function DangerSection() {
     plural(data.payments.length, "pago", "pagos"),
     plural(data.documents.length, "documento", "documentos"),
     plural(data.expenses.length, "gasto", "gastos"),
+    plural(data.events.length, "evento", "eventos"),
   ];
 
   return (
@@ -627,7 +628,7 @@ function DangerSection() {
       <div className="flex flex-col gap-4">
         <div className="rounded-xl border border-line-soft bg-subtle px-4 py-3.5">
           <p className="section-label text-ink-4">Se borra para siempre</p>
-          <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm font-medium text-ink sm:grid-cols-4">
+          <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm font-medium text-ink sm:grid-cols-3">
             {losses.map((loss) => (
               <li key={loss}>{loss}</li>
             ))}

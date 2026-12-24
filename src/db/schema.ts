@@ -227,6 +227,36 @@ export const expense = pgTable(
   (t) => [index().on(t.propertyId, t.date), check("expense_amount", sql`${t.amount} >= 0`)],
 );
 
+/** Something arranged for a day at the house. It belongs to the day, not to a booking. */
+export const houseEvent = pgTable(
+  "house_event",
+  {
+    id: id(),
+    propertyId: uuid("property_id")
+      .notNull()
+      .references(() => property.id, { onDelete: "cascade" }),
+    date: plainDate("date").notNull(),
+    /** "HH:MM". The form requires it; null only in test events from before it did. */
+    time: text("time"),
+    title: text("title").notNull(),
+    notes: text("notes"),
+    done: boolean("done").notNull().default(false),
+    /** Set when it's expected to cost money. The estimate never counts in the finances. */
+    expenseCategory: expenseCategory("expense_category"),
+    estimatedAmount: integer("estimated_amount"),
+    /** The expense it became; deleting that expense leaves the event waiting for one again. */
+    expenseId: uuid("expense_id").references(() => expense.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+  },
+  (t) => [
+    index().on(t.propertyId, t.date),
+    index().on(t.expenseId),
+    check("house_event_estimate", sql`${t.estimatedAmount} >= 0`),
+    check("house_event_time", sql`${t.time} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`),
+  ],
+);
+
 /** Pending invitations to join a property. Accepting one creates the `member` row. */
 export const invitation = pgTable(
   "invitation",

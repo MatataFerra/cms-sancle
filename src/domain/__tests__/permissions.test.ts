@@ -16,6 +16,8 @@ describe("can", () => {
       "document:delete",
       "expense:create",
       "expense:update",
+      "event:create",
+      "event:update",
     ] as const) {
       expect(can("admin", action)).toBe(true);
     }
@@ -26,6 +28,7 @@ describe("can", () => {
       "finance:view",
       "booking:delete",
       "expense:delete",
+      "event:delete",
       "member:manage",
       "property:update",
       "property:delete",

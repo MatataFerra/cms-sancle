@@ -196,3 +196,13 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 - Each row of the document checklist has a camera icon on touch devices (`capture="environment"`, no custom camera screen). The photo is filed under that row's type, so there's nothing to pick first.
 - Photos are shrunk in the browser to a JPEG up to 2000px, quality 0.75 (bigger than a property photo, so small print stays readable) and numbered: "DNI 1.jpg", "DNI 2.jpg". Not WebP: Safari can't encode it from a canvas.
 - **Photos open in a viewer over the page** ("Vista previa"), so the phone app never leaves for a new tab: zoom on tap, swipe or arrows between a booking's photos. PDFs still open in a new tab, since phone browsers can't draw them inside a page. No thumbnails in the list: DNIs shouldn't be on screen until someone opens them.
+
+## Property events (2026-12-24)
+- **An event belongs to a day of the property, not to a booking** (`house_event`): moving or deleting a booking leaves it where it was. Every member sees it; owners and admins create, edit and mark it done, only owners delete it, like expenses.
+- **The tapped day is in the URL** (`?dia=`), next to the booking or the new-booking form it opens, so the side panel can show the day's events above either one. It isn't kept while editing a booking.
+- **The time is required and typed in 24 hours** (`TimeInput`): "16" is 16:00, "930" is 09:30. Touch devices keep the system's time picker. With a keyboard the native field isn't used: the browser picks its format and ignores the page's language, so it asked for a. m./p. m.
+- A done event stays, struck through. Past events nobody marked top "Próximos eventos", which is hidden when there's nothing pending.
+- **An event can announce an expense, but only the real one counts.** Expenses subtract from the net as soon as they exist, so the estimate stays on the event. Ticking it asks "¿Cuánto salió?" and creates the expense; "Cargar gasto ahora" does it earlier, for what's paid in advance. Until then a done event says "Falta cargar el gasto".
+- Unticking or deleting the event keeps its expense, since the money was spent. Deleting the expense leaves the event waiting for one again.
+- The selected day is a soft circle and tint, not a border: a box around the cell looked like it cut the booking in two.
+- No reminders by email or notification yet.

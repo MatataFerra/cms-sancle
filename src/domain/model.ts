@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { plainDateSchema } from "@/lib/date-schemas";
+import { parsePlainDate } from "@/lib/dates";
 
 import { BOOKING_COLOR_IDS } from "./colors";
 import { CURRENCIES } from "./property-settings";
@@ -129,6 +130,64 @@ export const expenseSchema = z.object({
   pending: z.boolean(),
 });
 export type Expense = z.infer<typeof expenseSchema>;
+
+/** Something arranged for a day at the house: a repair visit, a meeting. */
+export const houseEventSchema = z.object({
+  id,
+  propertyId: id,
+  date: plainDateSchema,
+  /** "HH:MM". The form requires it; null only in test events from before it did. */
+  time: z.string().nullable(),
+  title: z.string().trim().min(1),
+  notes: optionalText,
+  done: z.boolean(),
+  /** What it's expected to cost, or null when it costs nothing. Not part of the finances. */
+  plannedExpense: z
+    .object({ category: expenseCategorySchema, estimate: money.nullable() })
+    .nullable(),
+  /** The expense it became, once registered. */
+  expenseId: id.nullable(),
+});
+export type HouseEvent = z.infer<typeof houseEventSchema>;
+
+export const houseEventInputSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(1, "Contá brevemente qué va a pasar.")
+    .max(120, "Es muy largo: dejá el resto para la nota."),
+  date: z
+    .string()
+    .refine((value) => parsePlainDate(value) !== null, "Elegí un día.")
+    .pipe(plainDateSchema),
+  time: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Ingresá la hora, de 0 a 23. Ej.: 16 o 16:30."),
+  notes: z.string().trim().max(500, "La nota es muy larga.").nullable(),
+  plannedExpense: z
+    .object({
+      category: expenseCategorySchema,
+      estimate: z.int().min(0).max(MAX_AMOUNT, "El monto es demasiado grande.").nullable(),
+    })
+    .nullable(),
+});
+/** What the form sends; the server checks it. */
+export type HouseEventInput = z.input<typeof houseEventInputSchema>;
+
+/** What an event ended up costing. */
+export const eventExpenseInputSchema = z.object({
+  amount: z
+    .int("Ingresá cuánto salió.")
+    .min(1, "Ingresá cuánto salió.")
+    .max(MAX_AMOUNT, "El monto es demasiado grande."),
+  category: expenseCategorySchema,
+  date: z
+    .string()
+    .refine((value) => parsePlainDate(value) !== null, "Elegí un día.")
+    .pipe(plainDateSchema),
+  chargedToGuest: z.boolean(),
+});
+export type EventExpenseInput = z.input<typeof eventExpenseInputSchema>;
 
 export const propertySchema = z.object({
   id,

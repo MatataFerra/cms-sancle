@@ -2,7 +2,12 @@ import type { PlainDate, YearMonth } from "./dates";
 
 /** Spanish URL segments (no ñ), English identifiers. */
 
-type CalendarParams = { month?: YearMonth | null; booking?: string | null };
+type CalendarParams = {
+  month?: YearMonth | null;
+  booking?: string | null;
+  /** The day tapped, marked in the grid. */
+  day?: PlainDate;
+};
 
 function withQuery(path: string, query: Record<string, string | null | undefined>) {
   const params = new URLSearchParams();
@@ -59,12 +64,16 @@ export const routes = {
   /** Immutable per photo id: a new upload gets a new URL. */
   propertyPhoto: (propertyId: string, photoId: string) =>
     `/api/propiedades/${propertyId}/foto/${photoId}`,
-  calendar: (slug: string, { month, booking }: CalendarParams = {}) =>
-    withQuery(`${base(slug)}/calendario`, { mes: month, reserva: booking }),
+  calendar: (slug: string, { month, booking, day }: CalendarParams = {}) =>
+    withQuery(`${base(slug)}/calendario`, { mes: month, reserva: booking, dia: day }),
   newBooking: (
     slug: string,
-    { month, checkIn }: { month?: YearMonth | null; checkIn?: PlainDate } = {},
-  ) => withQuery(`${base(slug)}/reservas/nueva`, { mes: month, entrada: checkIn }),
+    {
+      month,
+      checkIn,
+      day,
+    }: { month?: YearMonth | null; checkIn?: PlainDate; day?: PlainDate } = {},
+  ) => withQuery(`${base(slug)}/reservas/nueva`, { mes: month, entrada: checkIn, dia: day }),
   editBooking: (slug: string, bookingId: string, month?: YearMonth | null) =>
     withQuery(`${base(slug)}/reservas/${bookingId}/editar`, { mes: month }),
   expenses: (slug: string, { month, isNew }: { month?: YearMonth | null; isNew?: boolean } = {}) =>
