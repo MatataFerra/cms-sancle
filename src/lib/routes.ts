@@ -69,6 +69,8 @@ export const routes = {
     withQuery(`${base(slug)}/reservas/${bookingId}/editar`, { mes: month }),
   expenses: (slug: string, { month, isNew }: { month?: YearMonth | null; isNew?: boolean } = {}) =>
     withQuery(`${base(slug)}/gastos`, { mes: month, nuevo: isNew ? "1" : null }),
+  /** Opens a booking document: checks access and redirects to a short-lived signed URL. */
+  document: (documentId: string) => `/api/documentos/${documentId}`,
   contacts: (slug: string, contactId?: string | null) =>
     withQuery(`${base(slug)}/contactos`, { id: contactId }),
 } as const;

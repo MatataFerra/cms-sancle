@@ -2,7 +2,14 @@
 
 import { useState, type DragEvent } from "react";
 
-import { CameraIcon, CheckIcon, CloseIcon, ExclamationIcon, UploadIcon } from "@/components/icons";
+import {
+  CameraIcon,
+  CheckIcon,
+  CloseIcon,
+  ExclamationIcon,
+  EyeIcon,
+  UploadIcon,
+} from "@/components/icons";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { TogglePills } from "@/components/ui/toggle-pills";
 import { useRepository } from "@/data/hooks";
@@ -17,7 +24,10 @@ import { ACCEPTED_DOCUMENT_MIME_TYPES } from "@/domain/vocabulary";
 import { useCan, useOriginLabel } from "@/features/property/property-context";
 import { cn } from "@/lib/cn";
 import { formatFileSize } from "@/lib/format";
+import { routes } from "@/lib/routes";
 import { shrinkToJpeg } from "@/lib/shrink-image";
+
+import { DocumentViewer } from "./document-viewer";
 
 const TYPE_LABEL: Record<DocumentType, string> = {
   id_card: "DNI",
@@ -37,6 +47,11 @@ const TYPE_OPTIONS = (Object.keys(TYPE_LABEL) as DocumentType[]).map((value) => 
   label: TYPE_LABEL[value],
 }));
 
+const isPhoto = (doc: BookingDocument) => doc.contentType.startsWith("image/");
+
+const openButton =
+  "mt-2 inline-flex h-9 items-center gap-1.5 rounded-full border border-line-strong bg-card px-3.5 text-[13px] font-semibold text-ink no-underline transition-colors hover:bg-hover";
+
 /** Bigger than a property photo: the small print of a DNI or contract has to stay readable. */
 const CAMERA_PHOTO = { maxSide: 2000, quality: 0.75 };
 
@@ -55,6 +70,7 @@ export function DocumentsSection({
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(0);
+  const [viewing, setViewing] = useState<string | null>(null);
 
   const checklist = documentChecklist(documents);
   const done = checklist.filter((item) => item.uploaded).length;
@@ -244,6 +260,7 @@ export function DocumentsSection({
           {documents.map((doc) => {
             const ext = (doc.fileName.split(".").pop() ?? "").toUpperCase().slice(0, 4);
             const isPdf = ext === "PDF";
+            const photo = isPhoto(doc);
             return (
               <li
                 key={doc.id}
@@ -258,19 +275,37 @@ export function DocumentsSection({
                   {ext}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <a
-                    href={`/api/documentos/${doc.id}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="block truncate text-sm font-medium text-ink underline-offset-2 hover:underline"
-                  >
+                  <span className="block truncate text-sm font-medium text-ink">
                     {doc.fileName}
-                  </a>
+                  </span>
                   <span className="mt-0.5 block text-xs text-ink-4">
                     {[TYPE_LABEL[doc.type], formatFileSize(doc.size), originOf(doc.id, "short")]
                       .filter(Boolean)
                       .join(" · ")}
                   </span>
+                  {photo ? (
+                    <button
+                      type="button"
+                      aria-label={`Vista previa de ${doc.fileName}`}
+                      onClick={() => {
+                        setViewing(doc.id);
+                      }}
+                      className={openButton}
+                    >
+                      <EyeIcon size={16} /> Vista previa
+                    </button>
+                  ) : (
+                    // Phones can't draw a PDF inside the page: it opens in the browser's viewer.
+                    <a
+                      href={routes.document(doc.id)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Abrir ${doc.fileName} en otra pestaña`}
+                      className={openButton}
+                    >
+                      Abrir PDF
+                    </a>
+                  )}
                 </span>
                 {canDelete && (
                   <ConfirmDialog
@@ -303,6 +338,7 @@ export function DocumentsSection({
           })}
         </ul>
       )}
+      <DocumentViewer photos={documents.filter(isPhoto)} openId={viewing} onChange={setViewing} />
     </div>
   );
 }
