@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { Booking, Expense, Payment } from "../model";
-import { fullRange, periodReport, rangeFromDays } from "../period-report";
-import { date } from "./test-utils";
+import { fullRange, periodReport, rangeFromDays, seasonsWithRecords } from "../period-report";
+import { date, month } from "./test-utils";
 
 const booking = (over: Partial<Booking>): Booking => ({
   id: "b1",
@@ -134,6 +134,43 @@ describe("fullRange", () => {
     expect(fullRange({ bookings: [], expenses: [], payments: [] }, date("2026-12-24"))).toEqual(
       december,
     );
+  });
+});
+
+describe("seasonsWithRecords", () => {
+  const window = { startMonth: 11, endMonth: 3 };
+  const none = { bookings: [], expenses: [], payments: [] };
+  const labels = (...args: Parameters<typeof seasonsWithRecords>) =>
+    seasonsWithRecords(...args).map((s) => s.label);
+
+  it("lists each season once, oldest first, from any month on screen", () => {
+    const data = {
+      bookings: [
+        booking({ checkIn: date("2028-01-10"), checkOut: date("2028-01-20") }),
+        booking({ id: "b2" }),
+      ],
+      expenses: [expense({ date: date("2027-02-10") })],
+      payments: [payment({ paidOn: date("2025-12-01") })],
+    };
+    expect(labels(data, window, month("2027-07"))).toEqual([
+      "Temporada 25/26",
+      "Temporada 26/27",
+      "Temporada 27/28",
+    ]);
+  });
+
+  it("includes the season on screen even when it's empty", () => {
+    expect(labels(none, window, month("2027-11"))).toEqual(["Temporada 27/28"]);
+    expect(labels(none, window, month("2027-07"))).toEqual([]);
+  });
+
+  it("counts a stay that only reaches into the season, but not one leaving on its first day", () => {
+    const stay = (checkOut: string) => ({
+      ...none,
+      bookings: [booking({ checkIn: date("2027-10-28"), checkOut: date(checkOut) })],
+    });
+    expect(labels(stay("2027-11-02"), window, month("2027-07"))).toEqual(["Temporada 27/28"]);
+    expect(labels(stay("2027-11-01"), window, month("2027-07"))).toEqual([]);
   });
 });
 

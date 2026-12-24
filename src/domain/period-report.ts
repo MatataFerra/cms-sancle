@@ -12,6 +12,7 @@ import { bookingTotal, nights, sortByCheckIn } from "./booking";
 import { nightsInRange, periodFinance, type PeriodFinance } from "./finance";
 import type { Booking, Expense, Payment } from "./model";
 import { amountCollected } from "./payments";
+import { seasonFor, type Season, type SeasonWindow } from "./season";
 
 /** `end` is exclusive, like every range in the domain. */
 export type DateRange = { start: PlainDate; end: PlainDate };
@@ -122,6 +123,29 @@ export function fullRange({ bookings, expenses, payments }: ReportData, today: P
   if (start && end) return { start, end } satisfies DateRange;
   const month = monthBounds(yearMonthOf(today));
   return { start: month.start, end: month.end } satisfies DateRange;
+}
+
+/** The seasons with a stay, an expense or a payment, oldest first, plus the one of `month`. */
+export function seasonsWithRecords(
+  { bookings, expenses, payments }: ReportData,
+  window: SeasonWindow,
+  month: YearMonth,
+): Season[] {
+  const months = new Set<YearMonth>([
+    month,
+    ...expenses.map((e) => yearMonthOf(e.date)),
+    ...payments.map((p) => yearMonthOf(p.paidOn)),
+    ...bookings.flatMap((b) =>
+      // By nights: leaving on the season's first day isn't staying in it.
+      monthsIn({ start: b.checkIn, end: b.checkOut }).map((part) => part.month),
+    ),
+  ]);
+  const seasons = new Map<PlainDate, Season>();
+  for (const m of months) {
+    const season = seasonFor(m, window);
+    if (season) seasons.set(season.start, season);
+  }
+  return [...seasons.values()].sort((a, b) => a.start.localeCompare(b.start));
 }
 
 /** Longest period the export accepts: it draws one row per month. */

@@ -7,7 +7,12 @@ import { CloseIcon, DownloadIcon } from "@/components/icons";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Checkbox, Field, FormError, TextInput } from "@/components/ui/field";
 import { TogglePills } from "@/components/ui/toggle-pills";
-import { fullRange, rangeFromDays, type DateRange } from "@/domain/period-report";
+import {
+  fullRange,
+  rangeFromDays,
+  seasonsWithRecords,
+  type DateRange,
+} from "@/domain/period-report";
 import { seasonFor } from "@/domain/season";
 import { useProperty } from "@/features/property/property-context";
 import { addDays, formatYearMonth, monthBounds, parsePlainDate, type YearMonth } from "@/lib/dates";
@@ -61,14 +66,24 @@ function ExportForm({ month, onDownload }: { month: YearMonth; onDownload: () =>
   const [first, setFirst] = useState<string>(bounds.start);
   const [last, setLast] = useState<string>(addDays(bounds.end, -1));
 
-  const season = seasonFor(month, {
+  const seasonWindow = {
     startMonth: property.seasonStartMonth,
     endMonth: property.seasonEndMonth,
-  });
+  };
+  const seasons = seasonsWithRecords(data, seasonWindow, month);
+  // Until one is picked: the season on screen, else the latest one already started.
+  const [pickedSeason, setPickedSeason] = useState<string | null>(null);
+  const season =
+    seasons.find((s) => s.start === pickedSeason) ??
+    seasons.find((s) => s.start === seasonFor(month, seasonWindow)?.start) ??
+    seasons.findLast((s) => s.start <= today) ??
+    seasons[0];
   const monthLabel = formatYearMonth(month);
   const options: { value: Period; label: string }[] = [
     { value: "month", label: monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1) },
-    ...(season ? [{ value: "season" as const, label: season.label }] : []),
+    ...(season
+      ? [{ value: "season" as const, label: seasons.length > 1 ? "Temporada" : season.label }]
+      : []),
     { value: "all", label: "Todo" },
     { value: "custom", label: "Elegir fechas" },
   ];
@@ -79,7 +94,7 @@ function ExportForm({ month, onDownload }: { month: YearMonth; onDownload: () =>
     period === "month"
       ? bounds
       : period === "season"
-        ? season
+        ? (season ?? null)
         : period === "all"
           ? fullRange(data, today)
           : from && to && rangeFromDays(from, to);
@@ -116,6 +131,17 @@ function ExportForm({ month, onDownload }: { month: YearMonth; onDownload: () =>
         )}
         <div className="text-[13px] font-semibold text-ink-2">Período</div>
         <TogglePills label="Período" options={options} value={period} onChange={setPeriod} />
+        {period === "season" && season && seasons.length > 1 && (
+          <TogglePills
+            label="Temporada"
+            options={seasons.map((s) => ({
+              value: s.start,
+              label: s.label.replace("Temporada ", ""),
+            }))}
+            value={season.start}
+            onChange={setPickedSeason}
+          />
+        )}
         {period === "custom" && (
           <div className="grid grid-cols-2 gap-3">
             <Field label="Desde">
