@@ -2,7 +2,7 @@ import type { PlainDate } from "@/lib/dates";
 
 import type { HouseEvent } from "./model";
 
-/** By day, then by time; the ones without a time go first, since they may happen any moment. */
+/** By day, then by time. */
 const byWhen = (a: HouseEvent, b: HouseEvent) =>
   a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? "");
 

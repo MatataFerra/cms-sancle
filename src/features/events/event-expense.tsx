@@ -173,7 +173,7 @@ function ExpenseForm({ event, onDone }: { event: HouseEvent; onDone: () => void 
                 repository.saveEvent({
                   propertyId: event.propertyId,
                   eventId: event.id,
-                  input: { ...event, plannedExpense: null },
+                  input: { ...event, time: event.time ?? "", plannedExpense: null },
                 }),
               );
             }}

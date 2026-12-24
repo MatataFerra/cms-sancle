@@ -136,7 +136,7 @@ export const houseEventSchema = z.object({
   id,
   propertyId: id,
   date: plainDateSchema,
-  /** "HH:MM", or null when only the day is known. */
+  /** "HH:MM". The form requires it; null only in test events from before it did. */
   time: z.string().nullable(),
   title: z.string().trim().min(1),
   notes: optionalText,
@@ -160,10 +160,10 @@ export const houseEventInputSchema = z.object({
     .string()
     .refine((value) => parsePlainDate(value) !== null, "Elegí un día.")
     .pipe(plainDateSchema),
+  /** A half-filled time field ("11:00" without a. m./p. m.) arrives empty, so it has to be told. */
   time: z
     .string()
-    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Revisá la hora.")
-    .nullable(),
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Completá el horario, con a. m. o p. m. si aparece."),
   notes: z.string().trim().max(500, "La nota es muy larga.").nullable(),
   plannedExpense: z
     .object({

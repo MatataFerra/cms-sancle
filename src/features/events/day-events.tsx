@@ -87,11 +87,18 @@ function EventRow({
       <span className="min-w-0 flex-1 py-[11px]">
         <span
           className={cn(
+            "block text-[13px] font-semibold tabular-nums",
+            event.done ? "text-ink-4" : event.time ? "text-positive-fg" : "text-warning-fg",
+          )}
+        >
+          {event.time ? `${event.time} h` : "Sin horario"}
+        </span>
+        <span
+          className={cn(
             "block text-[15px] leading-snug font-semibold break-words",
             event.done ? "text-ink-4 line-through" : "text-ink",
           )}
         >
-          {event.time && <span className="mr-1.5 tabular-nums">{event.time}</span>}
           {event.title}
         </span>
         {event.notes && (

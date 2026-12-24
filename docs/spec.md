@@ -92,7 +92,7 @@ El gasto **no guarda** la reserva a la que pertenece: se deduce por la fecha (ve
 | ------ | ------ | -------------------------------------- |
 | id     | string |                                        |
 | fecha  | date   |                                        |
-| hora   | string | opcional, `HH:MM`                      |
+| hora   | string | requerido, `HH:MM`                      |
 | titulo | string | requerido: qué va a pasar              |
 | nota   | string | opcional                               |
 | hecho  | bool   | si ya ocurrió                          |

@@ -236,7 +236,7 @@ export const houseEvent = pgTable(
       .notNull()
       .references(() => property.id, { onDelete: "cascade" }),
     date: plainDate("date").notNull(),
-    /** "HH:MM"; null when only the day is known. */
+    /** "HH:MM". The form requires it; null only in test events from before it did. */
     time: text("time"),
     title: text("title").notNull(),
     notes: text("notes"),

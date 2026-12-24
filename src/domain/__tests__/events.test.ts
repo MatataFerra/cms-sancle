@@ -86,15 +86,17 @@ describe("houseEventInputSchema", () => {
     plannedExpense: null,
   };
 
-  it("accepts an event with or without a time", () => {
+  it("accepts an event with its time", () => {
     expect(houseEventInputSchema.safeParse(input).success).toBe(true);
-    expect(houseEventInputSchema.safeParse({ ...input, time: null }).success).toBe(true);
   });
 
-  it.each([{ title: "  " }, { date: "" }, { time: "25:00" }, { title: "x".repeat(121) }])(
-    "rejects %o",
-    (over) => {
-      expect(houseEventInputSchema.safeParse({ ...input, ...over }).success).toBe(false);
-    },
-  );
+  it.each([
+    { title: "  " },
+    { date: "" },
+    { time: "25:00" },
+    { time: "" },
+    { title: "x".repeat(121) },
+  ])("rejects %o", (over) => {
+    expect(houseEventInputSchema.safeParse({ ...input, ...over }).success).toBe(false);
+  });
 });

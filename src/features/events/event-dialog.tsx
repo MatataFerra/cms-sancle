@@ -85,7 +85,7 @@ function EventForm({
               input: {
                 title: form.title,
                 date: form.date,
-                time: form.time || null,
+                time: form.time,
                 notes: form.notes.trim() || null,
                 plannedExpense: form.costs
                   ? {
@@ -141,7 +141,7 @@ function EventForm({
               }}
             />
           </Field>
-          <Field label="Hora (opcional)">
+          <Field label="Hora">
             <TextInput
               type="time"
               className="px-2.5"
