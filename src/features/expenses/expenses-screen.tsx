@@ -25,6 +25,7 @@ import {
   useOriginLabel,
   useProperty,
 } from "@/features/property/property-context";
+import { ExportDialog } from "@/features/reports/export-dialog";
 import { cn } from "@/lib/cn";
 import {
   isInMonth,
@@ -70,6 +71,11 @@ export function ExpensesScreen() {
 
   return (
     <>
+      {canSeeFinance && (
+        <div className="flex justify-end">
+          <ExportDialog month={month} />
+        </div>
+      )}
       <MonthResult month={month} finance={finance} showFinance={canSeeFinance} />
       <div className="flex flex-wrap items-start gap-[22px]">
         <section

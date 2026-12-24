@@ -69,6 +69,9 @@ export const routes = {
     withQuery(`${base(slug)}/reservas/${bookingId}/editar`, { mes: month }),
   expenses: (slug: string, { month, isNew }: { month?: YearMonth | null; isNew?: boolean } = {}) =>
     withQuery(`${base(slug)}/gastos`, { mes: month, nuevo: isNew ? "1" : null }),
+  /** Excel report of a period, both days included. */
+  exportReport: (slug: string, first: PlainDate, last: PlainDate) =>
+    withQuery(`/api/exportar/${slug}`, { desde: first, hasta: last }),
   contacts: (slug: string, contactId?: string | null) =>
     withQuery(`${base(slug)}/contactos`, { id: contactId }),
 } as const;

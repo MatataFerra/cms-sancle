@@ -1,0 +1,148 @@
+"use client";
+
+import { Dialog } from "@base-ui/react/dialog";
+import { useState } from "react";
+
+import { CloseIcon, DownloadIcon } from "@/components/icons";
+import { Button, buttonClass } from "@/components/ui/button";
+import { Field, FormError, TextInput } from "@/components/ui/field";
+import { TogglePills } from "@/components/ui/toggle-pills";
+import { fullRange, rangeFromDays, type DateRange } from "@/domain/period-report";
+import { seasonFor } from "@/domain/season";
+import { useProperty } from "@/features/property/property-context";
+import { addDays, formatYearMonth, monthBounds, parsePlainDate, type YearMonth } from "@/lib/dates";
+import { formatDateWithYear } from "@/lib/format";
+import { routes } from "@/lib/routes";
+
+type Period = "month" | "season" | "all" | "custom";
+
+/** "Exportar a Excel": pick a period (the month on screen by default) and download it. */
+export function ExportDialog({ month }: { month: YearMonth }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Dialog.Root open={open} onOpenChange={setOpen}>
+      <Dialog.Trigger
+        render={
+          <Button>
+            <DownloadIcon size={16} /> Exportar a Excel
+          </Button>
+        }
+      />
+      <Dialog.Portal>
+        <Dialog.Backdrop className="fixed inset-0 z-50 bg-scrim backdrop-blur-[2px] transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 motion-reduce:transition-none" />
+        <Dialog.Viewport className="fixed inset-0 z-50 flex items-end justify-center p-3 sm:items-center sm:p-6">
+          <Dialog.Popup className="max-h-full w-full max-w-[460px] overflow-y-auto rounded-card border border-line bg-card text-ink shadow-dock transition-[opacity,transform] duration-200 ease-out outline-none data-[ending-style]:translate-y-2 data-[ending-style]:opacity-0 data-[starting-style]:translate-y-2 data-[starting-style]:opacity-0 motion-reduce:transition-none">
+            <ExportForm
+              month={month}
+              onDownload={() => {
+                setOpen(false);
+              }}
+            />
+          </Dialog.Popup>
+        </Dialog.Viewport>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+function ExportForm({ month, onDownload }: { month: YearMonth; onDownload: () => void }) {
+  const { property, data, today } = useProperty();
+  const [period, setPeriod] = useState<Period>("month");
+  const bounds = monthBounds(month);
+  const [first, setFirst] = useState<string>(bounds.start);
+  const [last, setLast] = useState<string>(addDays(bounds.end, -1));
+
+  const season = seasonFor(month, {
+    startMonth: property.seasonStartMonth,
+    endMonth: property.seasonEndMonth,
+  });
+  const monthLabel = formatYearMonth(month);
+  const options: { value: Period; label: string }[] = [
+    { value: "month", label: monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1) },
+    ...(season ? [{ value: "season" as const, label: season.label }] : []),
+    { value: "all", label: "Todo" },
+    { value: "custom", label: "Elegir fechas" },
+  ];
+
+  const from = parsePlainDate(first);
+  const to = parsePlainDate(last);
+  const range: DateRange | null =
+    period === "month"
+      ? bounds
+      : period === "season"
+        ? season
+        : period === "all"
+          ? fullRange(data, today)
+          : from && to && rangeFromDays(from, to);
+
+  return (
+    <>
+      <div className="flex flex-col gap-4 p-6">
+        <div className="flex items-start justify-between gap-3">
+          <Dialog.Title className="font-display text-[22px] leading-tight font-extrabold tracking-[-0.01em]">
+            Exportar a Excel
+          </Dialog.Title>
+          <Dialog.Close
+            aria-label="Cerrar"
+            className="-mt-2 -mr-2 flex size-11 shrink-0 items-center justify-center rounded-input text-ink-3 hover:bg-hover"
+          >
+            <CloseIcon size={16} />
+          </Dialog.Close>
+        </div>
+        <Dialog.Description className="-mt-2 text-sm leading-relaxed text-ink-3">
+          Resumen, reservas, pagos y gastos de {property.name}. De cada estadía cuentan solo las
+          noches del período.
+        </Dialog.Description>
+        <TogglePills label="Período" options={options} value={period} onChange={setPeriod} />
+        {period === "custom" && (
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Desde">
+              <TextInput
+                type="date"
+                className="px-2.5"
+                value={first}
+                onChange={(e) => {
+                  setFirst(e.target.value);
+                }}
+              />
+            </Field>
+            <Field label="Hasta (inclusive)">
+              <TextInput
+                type="date"
+                className="px-2.5"
+                value={last}
+                onChange={(e) => {
+                  setLast(e.target.value);
+                }}
+              />
+            </Field>
+          </div>
+        )}
+        {range ? (
+          <p className="text-[13px] text-ink-3" aria-live="polite">
+            Del {formatDateWithYear(range.start)} al {formatDateWithYear(addDays(range.end, -1))}
+          </p>
+        ) : (
+          <FormError>Revisá las fechas: “hasta” no puede ser anterior a “desde”.</FormError>
+        )}
+      </div>
+      <div className="flex justify-end border-t border-line-soft bg-subtle px-6 py-4">
+        {range ? (
+          // A plain link: phones save the file the way they save any other download.
+          <a
+            href={routes.exportReport(property.slug, range.start, addDays(range.end, -1))}
+            download
+            onClick={onDownload}
+            className={buttonClass({ variant: "ink", className: "w-full no-underline sm:w-auto" })}
+          >
+            <DownloadIcon size={16} /> Descargar
+          </a>
+        ) : (
+          <Button variant="ink" disabled className="w-full sm:w-auto">
+            <DownloadIcon size={16} /> Descargar
+          </Button>
+        )}
+      </div>
+    </>
+  );
+}

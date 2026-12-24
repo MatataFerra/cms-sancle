@@ -174,3 +174,10 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 - **The header and dock stay while another property loads.** Changing the slug remounts the property layout, so the last chrome drawn is kept in a client store (`src/features/property/pending-chrome.tsx`) and the Suspense fallbacks draw the new property from the user's list (`PropertyLink`). Tab counters go blank until its data arrives.
 - **One skeleton per screen** (`screen-fallbacks.tsx`), with the real screen's boxes and heights. When a screen's layout changes, change its skeleton too.
 - The previous property's figures are never shown while the next one loads.
+
+## Excel export (2026-12-24)
+- **"Exportar a Excel" in Gastos, owners only** (`finance:view`), one property at a time: `GET /api/exportar/[slug]?desde=&hasta=`, both days included. Everyone else gets a 404.
+- **The period is exact.** A stay that crosses its edges counts only the nights inside and their share of the money, like the figures on screen. The Reservas sheet keeps those shares unrounded so the column adds up to Resumen.
+- "Cobrado" includes the deposit, which has no date of its own; the Pagos sheet lists dated payments only and says so.
+- No guest phones, emails or documents in the file. Booking notes are included.
+- `write-excel-file` instead of `exceljs` (no release since 2024) or SheetJS (its npm package is outdated).

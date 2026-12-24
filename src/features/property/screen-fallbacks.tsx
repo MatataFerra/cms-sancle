@@ -64,6 +64,9 @@ export function ExpensesFallback() {
     <PendingChrome>
       {(chrome) => (
         <div className={stack} aria-busy="true">
+          {showsFinance(chrome) && (
+            <div className="h-11 w-[168px] animate-pulse self-end rounded-xl bg-track" />
+          )}
           <div className="flex flex-wrap gap-3.5">
             {showsFinance(chrome) && <div className={cn(card, "min-h-[127px] flex-[1_1_210px]")} />}
             <div className={cn(card, "min-h-[127px] flex-[1_1_210px]")} />
