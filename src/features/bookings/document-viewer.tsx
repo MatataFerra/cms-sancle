@@ -56,7 +56,8 @@ export function DocumentViewer({
             }}
             className={cn(
               "flex size-full flex-col overflow-hidden bg-card pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-ink outline-none sm:h-[88dvh] sm:max-w-[960px] sm:rounded-card sm:border sm:border-line sm:shadow-dock",
-              "transition-[opacity,scale] duration-200 ease-out data-[ending-style]:scale-[0.96] data-[ending-style]:opacity-0 data-[ending-style]:duration-150 data-[starting-style]:scale-[0.96] data-[starting-style]:opacity-0 motion-reduce:transition-none",
+              // Zooms in: the fade ends well before the growth, so the growth is what you see.
+              "[transition:opacity_100ms_ease-out,scale_300ms_cubic-bezier(0.4,0,0.2,1)] data-[ending-style]:scale-[0.92] data-[ending-style]:opacity-0 data-[ending-style]:[transition-duration:160ms] data-[starting-style]:scale-[0.86] data-[starting-style]:opacity-0 motion-reduce:[transition:none]",
             )}
           >
             {photo && (
