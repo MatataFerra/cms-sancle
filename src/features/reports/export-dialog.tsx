@@ -5,7 +5,8 @@ import { useState } from "react";
 
 import { CloseIcon, DownloadIcon } from "@/components/icons";
 import { Button, buttonClass } from "@/components/ui/button";
-import { Checkbox, Field, FormError, TextInput } from "@/components/ui/field";
+import { Checkbox, Field, TextInput } from "@/components/ui/field";
+import { Reveal, RevealStack } from "@/components/ui/reveal";
 import { TogglePills } from "@/components/ui/toggle-pills";
 import {
   fullRange,
@@ -113,14 +114,20 @@ function ExportForm({ month, onDownload }: { month: YearMonth; onDownload: () =>
             <CloseIcon size={16} />
           </Dialog.Close>
         </div>
-        <Dialog.Description className="-mt-2 text-sm leading-relaxed text-ink-3">
-          {report === "general"
-            ? `Resumen, reservas, pagos y gastos de ${property.name}.`
-            : `Quién alquiló ${property.name}, cuánto pagó y qué gastos hubo en cada estadía.`}{" "}
-          De cada estadía cuentan solo las noches del período.
+        <Dialog.Description render={<div />} className="-mt-2 text-sm leading-relaxed text-ink-3">
+          <RevealStack>
+            <Reveal show={report === "general"}>
+              Resumen, reservas, pagos y gastos de {property.name}. De cada estadía cuentan solo las
+              noches del período.
+            </Reveal>
+            <Reveal show={report === "guests"}>
+              Quién alquiló {property.name}, cuánto pagó y qué gastos hubo en cada estadía. De cada
+              estadía cuentan solo las noches del período.
+            </Reveal>
+          </RevealStack>
         </Dialog.Description>
         <TogglePills label="Reporte" options={REPORTS} value={report} onChange={setReport} />
-        {report === "guests" && (
+        <Reveal show={report === "guests"}>
           <Checkbox
             label="Incluir el detalle de los gastos"
             checked={detailed}
@@ -128,22 +135,24 @@ function ExportForm({ month, onDownload }: { month: YearMonth; onDownload: () =>
               setDetailed(e.target.checked);
             }}
           />
-        )}
+        </Reveal>
         <div className="text-[13px] font-semibold text-ink-2">Período</div>
         <TogglePills label="Período" options={options} value={period} onChange={setPeriod} />
-        {period === "season" && season && seasons.length > 1 && (
-          <TogglePills
-            label="Temporada"
-            options={seasons.map((s) => ({
-              value: s.start,
-              label: s.label.replace("Temporada ", ""),
-            }))}
-            value={season.start}
-            onChange={setPickedSeason}
-          />
-        )}
-        {period === "custom" && (
-          <div className="grid grid-cols-2 gap-3">
+        <RevealStack>
+          {season && seasons.length > 1 && (
+            <Reveal show={period === "season"}>
+              <TogglePills
+                label="Temporada"
+                options={seasons.map((s) => ({
+                  value: s.start,
+                  label: s.label.replace("Temporada ", ""),
+                }))}
+                value={season.start}
+                onChange={setPickedSeason}
+              />
+            </Reveal>
+          )}
+          <Reveal show={period === "custom"} className="grid grid-cols-2 gap-3">
             <Field label="Desde">
               <TextInput
                 type="date"
@@ -164,14 +173,17 @@ function ExportForm({ month, onDownload }: { month: YearMonth; onDownload: () =>
                 }}
               />
             </Field>
-          </div>
-        )}
+          </Reveal>
+        </RevealStack>
         {range ? (
           <p className="text-[13px] text-ink-3" aria-live="polite">
             Del {formatDateWithYear(range.start)} al {formatDateWithYear(addDays(range.end, -1))}
           </p>
         ) : (
-          <FormError>Revisá las fechas: “hasta” no puede ser anterior a “desde”.</FormError>
+          // One line, like the range it replaces.
+          <p role="alert" className="text-[13px] text-danger-fg">
+            {from && to ? "“Hasta” no puede ser anterior a “desde”." : "Completá las dos fechas."}
+          </p>
         )}
       </div>
       <div className="flex justify-end border-t border-line-soft bg-subtle px-6 py-4">
