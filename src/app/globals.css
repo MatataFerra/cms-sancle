@@ -312,9 +312,10 @@
     color: var(--color-positive);
   }
 
-  /* iOS Safari gives native date inputs an intrinsic min width that ignores min-width: 0,
+  /* iOS Safari gives native date and time inputs an intrinsic min width that ignores min-width: 0,
      so they overflow narrow grid cells; dropping the native appearance lets them shrink. */
-  input[type="date"] {
+  input[type="date"],
+  input[type="time"] {
     appearance: none;
   }
 
