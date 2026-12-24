@@ -1,7 +1,15 @@
 import "server-only";
 
 import type * as schema from "@/db/schema";
-import type { Booking, BookingDocument, Contact, Expense, Payment, Property } from "@/domain/model";
+import type {
+  Booking,
+  BookingDocument,
+  Contact,
+  Expense,
+  HouseEvent,
+  Payment,
+  Property,
+} from "@/domain/model";
 import type { PlainDate } from "@/lib/dates";
 
 /** Database rows → domain types (dates as plain strings, timestamps as ISO). */
@@ -57,6 +65,16 @@ export const toExpense = (row: typeof schema.expense.$inferSelect): Expense => (
   amount: row.amount,
   chargedToGuest: row.chargedToGuest,
   pending: row.pending,
+});
+
+export const toHouseEvent = (row: typeof schema.houseEvent.$inferSelect): HouseEvent => ({
+  id: row.id,
+  propertyId: row.propertyId,
+  date: row.date as PlainDate,
+  time: row.time,
+  title: row.title,
+  notes: row.notes,
+  done: row.done,
 });
 
 export const toDocument = (row: typeof schema.bookingDocument.$inferSelect): BookingDocument => ({

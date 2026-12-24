@@ -5,15 +5,25 @@ import { useParams, usePathname, useRouter, useSearchParams } from "next/navigat
 import { useEffect, useRef } from "react";
 
 import { buildMonthGrid, countTurnovers, type DayCell } from "@/domain/calendar-grid";
-import { isGuestBooking, nextCheckIn, sortByCheckIn } from "@/domain/booking";
+import { bookingOnNight, isGuestBooking, nextCheckIn, sortByCheckIn } from "@/domain/booking";
 import { monthlyFinance, periodFinance } from "@/domain/finance";
+import { eventsByDay } from "@/domain/events";
 import { seasonFor } from "@/domain/season";
 import { amountDue, receivables } from "@/domain/payments";
 import type { Booking } from "@/domain/model";
 import { BookingDetail } from "@/features/bookings/booking-detail";
 import { DraftRangeProvider, useDraftRange } from "@/features/bookings/draft-range";
+import { DayEvents } from "@/features/events/day-events";
+import { UpcomingEvents } from "@/features/events/upcoming-events";
 import { useCan, useGuestName, useProperty } from "@/features/property/property-context";
-import { addDays, isInMonth, parsePlainDate, parseYearMonth, yearMonthOf } from "@/lib/dates";
+import {
+  addDays,
+  isInMonth,
+  parsePlainDate,
+  parseYearMonth,
+  yearMonthOf,
+  type PlainDate,
+} from "@/lib/dates";
 import { formatMonthAbbr, formatShortDate } from "@/lib/format";
 import { routes } from "@/lib/routes";
 
@@ -64,6 +74,8 @@ function CalendarContent() {
 
   const month = parseYearMonth(searchParams.get("mes")) ?? yearMonthOf(today);
   const { bookings } = data;
+  // The form for editing a stay is about the whole stay, not a day.
+  const day = panel.mode === "edit" ? null : parsePlainDate(searchParams.get("dia"));
 
   const upcoming = sortByCheckIn(bookings.filter((b) => b.checkOut > today)).slice(0, 6);
   const selectedId =
@@ -84,7 +96,7 @@ function CalendarContent() {
   // On narrow screens the panel sits under the calendar: after tapping a day or a stay, bring
   // it into view instead of leaving the change off-screen. Not on first load.
   const panelRef = useRef<HTMLElement>(null);
-  const panelKey = `${panel.mode}:${selected?.id ?? ""}:${searchParams.get("entrada") ?? ""}`;
+  const panelKey = `${panel.mode}:${selected?.id ?? ""}:${searchParams.get("entrada") ?? ""}:${day ?? ""}`;
   const firstPanel = useRef(panelKey);
   useEffect(() => {
     const aside = panelRef.current;
@@ -114,15 +126,20 @@ function CalendarContent() {
     router.push(routes.calendar(property.slug, { month, booking: booking.id }), { scroll: false });
   };
 
-  const onPickDay = (cell: DayCell<Booking>) => {
-    const occupant = cell.afternoon ?? cell.morning;
+  /** Marks a day and opens what's on it: the stay, or the form to book it. */
+  const openDay = (date: PlainDate, inMonth = yearMonthOf(date)) => {
+    const occupant = bookingOnNight(bookings, date) ?? bookings.find((b) => b.checkOut === date);
     if (occupant) {
-      select(occupant);
+      router.push(
+        routes.calendar(property.slug, { month: inMonth, booking: occupant.id, day: date }),
+        { scroll: false },
+      );
     } else if (canCreate) {
       router.push(
         routes.newBooking(property.slug, {
-          month,
-          checkIn: cell.date < today ? today : cell.date,
+          month: inMonth,
+          checkIn: date < today ? today : date,
+          day: date,
         }),
         { scroll: false },
       );
@@ -167,9 +184,15 @@ function CalendarContent() {
               draft={panel.mode === "detail" ? null : draft}
               guestName={guestName}
               times={property}
-              onPickDay={onPickDay}
+              selectedDay={day}
+              events={eventsByDay(data.events)}
+              onPickDay={(cell: DayCell<Booking>) => {
+                // Days of the next or previous month show here too: stay on this one.
+                openDay(cell.date, month);
+              }}
             />
           </section>
+          <UpcomingEvents onOpenDay={openDay} />
           <Receivables
             items={owed}
             selectedId={selected?.id ?? null}
@@ -188,8 +211,9 @@ function CalendarContent() {
         <aside
           ref={panelRef}
           aria-label="Ficha"
-          className="max-w-full min-w-0 flex-[1_1_360px] scroll-mt-4"
+          className="flex max-w-full min-w-0 flex-[1_1_360px] scroll-mt-4 flex-col gap-[22px]"
         >
+          {day && <DayEvents day={day} onOpenDay={openDay} />}
           <Panel panel={panel} month={month} selected={selected} />
         </aside>
       </div>

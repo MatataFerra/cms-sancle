@@ -14,7 +14,15 @@ import { propertyOutlook } from "@/domain/property-outlook";
 import type { RecordOrigin } from "@/domain/record-origin";
 import { todayInArgentina } from "@/lib/dates";
 
-import { toBooking, toContact, toDocument, toExpense, toPayment, toProperty } from "./mappers";
+import {
+  toBooking,
+  toContact,
+  toDocument,
+  toExpense,
+  toHouseEvent,
+  toPayment,
+  toProperty,
+} from "./mappers";
 
 /** The caller's role on a property, or null when they aren't a member. */
 export async function getMembership(propertyId: string) {
@@ -38,7 +46,7 @@ export async function loadPropertyView(slug: string): Promise<PropertyView | nul
   if (!found) return null;
 
   const propertyId = found.property.id;
-  const [properties, bookings, contacts, expenses, guestStays] = await Promise.all([
+  const [properties, bookings, contacts, expenses, events, guestStays] = await Promise.all([
     db
       .select({
         id: schema.property.id,
@@ -62,6 +70,7 @@ export async function loadPropertyView(slug: string): Promise<PropertyView | nul
       where: (c, { eq }) => eq(c.addressBookId, found.property.addressBookId),
     }),
     db.query.expense.findMany({ where: (e, { eq }) => eq(e.propertyId, propertyId) }),
+    db.query.houseEvent.findMany({ where: (e, { eq }) => eq(e.propertyId, propertyId) }),
     // Guest stays in every property of this agenda that the user can see (contact history).
     db
       .select({
@@ -100,6 +109,7 @@ export async function loadPropertyView(slug: string): Promise<PropertyView | nul
   const created = [
     ...bookings.map((r) => ({ id: r.id, by: r.createdBy, at: r.createdAt })),
     ...expenses.map((r) => ({ id: r.id, by: r.createdBy, at: r.createdAt })),
+    ...events.map((r) => ({ id: r.id, by: r.createdBy, at: r.createdAt })),
     ...payments.map((r) => ({ id: r.id, by: r.createdBy, at: r.createdAt })),
     ...documents.map((r) => ({ id: r.id, by: r.createdBy, at: r.uploadedAt })),
   ];
@@ -115,6 +125,7 @@ export async function loadPropertyView(slug: string): Promise<PropertyView | nul
       bookings: bookings.map(toBooking),
       contacts: contacts.map(toContact),
       expenses: expenses.map(toExpense),
+      events: events.map(toHouseEvent),
       documents: documents.map(toDocument),
       payments: payments.map(toPayment),
       guestStays: guestStays.map((row) => ({

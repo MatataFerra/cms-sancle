@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { plainDateSchema } from "@/lib/date-schemas";
+import { parsePlainDate } from "@/lib/dates";
 
 import { BOOKING_COLOR_IDS } from "./colors";
 import { CURRENCIES } from "./property-settings";
@@ -129,6 +130,38 @@ export const expenseSchema = z.object({
   pending: z.boolean(),
 });
 export type Expense = z.infer<typeof expenseSchema>;
+
+/** Something arranged for a day at the house: a repair visit, a meeting. */
+export const houseEventSchema = z.object({
+  id,
+  propertyId: id,
+  date: plainDateSchema,
+  /** "HH:MM", or null when only the day is known. */
+  time: z.string().nullable(),
+  title: z.string().trim().min(1),
+  notes: optionalText,
+  done: z.boolean(),
+});
+export type HouseEvent = z.infer<typeof houseEventSchema>;
+
+export const houseEventInputSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(1, "Contá brevemente qué va a pasar.")
+    .max(120, "Es muy largo: dejá el resto para la nota."),
+  date: z
+    .string()
+    .refine((value) => parsePlainDate(value) !== null, "Elegí un día.")
+    .pipe(plainDateSchema),
+  time: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Revisá la hora.")
+    .nullable(),
+  notes: z.string().trim().max(500, "La nota es muy larga.").nullable(),
+});
+/** What the form sends; the server checks it. */
+export type HouseEventInput = z.input<typeof houseEventInputSchema>;
 
 export const propertySchema = z.object({
   id,

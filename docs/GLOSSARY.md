@@ -29,6 +29,7 @@ UI copy stays in Spanish; identifiers use the English column. No other synonyms.
 | `dni` · `contrato` · `sena` · `otro` | `id_card` · `contract` · `deposit_receipt` · `other` | |
 | Gasto | `Expense` | |
 | `rotura` · `mantenimiento` · `plomeria` · `electricidad` · `limpieza` · `servicios` · `problema` · `otro` | `damage` · `maintenance` · `plumbing` · `electricity` · `cleaning` · `utilities` · `issue` · `other` | |
+| Evento (agendado) | `HouseEvent` | Something arranged for a day; `title`, `date`, `time`, `notes`, `done` |
 | cobradoAlHuesped | `chargedToGuest` | |
 | pendiente | `pending` | |
 | ingresos / gastos / recuperado | `income` / `expenses` / `recovered` | |

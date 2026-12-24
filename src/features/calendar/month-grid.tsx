@@ -1,13 +1,14 @@
 import { useState } from "react";
 
-import { SwapIcon } from "@/components/icons";
+import { CheckIcon, ClockIcon, SwapIcon } from "@/components/icons";
 import type { DayCell } from "@/domain/calendar-grid";
+import type { DayEvents } from "@/domain/events";
 import type { Booking } from "@/domain/model";
 import { bookingBarClass, bookingTextColor } from "@/features/bookings/booking-style";
 import type { DraftRange } from "@/features/bookings/draft-range";
 import { cn } from "@/lib/cn";
 import type { PlainDate, YearMonth } from "@/lib/dates";
-import { formatShortDate } from "@/lib/format";
+import { formatShortDate, plural } from "@/lib/format";
 
 const WEEKDAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 /** Thin outline of the selected stay: top and bottom edges on every half, plus its two ends. */
@@ -32,6 +33,8 @@ export function MonthGrid({
   grid,
   today,
   selectedId,
+  selectedDay = null,
+  events,
   draft = null,
   guestName,
   times = { checkInTime: "15:00", checkOutTime: "10:00" },
@@ -41,6 +44,9 @@ export function MonthGrid({
   grid: DayCell<Booking>[][];
   today: PlainDate;
   selectedId: string | null;
+  /** The day tapped, whatever is on it. */
+  selectedDay?: PlainDate | null;
+  events?: ReadonlyMap<PlainDate, DayEvents>;
   /** Dates the side form is holding (new or edited stay), drawn over the month. */
   draft?: DraftRange | null;
   guestName: (booking: Booking) => string;
@@ -80,6 +86,8 @@ export function MonthGrid({
               cell={cell}
               isToday={cell.date === today}
               selectedId={selectedId}
+              isSelectedDay={cell.date === selectedDay}
+              events={events?.get(cell.date)}
               draft={draft}
               guestName={guestName}
               times={times}
@@ -96,6 +104,8 @@ function DayButton({
   cell,
   isToday,
   selectedId,
+  isSelectedDay,
+  events,
   draft,
   guestName,
   times,
@@ -104,6 +114,8 @@ function DayButton({
   cell: DayCell<Booking>;
   isToday: boolean;
   selectedId: string | null;
+  isSelectedDay: boolean;
+  events: DayEvents | undefined;
   draft: DraftRange | null;
   guestName: (booking: Booking) => string;
   times: { checkInTime: string; checkOutTime: string };
@@ -126,13 +138,15 @@ function DayButton({
         : draftAfternoon
           ? ", noche de la reserva que estás cargando"
           : "";
+  const eventsLabel = events && plural(events.total, "evento", "eventos");
+  const allDone = events?.pending === 0;
   const aria = `${formatShortDate(cell.date)}${
     turnover && morning && afternoon
       ? `, recambio: sale ${guestName(morning)}, entra ${guestName(afternoon)}`
       : occupant
         ? `, ${guestName(occupant)}`
         : ", libre"
-  }${draftNote}`;
+  }${eventsLabel ? `, ${eventsLabel}` : ""}${draftNote}`;
 
   return (
     <button
@@ -140,9 +154,9 @@ function DayButton({
       onClick={() => {
         onPick(cell);
       }}
-      aria-current={draft?.checkIn === cell.date ? "date" : undefined}
+      aria-current={isSelectedDay || draft?.checkIn === cell.date ? "date" : undefined}
       className={cn(
-        "relative h-[92px] border-r border-b border-r-line-soft border-b-track p-0 text-left transition-colors duration-200 ease-out hover:bg-hover",
+        "@container relative h-[92px] border-r border-b border-r-line-soft border-b-track p-0 text-left transition-colors duration-200 ease-out hover:bg-hover",
         inSelection ? "bg-selected" : cell.inMonth ? "bg-card" : "bg-outside",
       )}
     >
@@ -163,6 +177,23 @@ function DayButton({
       >
         {cell.day}
       </span>
+
+      {events && (
+        <span
+          aria-hidden="true"
+          className={cn(
+            "absolute top-3 right-1 z-[2] flex h-5 items-center gap-[3px] rounded-full px-[5px] text-[11px] font-semibold whitespace-nowrap",
+            allDone ? "bg-track text-ink-3" : "bg-ink text-card",
+          )}
+        >
+          {allDone ? <CheckIcon size={10} /> : <ClockIcon size={10} strokeWidth={2.6} />}
+          {events.total}
+          {/* On narrow cells the word would cover the day number. */}
+          <span className="hidden @min-[114px]:inline">
+            {events.total === 1 ? "evento" : "eventos"}
+          </span>
+        </span>
+      )}
 
       {/* Morning half (until check-out) + afternoon half (from check-in). */}
       <span aria-hidden="true" className="absolute right-[-1px] bottom-4 left-0 flex h-7">
@@ -244,6 +275,14 @@ function DayButton({
             <SwapIcon size={12} strokeWidth={3} className="text-cat-damage" />
           </span>
         </>
+      )}
+
+      {/* Over the bars, so the day stands out from the rest of its stay. */}
+      {isSelectedDay && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-[4] rounded-lg border-2 border-ink motion-safe:animate-appear"
+        />
       )}
     </button>
   );

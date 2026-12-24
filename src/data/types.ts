@@ -1,5 +1,13 @@
 import type { CurrentUser } from "@/auth/current-user";
-import type { Booking, BookingDocument, Contact, Expense, Payment, Property } from "@/domain/model";
+import type {
+  Booking,
+  BookingDocument,
+  Contact,
+  Expense,
+  HouseEvent,
+  Payment,
+  Property,
+} from "@/domain/model";
 import type { MemberRole } from "@/domain/permissions";
 import type { NightKind } from "@/domain/property-outlook";
 import type { RecordOrigin } from "@/domain/record-origin";
@@ -10,6 +18,7 @@ export type PropertyData = {
   bookings: Booking[];
   contacts: Contact[];
   expenses: Expense[];
+  events: HouseEvent[];
   documents: BookingDocument[];
   payments: Payment[];
   /**
@@ -17,7 +26,7 @@ export type PropertyData = {
    * for contact history and returning-guest counts.
    */
   guestStays: GuestStay[];
-  /** Who created each booking, expense, payment and document, and when, keyed by its id. */
+  /** Who created each booking, expense, event, payment and document, and when, keyed by its id. */
   origins: Record<string, RecordOrigin>;
 };
 

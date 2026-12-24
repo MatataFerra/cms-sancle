@@ -7,6 +7,7 @@ import type {
   DocumentType,
   Expense,
   ExpenseInput,
+  HouseEventInput,
   PaymentInput,
 } from "@/domain/model";
 
@@ -48,4 +49,13 @@ export type Repository = {
   createExpense(propertyId: string, input: ExpenseInput): Promise<Expense>;
   toggleExpensePending(expenseId: string): Promise<void>;
   deleteExpense(expenseId: string): Promise<void>;
+
+  /** Creates or, with `eventId`, edits an event; fails with a message when something's missing. */
+  saveEvent(args: {
+    propertyId: string;
+    eventId?: string;
+    input: HouseEventInput;
+  }): Promise<Result<void, string>>;
+  setEventDone(eventId: string, done: boolean): Promise<void>;
+  deleteEvent(eventId: string): Promise<void>;
 };

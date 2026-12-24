@@ -16,6 +16,9 @@ export const ACTIONS = [
   "expense:create",
   "expense:update",
   "expense:delete",
+  "event:create",
+  "event:update",
+  "event:delete",
   /** Monthly income, net and margin (summary cards, month result). */
   "finance:view",
   "member:manage",
@@ -27,6 +30,7 @@ export type Action = (typeof ACTIONS)[number];
 const OWNER_ONLY: ReadonlySet<Action> = new Set<Action>([
   "booking:delete",
   "expense:delete",
+  "event:delete",
   "finance:view",
   "member:manage",
   "property:update",

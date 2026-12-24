@@ -12,6 +12,7 @@ import {
   toggleExpensePendingAction,
   updateContactAction,
 } from "./server/actions";
+import { deleteEventAction, saveEventAction, setEventDoneAction } from "./server/event-actions";
 import { recordPaymentAction, removePaymentAction } from "./server/payment-actions";
 
 /** Repository backed by Server Actions (Neon + Drizzle). */
@@ -69,4 +70,7 @@ export const serverRepository: Repository = {
   createExpense: (propertyId, input) => createExpenseAction(propertyId, input),
   toggleExpensePending: (expenseId) => toggleExpensePendingAction(expenseId),
   deleteExpense: (expenseId) => deleteExpenseAction(expenseId),
+  saveEvent: (args) => saveEventAction(args),
+  setEventDone: (eventId, done) => setEventDoneAction(eventId, done),
+  deleteEvent: (eventId) => deleteEventAction(eventId),
 };
