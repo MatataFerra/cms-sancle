@@ -157,7 +157,13 @@ function DayButton({
       aria-current={isSelectedDay || draft?.checkIn === cell.date ? "date" : undefined}
       className={cn(
         "@container relative h-[92px] border-r border-b border-r-line-soft border-b-track p-0 text-left transition-colors duration-200 ease-out hover:bg-hover",
-        inSelection ? "bg-selected" : cell.inMonth ? "bg-card" : "bg-outside",
+        isSelectedDay
+          ? "bg-positive/15"
+          : inSelection
+            ? "bg-selected"
+            : cell.inMonth
+              ? "bg-card"
+              : "bg-outside",
       )}
     >
       {/* The cell reads as one sentence; the drawn parts below are hidden from screen readers. */}
@@ -167,12 +173,14 @@ function DayButton({
         className={cn(
           "absolute top-2 left-2 flex size-7 items-center justify-center rounded-full text-sm font-semibold",
           isToday
-            ? "bg-accent-strong text-on-accent"
-            : draft?.checkIn === cell.date
-              ? "bg-ink text-page"
-              : cell.inMonth
-                ? "text-ink"
-                : "text-day-outside",
+            ? cn("bg-accent-strong text-on-accent", isSelectedDay && "ring-[3px] ring-positive/35")
+            : isSelectedDay
+              ? "bg-positive/25 text-ink"
+              : draft?.checkIn === cell.date
+                ? "bg-ink text-page"
+                : cell.inMonth
+                  ? "text-ink"
+                  : "text-day-outside",
         )}
       >
         {cell.day}
@@ -275,14 +283,6 @@ function DayButton({
             <SwapIcon size={12} strokeWidth={3} className="text-cat-damage" />
           </span>
         </>
-      )}
-
-      {/* Over the bars, so the day stands out from the rest of its stay. */}
-      {isSelectedDay && (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-[4] rounded-lg border-2 border-ink motion-safe:animate-appear"
-        />
       )}
     </button>
   );

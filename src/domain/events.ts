@@ -22,11 +22,19 @@ export function eventsByDay(events: readonly HouseEvent[]): Map<PlainDate, DayEv
   return days;
 }
 
-/** What's left to happen: every past event nobody marked as done, then the next few. */
+/** It happened and was going to cost money, but nobody loaded how much. */
+export const missesExpense = (event: HouseEvent) =>
+  event.done && event.plannedExpense !== null && event.expenseId === null;
+
+/**
+ * What's left to do: past events nobody marked as done, the ones whose expense is still
+ * missing, then the next few.
+ */
 export function agenda(events: readonly HouseEvent[], today: PlainDate, upcoming = 6) {
   const pending = events.filter((e) => !e.done).sort(byWhen);
   return {
     overdue: pending.filter((e) => e.date < today),
+    withoutExpense: events.filter(missesExpense).sort(byWhen),
     next: pending.filter((e) => e.date >= today).slice(0, upcoming),
   };
 }

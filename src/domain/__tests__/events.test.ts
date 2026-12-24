@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { agenda, eventsByDay, eventsOn } from "../events";
-import { houseEventInputSchema, type HouseEvent } from "../model";
+import { agenda, eventsByDay, eventsOn, missesExpense } from "../events";
+import { eventExpenseInputSchema, houseEventInputSchema, type HouseEvent } from "../model";
 import { date } from "./test-utils";
 
 const event = (id: string, day: string, over: Partial<HouseEvent> = {}): HouseEvent => ({
@@ -12,6 +12,8 @@ const event = (id: string, day: string, over: Partial<HouseEvent> = {}): HouseEv
   title: id,
   notes: null,
   done: false,
+  plannedExpense: null,
+  expenseId: null,
   ...over,
 });
 
@@ -45,8 +47,44 @@ describe("events", () => {
   });
 });
 
+describe("an event's expense", () => {
+  const plannedExpense = { category: "plumbing", estimate: 50000 } as const;
+
+  it("is missing only once the event happened and until it's registered", () => {
+    const planned = event("plomero", "2027-01-14", { plannedExpense });
+    expect(missesExpense(planned)).toBe(false);
+    expect(missesExpense({ ...planned, done: true })).toBe(true);
+    expect(missesExpense({ ...planned, done: true, expenseId: "e1" })).toBe(false);
+    expect(missesExpense({ ...planned, done: true, plannedExpense: null })).toBe(false);
+  });
+
+  it("keeps a done event in the agenda while its expense is missing", () => {
+    const done = event("plomero", "2027-01-14", { plannedExpense, done: true });
+    const { overdue, withoutExpense, next } = agenda([done], date("2027-01-20"));
+    expect([ids(overdue), ids(withoutExpense), ids(next)]).toEqual([[], ["plomero"], []]);
+  });
+
+  it("needs an amount to be registered", () => {
+    const input = {
+      amount: 48000,
+      category: "plumbing",
+      date: "2027-01-14",
+      chargedToGuest: false,
+    };
+    expect(eventExpenseInputSchema.safeParse(input).success).toBe(true);
+    expect(eventExpenseInputSchema.safeParse({ ...input, amount: 0 }).success).toBe(false);
+    expect(eventExpenseInputSchema.safeParse({ ...input, date: "" }).success).toBe(false);
+  });
+});
+
 describe("houseEventInputSchema", () => {
-  const input = { title: "Plomero", date: "2027-01-14", time: "11:00", notes: null };
+  const input = {
+    title: "Plomero",
+    date: "2027-01-14",
+    time: "11:00",
+    notes: null,
+    plannedExpense: null,
+  };
 
   it("accepts an event with or without a time", () => {
     expect(houseEventInputSchema.safeParse(input).success).toBe(true);

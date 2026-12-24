@@ -9,13 +9,13 @@ import { formatShortDate } from "@/lib/format";
 
 import { EventCheck } from "./event-check";
 
-/** What's coming at the house, with what nobody marked as done first. Hidden when there's nothing. */
+/** What's coming at the house, with what nobody marked or loaded first. Hidden when there's nothing. */
 export function UpcomingEvents({ onOpenDay }: { onOpenDay: (day: PlainDate) => void }) {
   const { data, today } = useProperty();
-  const { overdue, next } = agenda(data.events, today);
-  if (overdue.length + next.length === 0) return null;
+  const { overdue, withoutExpense, next } = agenda(data.events, today);
+  if (overdue.length + withoutExpense.length + next.length === 0) return null;
 
-  const row = (event: HouseEvent, late: boolean) => (
+  const row = (event: HouseEvent, warning?: string) => (
     <li key={event.id} className="flex items-center border-t border-line-soft">
       <EventCheck event={event} />
       <button
@@ -35,10 +35,10 @@ export function UpcomingEvents({ onOpenDay }: { onOpenDay: (day: PlainDate) => v
         <span
           className={cn(
             "rounded-full bg-warning-bg px-[9px] py-1 text-xs font-semibold text-warning-fg",
-            !late && "hidden",
+            !warning && "hidden",
           )}
         >
-          Sin marcar
+          {warning}
         </span>
       </button>
     </li>
@@ -51,8 +51,9 @@ export function UpcomingEvents({ onOpenDay }: { onOpenDay: (day: PlainDate) => v
     >
       <h2 className="mb-3 font-display text-xl font-bold">Próximos eventos</h2>
       <ul className="flex flex-col">
-        {overdue.map((e) => row(e, true))}
-        {next.map((e) => row(e, false))}
+        {overdue.map((e) => row(e, "Sin marcar"))}
+        {withoutExpense.map((e) => row(e, "Falta el gasto"))}
+        {next.map((e) => row(e))}
       </ul>
     </section>
   );

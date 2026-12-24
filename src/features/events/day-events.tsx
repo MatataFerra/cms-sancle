@@ -4,15 +4,21 @@ import { PencilIcon, PlusIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useRepository } from "@/data/hooks";
-import { eventsOn } from "@/domain/events";
+import { eventsOn, missesExpense } from "@/domain/events";
 import type { HouseEvent } from "@/domain/model";
-import { useCan, useOriginLabel, useProperty } from "@/features/property/property-context";
+import {
+  useCan,
+  useMoney,
+  useOriginLabel,
+  useProperty,
+} from "@/features/property/property-context";
 import { cn } from "@/lib/cn";
 import type { PlainDate } from "@/lib/dates";
 import { formatLongDate } from "@/lib/format";
 
 import { EventCheck } from "./event-check";
 import { EventDialog } from "./event-dialog";
+import { useAskExpense } from "./event-expense";
 
 /** The day tapped in the calendar: its events and the way to add one. Tops the side panel. */
 export function DayEvents({
@@ -93,6 +99,7 @@ function EventRow({
             {event.notes}
           </span>
         )}
+        <EventExpenseLine event={event} />
         {origin && <span className="mt-0.5 block text-xs text-ink-4">{origin}</span>}
       </span>
       <span className="-mr-3 flex">
@@ -124,7 +131,11 @@ function EventRow({
               </button>
             }
             title="¿Eliminar el evento?"
-            description="Sale del calendario para todos los que ven la propiedad."
+            description={
+              event.expenseId
+                ? "Sale del calendario para todos los que ven la propiedad. Su gasto queda en Gastos."
+                : "Sale del calendario para todos los que ven la propiedad."
+            }
             details={event.title}
             confirmLabel="Eliminar evento"
             pendingLabel="Eliminando…"
@@ -133,5 +144,47 @@ function EventRow({
         )}
       </span>
     </li>
+  );
+}
+
+/** What it cost or may cost, and the way to load it. */
+function EventExpenseLine({ event }: { event: HouseEvent }) {
+  const { data } = useProperty();
+  const money = useMoney();
+  const canSpend = useCan("expense:create");
+  const askExpense = useAskExpense();
+  const expense = data.expenses.find((e) => e.id === event.expenseId);
+
+  if (expense) {
+    return (
+      <span className="mt-0.5 block text-[13px] text-positive-fg">
+        Gasto cargado · {money.format(expense.amount)}
+      </span>
+    );
+  }
+  if (!event.plannedExpense) return null;
+  const { estimate } = event.plannedExpense;
+  const missing = missesExpense(event);
+  return (
+    <span className="mt-0.5 flex flex-wrap items-center gap-x-3 text-[13px]">
+      <span className={missing ? "text-warning-fg" : "text-ink-3"}>
+        {missing
+          ? "Falta cargar el gasto"
+          : estimate === null
+            ? "Con gasto, sin estimar"
+            : `Estimado ${money.format(estimate)}`}
+      </span>
+      {canSpend && (
+        <button
+          type="button"
+          onClick={() => {
+            askExpense(event);
+          }}
+          className="-my-1 min-h-11 font-semibold text-positive-fg underline underline-offset-2"
+        >
+          {missing ? "Cargarlo" : "Cargar gasto ahora"}
+        </button>
+      )}
+    </span>
   );
 }

@@ -14,6 +14,7 @@ import type { Booking } from "@/domain/model";
 import { BookingDetail } from "@/features/bookings/booking-detail";
 import { DraftRangeProvider, useDraftRange } from "@/features/bookings/draft-range";
 import { DayEvents } from "@/features/events/day-events";
+import { EventExpenseProvider } from "@/features/events/event-expense";
 import { UpcomingEvents } from "@/features/events/upcoming-events";
 import { useCan, useGuestName, useProperty } from "@/features/property/property-context";
 import {
@@ -56,7 +57,9 @@ function panelFor(pathname: string): CalendarPanel {
 export function CalendarScreen() {
   return (
     <DraftRangeProvider>
-      <CalendarContent />
+      <EventExpenseProvider>
+        <CalendarContent />
+      </EventExpenseProvider>
     </DraftRangeProvider>
   );
 }

@@ -75,6 +75,11 @@ export const toHouseEvent = (row: typeof schema.houseEvent.$inferSelect): HouseE
   title: row.title,
   notes: row.notes,
   done: row.done,
+  plannedExpense: row.expenseCategory && {
+    category: row.expenseCategory,
+    estimate: row.estimatedAmount,
+  },
+  expenseId: row.expenseId,
 });
 
 export const toDocument = (row: typeof schema.bookingDocument.$inferSelect): BookingDocument => ({

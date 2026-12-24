@@ -141,6 +141,12 @@ export const houseEventSchema = z.object({
   title: z.string().trim().min(1),
   notes: optionalText,
   done: z.boolean(),
+  /** What it's expected to cost, or null when it costs nothing. Not part of the finances. */
+  plannedExpense: z
+    .object({ category: expenseCategorySchema, estimate: money.nullable() })
+    .nullable(),
+  /** The expense it became, once registered. */
+  expenseId: id.nullable(),
 });
 export type HouseEvent = z.infer<typeof houseEventSchema>;
 
@@ -159,9 +165,30 @@ export const houseEventInputSchema = z.object({
     .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Revisá la hora.")
     .nullable(),
   notes: z.string().trim().max(500, "La nota es muy larga.").nullable(),
+  plannedExpense: z
+    .object({
+      category: expenseCategorySchema,
+      estimate: z.int().min(0).max(MAX_AMOUNT, "El monto es demasiado grande.").nullable(),
+    })
+    .nullable(),
 });
 /** What the form sends; the server checks it. */
 export type HouseEventInput = z.input<typeof houseEventInputSchema>;
+
+/** What an event ended up costing. */
+export const eventExpenseInputSchema = z.object({
+  amount: z
+    .int("Ingresá cuánto salió.")
+    .min(1, "Ingresá cuánto salió.")
+    .max(MAX_AMOUNT, "El monto es demasiado grande."),
+  category: expenseCategorySchema,
+  date: z
+    .string()
+    .refine((value) => parsePlainDate(value) !== null, "Elegí un día.")
+    .pipe(plainDateSchema),
+  chargedToGuest: z.boolean(),
+});
+export type EventExpenseInput = z.input<typeof eventExpenseInputSchema>;
 
 export const propertySchema = z.object({
   id,

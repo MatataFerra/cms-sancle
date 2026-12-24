@@ -201,4 +201,7 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 - **An event belongs to a day of the property, not to a booking** (`house_event`): moving or deleting a booking leaves it where it was. Every member sees it; owners and admins create, edit and mark it done, only owners delete it, like expenses.
 - **The tapped day is in the URL** (`?dia=`), next to the booking or the new-booking form it opens, so the side panel can show the day's events above either one. It isn't kept while editing a booking.
 - A done event stays, struck through. Past events nobody marked top "Próximos eventos", which is hidden when there's nothing pending.
-- No reminders by email or notification yet, and an event doesn't create an expense. Both are possible next steps.
+- **An event can announce an expense, but only the real one counts.** Expenses subtract from the net as soon as they exist, so the estimate stays on the event. Ticking it asks "¿Cuánto salió?" and creates the expense; "Cargar gasto ahora" does it earlier, for what's paid in advance. Until then a done event says "Falta cargar el gasto".
+- Unticking or deleting the event keeps its expense, since the money was spent. Deleting the expense leaves the event waiting for one again.
+- The selected day is a soft circle and tint, not a border: a box around the cell looked like it cut the booking in two.
+- No reminders by email or notification yet.

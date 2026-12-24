@@ -96,6 +96,8 @@ El gasto **no guarda** la reserva a la que pertenece: se deduce por la fecha (ve
 | titulo | string | requerido: qué va a pasar              |
 | nota   | string | opcional                               |
 | hecho  | bool   | si ya ocurrió                          |
+| gasto previsto | categoría + estimado | opcional; **no entra en las cuentas** |
+| gastoId | string | el gasto real, una vez cargado |
 
 El evento es del día y de la propiedad, **no de la reserva**: si la reserva se mueve, el evento queda en su día.
 
@@ -226,7 +228,7 @@ Fijo abajo al centro, de color `#10282E`, con sombra. Contiene: ‹ Mes Año ›
    - **Ficha de reserva**: franja de color arriba, estado, botón Editar, nombre, personas, teléfono, código y selector de color (en uso propio, una leyenda de "color fijo"). Después el ticket (entra, noches, sale, tarifa, total, seña, saldo), los avisos de recambio, "Marcar seña como cobrada", las notas, "Durante esta estadía" y la documentación.
    - **Formulario de nueva reserva o edición**: tipo (Confirmada / Falta seña / Uso propio), titular con autocompletado, teléfono, email, entrada, salida, personas, aviso de recambio, bloque de precio (precio por noche, seña, cálculo, total personalizado), color, notas, errores y Guardar.
 
-4. **Eventos**: al tocar un día se marca con un borde, además de la reserva completa, y la ficha muestra arriba ese día con sus eventos y "Agendar". Los días con eventos llevan una leyenda ("2 eventos"; solo el número en celdas angostas). Un evento hecho queda tachado. Debajo del calendario, **Próximos eventos** lista primero los que pasaron sin marcar. Propietarios y administradores agendan, editan y marcan; solo el propietario elimina.
+4. **Eventos**: al tocar un día se marca con un borde, además de la reserva completa, y la ficha muestra arriba ese día con sus eventos y "Agendar". Los días con eventos llevan una leyenda ("2 eventos"; solo el número en celdas angostas). Un evento hecho queda tachado. Debajo del calendario, **Próximos eventos** lista primero los que pasaron sin marcar. Propietarios y administradores agendan, editan y marcan; solo el propietario elimina. Si se agendó con gasto, al marcarlo como hecho pregunta "¿Cuánto salió?" y recién ahí se crea el gasto; hasta cargarlo queda con el aviso "Falta el gasto".
 
 ### Gastos y roturas
 

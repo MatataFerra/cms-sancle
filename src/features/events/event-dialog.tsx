@@ -5,10 +5,12 @@ import { useState, useTransition, type ReactElement } from "react";
 
 import { CloseIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import { Field, TextArea, TextInput } from "@/components/ui/field";
+import { Checkbox, Field, MoneyInput, Select, TextArea, TextInput } from "@/components/ui/field";
+import { Reveal } from "@/components/ui/reveal";
 import { useRepository } from "@/data/hooks";
-import type { HouseEvent } from "@/domain/model";
-import { useProperty } from "@/features/property/property-context";
+import type { ExpenseCategory, HouseEvent } from "@/domain/model";
+import { CategoryOptions } from "@/features/expenses/category-options";
+import { useMoney, useProperty } from "@/features/property/property-context";
 import { parsePlainDate, type PlainDate } from "@/lib/dates";
 
 type EventDialogProps = {
@@ -52,11 +54,15 @@ function EventForm({
 }: Omit<EventDialogProps, "trigger"> & { onDone: () => void }) {
   const { property } = useProperty();
   const repository = useRepository();
+  const money = useMoney();
   const [form, setForm] = useState({
     title: event?.title ?? "",
     date: event?.date ?? (day as string),
     time: event?.time ?? "",
     notes: event?.notes ?? "",
+    costs: Boolean(event?.plannedExpense),
+    category: event?.plannedExpense?.category ?? "maintenance",
+    estimate: String(event?.plannedExpense?.estimate ?? ""),
   });
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -76,7 +82,18 @@ function EventForm({
             const result = await repository.saveEvent({
               propertyId: property.id,
               eventId: event?.id,
-              input: { ...form, time: form.time || null, notes: form.notes.trim() || null },
+              input: {
+                title: form.title,
+                date: form.date,
+                time: form.time || null,
+                notes: form.notes.trim() || null,
+                plannedExpense: form.costs
+                  ? {
+                      category: form.category,
+                      estimate: form.estimate ? Number(form.estimate) : null,
+                    }
+                  : null,
+              },
             });
             failure = result.ok ? null : result.error;
           } catch {
@@ -146,6 +163,47 @@ function EventForm({
             }}
           />
         </Field>
+        {event?.expenseId ? (
+          <p className="text-[13px] text-ink-3">
+            Su gasto ya está cargado. Lo que cambies acá no lo modifica.
+          </p>
+        ) : (
+          <div className="flex flex-col gap-2">
+            <Checkbox
+              label="Va a tener un gasto"
+              checked={form.costs}
+              onChange={(e) => {
+                set({ costs: e.target.checked });
+              }}
+            />
+            <Reveal show={form.costs}>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Categoría">
+                  <Select
+                    value={form.category}
+                    onChange={(e) => {
+                      set({ category: e.target.value as ExpenseCategory });
+                    }}
+                  >
+                    <CategoryOptions />
+                  </Select>
+                </Field>
+                <Field label="Estimado (opcional)">
+                  <MoneyInput
+                    symbol={money.symbol}
+                    value={form.estimate}
+                    onValueChange={(estimate) => {
+                      set({ estimate });
+                    }}
+                  />
+                </Field>
+              </div>
+              <p className="mt-1.5 text-xs text-ink-4">
+                No resta del neto hasta que cargues cuánto salió.
+              </p>
+            </Reveal>
+          </div>
+        )}
         {/* Its line is always there, so an error doesn't change the dialog's size. */}
         <p role="alert" className="min-h-5 text-[13px] text-danger-fg">
           {error}
