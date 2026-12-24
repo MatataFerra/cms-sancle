@@ -29,7 +29,10 @@ export function DocumentViewer({
   openId: string | null;
   onChange: (id: string | null) => void;
 }) {
-  const index = photos.findIndex((p) => p.id === openId);
+  // The last photo stays drawn while the dialog fades out, when `openId` is already null.
+  const [shownId, setShownId] = useState(openId);
+  if (openId !== null && openId !== shownId) setShownId(openId);
+  const index = photos.findIndex((p) => p.id === shownId);
   const photo = photos[index];
   const go = (step: number) => {
     const next = photos[index + step];
@@ -38,20 +41,23 @@ export function DocumentViewer({
 
   return (
     <Dialog.Root
-      open={photo !== undefined}
+      open={openId !== null && photo !== undefined}
       onOpenChange={(open) => {
         if (!open) onChange(null);
       }}
     >
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-50 bg-scrim backdrop-blur-[2px]" />
+        <Dialog.Backdrop className="fixed inset-0 z-50 bg-scrim backdrop-blur-[2px] transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 motion-reduce:transition-none" />
         <Dialog.Viewport className="fixed inset-0 z-50 flex items-center justify-center sm:p-6">
           <Dialog.Popup
             onKeyDown={(event) => {
               if (event.key === "ArrowLeft") go(-1);
               if (event.key === "ArrowRight") go(1);
             }}
-            className="flex size-full flex-col overflow-hidden bg-card pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-ink outline-none sm:h-[88dvh] sm:max-w-[960px] sm:rounded-card sm:border sm:border-line sm:shadow-dock"
+            className={cn(
+              "flex size-full flex-col overflow-hidden bg-card pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-ink outline-none sm:h-[88dvh] sm:max-w-[960px] sm:rounded-card sm:border sm:border-line sm:shadow-dock",
+              "transition-[opacity,scale] duration-200 ease-out data-[ending-style]:scale-[0.96] data-[ending-style]:opacity-0 data-[ending-style]:duration-150 data-[starting-style]:scale-[0.96] data-[starting-style]:opacity-0 motion-reduce:transition-none",
+            )}
           >
             {photo && (
               <>
@@ -187,7 +193,10 @@ function Photo({ photo, onSwipe }: { photo: BookingDocument; onSwipe: (step: num
           onError={() => {
             setStatus("error");
           }}
-          className={cn("size-full object-contain", status === "loading" && "opacity-0")}
+          className={cn(
+            "size-full object-contain transition-opacity duration-200 ease-out motion-reduce:transition-none",
+            status === "loading" && "opacity-0",
+          )}
         />
       </button>
     </div>
