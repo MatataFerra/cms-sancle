@@ -1,14 +1,33 @@
 "use client";
 
-import type { ComponentProps } from "react";
+import { useSyncExternalStore, type ComponentProps } from "react";
 
 import { parseTimeText, timeCompletion, timeText } from "@/lib/time-input";
 
 import { inputClass } from "./field";
 
+const TOUCH_QUERY = "(pointer: coarse)";
+
+function subscribeToTouch(onChange: () => void) {
+  const media = window.matchMedia(TOUCH_QUERY);
+  media.addEventListener("change", onChange);
+  return () => {
+    media.removeEventListener("change", onChange);
+  };
+}
+
+const useTouch = () =>
+  useSyncExternalStore(
+    subscribeToTouch,
+    () => window.matchMedia(TOUCH_QUERY).matches,
+    () => false,
+  );
+
 /**
- * A 24-hour time typed in one go: "16" shows ":00" in gray and becomes "16:00" on leaving the
- * field. `value` is what's typed; read it with `parseTimeText`.
+ * A time of day. On touch devices it's the system's own picker. With a keyboard it's typed in
+ * 24 hours: "16" shows ":00" in gray and becomes "16:00" on leaving the field. The native field
+ * can't do that: the browser picks its format, a. m./p. m. included, and ignores the page's
+ * language. Read `value` with `parseTimeText`.
  */
 export function TimeInput({
   value,
@@ -18,6 +37,20 @@ export function TimeInput({
   value: string;
   onValueChange: (text: string) => void;
 }) {
+  const touch = useTouch();
+  if (touch) {
+    return (
+      <input
+        type="time"
+        value={parseTimeText(value) ?? ""}
+        onChange={(e) => {
+          onValueChange(e.target.value);
+        }}
+        className={inputClass}
+        {...props}
+      />
+    );
+  }
   return (
     <span className="relative flex">
       <input
