@@ -2,7 +2,7 @@
 
 import { useState, type DragEvent } from "react";
 
-import { CheckIcon, CloseIcon, ExclamationIcon, UploadIcon } from "@/components/icons";
+import { CameraIcon, CheckIcon, CloseIcon, ExclamationIcon, UploadIcon } from "@/components/icons";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { TogglePills } from "@/components/ui/toggle-pills";
 import { useRepository } from "@/data/hooks";
@@ -17,6 +17,7 @@ import { ACCEPTED_DOCUMENT_MIME_TYPES } from "@/domain/vocabulary";
 import { useCan, useOriginLabel } from "@/features/property/property-context";
 import { cn } from "@/lib/cn";
 import { formatFileSize } from "@/lib/format";
+import { shrinkToJpeg } from "@/lib/shrink-image";
 
 const TYPE_LABEL: Record<DocumentType, string> = {
   id_card: "DNI",
@@ -35,6 +36,9 @@ const TYPE_OPTIONS = (Object.keys(TYPE_LABEL) as DocumentType[]).map((value) => 
   value,
   label: TYPE_LABEL[value],
 }));
+
+/** Bigger than a property photo: the small print of a DNI or contract has to stay readable. */
+const CAMERA_PHOTO = { maxSide: 2400, quality: 0.85 };
 
 export function DocumentsSection({
   bookingId,
@@ -77,14 +81,37 @@ export function DocumentsSection({
     setError(problems.length > 0 ? problems.join(" ") : null);
     if (accepted.length === 0) return;
 
-    setUploading(accepted.length);
-    const result = await repository.uploadDocuments(bookingId, type, accepted);
+    await upload(type, accepted, problems);
+  }
+
+  async function upload(as: DocumentType, files: File[], problems: string[] = []) {
+    setUploading(files.length);
+    const result = await repository.uploadDocuments(bookingId, as, files);
     setUploading(0);
     if (!result.ok) {
       setError([...problems, result.error].join(" "));
       return;
     }
-    setType(nextDocumentType([...documents, ...accepted.map(() => ({ type }))]));
+    setType(nextDocumentType([...documents, ...files.map(() => ({ type: as }))]));
+  }
+
+  /** A photo from the phone's camera, filed under the row it was taken from. */
+  async function addPhoto(as: DocumentType, photo: File | undefined) {
+    if (!photo || uploading > 0) return;
+    setError(null);
+    setUploading(1);
+    let jpeg: Blob;
+    try {
+      jpeg = await shrinkToJpeg(photo, CAMERA_PHOTO);
+    } catch {
+      setUploading(0);
+      setError("No pudimos leer esa foto. Probá sacarla de nuevo.");
+      return;
+    }
+    // Cameras call every photo "image.jpg": number them, since a DNI takes front and back.
+    const number = documents.filter((d) => d.type === as).length + 1;
+    const name = `${TYPE_LABEL[as]} ${String(number)}.jpg`;
+    await upload(as, [new File([jpeg], name, { type: jpeg.type })]);
   }
 
   function onDrop(event: DragEvent<HTMLLabelElement>) {
@@ -130,6 +157,30 @@ export function DocumentsSection({
             >
               {item.uploaded ? "Cargado" : "Falta"}
             </span>
+            {canUpload && (
+              // Touch devices only: on a computer `capture` is ignored and this would be a
+              // second file picker.
+              <label
+                className={cn(
+                  "relative -my-2 -mr-1 hidden size-11 flex-none cursor-pointer items-center justify-center rounded-full text-ink transition-colors focus-within:outline-2 focus-within:outline-accent active:bg-hover pointer-coarse:flex",
+                  uploading > 0 && "opacity-50",
+                )}
+              >
+                <CameraIcon size={20} />
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  aria-label={`Sacar foto: ${REQUIRED_LABEL[item.type]}`}
+                  disabled={uploading > 0}
+                  className="absolute size-px opacity-0"
+                  onChange={(event) => {
+                    void addPhoto(item.type, event.target.files?.[0]);
+                    event.target.value = "";
+                  }}
+                />
+              </label>
+            )}
           </li>
         ))}
       </ul>

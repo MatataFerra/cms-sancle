@@ -174,3 +174,7 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 - **The header and dock stay while another property loads.** Changing the slug remounts the property layout, so the last chrome drawn is kept in a client store (`src/features/property/pending-chrome.tsx`) and the Suspense fallbacks draw the new property from the user's list (`PropertyLink`). Tab counters go blank until its data arrives.
 - **One skeleton per screen** (`screen-fallbacks.tsx`), with the real screen's boxes and heights. When a screen's layout changes, change its skeleton too.
 - The previous property's figures are never shown while the next one loads.
+
+## Document photos from the phone (2026-12-24)
+- Each row of the document checklist has a camera icon on touch devices (`capture="environment"`, no custom camera screen). The photo is filed under that row's type, so there's nothing to pick first.
+- Photos are shrunk in the browser to a JPEG up to 2400px (more than a property photo, so small print stays readable) and numbered: "DNI 1.jpg", "DNI 2.jpg".
