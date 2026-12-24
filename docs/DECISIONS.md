@@ -191,3 +191,8 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 - **`plumbing` ("Plomería") and `electricity` ("Electricidad") are categories of their own**, not part of maintenance. They show in a booking's "Durante esta estadía", since these things fail during the stay. The electricity bill is still "Servicios".
 - Migrations `0016` and `0017` only add the enum values. Existing expenses keep their category.
 - "Rotura" and "Problema" overlap; merging them is left for a later reorganization.
+
+## Document photos from the phone (2026-12-24)
+- Each row of the document checklist has a camera icon on touch devices (`capture="environment"`, no custom camera screen). The photo is filed under that row's type, so there's nothing to pick first.
+- Photos are shrunk in the browser to a JPEG up to 2000px, quality 0.75 (bigger than a property photo, so small print stays readable) and numbered: "DNI 1.jpg", "DNI 2.jpg". Not WebP: Safari can't encode it from a canvas.
+- **Photos open in a viewer over the page** ("Vista previa"), so the phone app never leaves for a new tab: zoom on tap, swipe or arrows between a booking's photos. PDFs still open in a new tab, since phone browsers can't draw them inside a page. No thumbnails in the list: DNIs shouldn't be on screen until someone opens them.

@@ -84,6 +84,8 @@ export const routes = {
       reporte: byGuest ? "huespedes" : null,
       detalle: byGuest?.detailed ? "1" : null,
     }),
+  /** Opens a booking document: checks access and redirects to a short-lived signed URL. */
+  document: (documentId: string) => `/api/documentos/${documentId}`,
   contacts: (slug: string, contactId?: string | null) =>
     withQuery(`${base(slug)}/contactos`, { id: contactId }),
 } as const;
