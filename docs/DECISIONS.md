@@ -206,3 +206,7 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 - Unticking or deleting the event keeps its expense, since the money was spent. Deleting the expense leaves the event waiting for one again.
 - The selected day is a soft circle and tint, not a border: a box around the cell looked like it cut the booking in two.
 - No reminders by email or notification yet.
+
+## TypeScript 6 (2026-12-24)
+- **On 6.0, not 7**: `typescript-eslint` and `eslint-config-next` accept TypeScript below 6.1 only, and the lint rules depend on them. Move to 7 once they support it.
+- TypeScript 6 no longer loads every `@types` package by itself, so `tsconfig.json` names them (`node`, `mdx`). A new package with global types has to be added there.

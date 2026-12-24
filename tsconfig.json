@@ -17,6 +17,7 @@
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
     "jsx": "react-jsx",
+    "types": ["node", "mdx"],
     "incremental": true,
     "plugins": [
       {
