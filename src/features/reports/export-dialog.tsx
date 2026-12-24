@@ -14,6 +14,13 @@ import { addDays, formatYearMonth, monthBounds, parsePlainDate, type YearMonth }
 import { formatDateWithYear } from "@/lib/format";
 import { routes } from "@/lib/routes";
 
+/** Two separate files: the month's figures, or who rented and how each stay went. */
+type Report = "general" | "guests";
+const REPORTS: { value: Report; label: string }[] = [
+  { value: "general", label: "General" },
+  { value: "guests", label: "Por huésped" },
+];
+
 type Period = "month" | "season" | "all" | "custom";
 
 /** "Exportar a Excel": pick a period (the month on screen by default) and download it. */
@@ -47,6 +54,7 @@ export function ExportDialog({ month }: { month: YearMonth }) {
 
 function ExportForm({ month, onDownload }: { month: YearMonth; onDownload: () => void }) {
   const { property, data, today } = useProperty();
+  const [report, setReport] = useState<Report>("general");
   const [period, setPeriod] = useState<Period>("month");
   const bounds = monthBounds(month);
   const [first, setFirst] = useState<string>(bounds.start);
@@ -90,9 +98,13 @@ function ExportForm({ month, onDownload }: { month: YearMonth; onDownload: () =>
           </Dialog.Close>
         </div>
         <Dialog.Description className="-mt-2 text-sm leading-relaxed text-ink-3">
-          Resumen, reservas, pagos y gastos de {property.name}. De cada estadía cuentan solo las
-          noches del período.
+          {report === "general"
+            ? `Resumen, reservas, pagos y gastos de ${property.name}.`
+            : `Quién alquiló ${property.name}, cuánto pagó y qué gastos hubo en cada estadía.`}{" "}
+          De cada estadía cuentan solo las noches del período.
         </Dialog.Description>
+        <TogglePills label="Reporte" options={REPORTS} value={report} onChange={setReport} />
+        <div className="text-[13px] font-semibold text-ink-2">Período</div>
         <TogglePills label="Período" options={options} value={period} onChange={setPeriod} />
         {period === "custom" && (
           <div className="grid grid-cols-2 gap-3">
@@ -130,7 +142,11 @@ function ExportForm({ month, onDownload }: { month: YearMonth; onDownload: () =>
         {range ? (
           // A plain link: phones save the file the way they save any other download.
           <a
-            href={routes.exportReport(property.slug, range.start, addDays(range.end, -1))}
+            href={routes.exportReport(property.slug, {
+              first: range.start,
+              last: addDays(range.end, -1),
+              byGuest: report === "guests",
+            })}
             download
             onClick={onDownload}
             className={buttonClass({ variant: "ink", className: "w-full no-underline sm:w-auto" })}

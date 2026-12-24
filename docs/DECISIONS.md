@@ -181,3 +181,4 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 - "Cobrado" includes the deposit, which has no date of its own; the Pagos sheet lists dated payments only and says so.
 - No guest phones, emails or documents in the file. Booking notes are included.
 - `write-excel-file` instead of `exceljs` (no release since 2024) or SheetJS (its npm package is outdated).
+- **"Por huésped" is a separate file** (`&reporte=huespedes`), chosen in the same dialog: who rented, what they paid and the expenses of each stay. An expense goes to whoever was in the house that day, and on a turnover day to whoever left (spec §4.6). Every category counts, cleaning included, unlike "Durante esta estadía" in the booking. Expenses with nobody in the house, or during owner use, are listed but not charged to any guest's figures.

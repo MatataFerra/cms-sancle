@@ -8,7 +8,7 @@ import {
   type YearMonth,
 } from "@/lib/dates";
 
-import { bookingTotal, isGuestBooking, nights, sortByCheckIn } from "./booking";
+import { bookingTotal, nights, sortByCheckIn } from "./booking";
 import { nightsInRange, periodFinance, type PeriodFinance } from "./finance";
 import type { Booking, Expense, Payment } from "./model";
 import { amountCollected } from "./payments";
@@ -63,33 +63,39 @@ export function periodReport(
       month,
       finance: periodFinance(bookings, expenses, payments, part),
     })),
-    stays: sortByCheckIn(bookings).flatMap((booking) => {
-      const inRange = nightsInRange(booking, range.start, range.end);
-      if (inRange === 0) return [];
-      const total = bookingTotal(booking);
-      const collected = isGuestBooking(booking) ? amountCollected(booking, payments) : 0;
-      const due = total - collected;
-      const stayNights = nights(booking);
-      return [
-        {
-          booking,
-          nights: stayNights,
-          total,
-          collected,
-          due,
-          inPeriod: {
-            nights: inRange,
-            collected: (collected * inRange) / stayNights,
-            due: (due * inRange) / stayNights,
-          },
-        },
-      ];
-    }),
+    stays: sortByCheckIn(bookings)
+      .map((booking) => reportStay(booking, payments, range))
+      .filter((stay) => stay.inPeriod.nights > 0),
     payments: payments
       .filter((p) => inside(p.paidOn))
       .sort((a, b) => a.paidOn.localeCompare(b.paidOn))
       .map((payment) => ({ payment, booking: byId.get(payment.bookingId) })),
     expenses: expenses.filter((e) => inside(e.date)).sort((a, b) => a.date.localeCompare(b.date)),
+  };
+}
+
+/** A stay's money: whole, and the share of the nights inside the period. */
+export function reportStay(
+  booking: Booking,
+  payments: readonly Payment[],
+  range: DateRange,
+): ReportStay {
+  const total = bookingTotal(booking);
+  const collected = amountCollected(booking, payments);
+  const due = total - collected;
+  const stayNights = nights(booking);
+  const inRange = nightsInRange(booking, range.start, range.end);
+  return {
+    booking,
+    nights: stayNights,
+    total,
+    collected,
+    due,
+    inPeriod: {
+      nights: inRange,
+      collected: (collected * inRange) / stayNights,
+      due: (due * inRange) / stayNights,
+    },
   };
 }
 
