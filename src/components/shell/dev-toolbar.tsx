@@ -4,9 +4,10 @@ import { useTransition } from "react";
 
 import { setRoleOverride } from "@/data/hooks";
 import { resetSampleDataAction, signInAsSampleAdminAction } from "@/data/server/actions";
-import { useProperty } from "@/features/property/property-context";
 import { authClient } from "@/auth/auth-client";
+import type { CurrentUser } from "@/auth/current-user";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import type { MemberRole } from "@/domain/permissions";
 import { cn } from "@/lib/cn";
 import { hardNavigate } from "@/lib/navigate";
 import { routes } from "@/lib/routes";
@@ -15,8 +16,7 @@ import { routes } from "@/lib/routes";
  * Development-only helpers: preview the admin role and restore the sample data in the
  * Neon "dev" branch. Not rendered in production builds.
  */
-export function DevToolbar() {
-  const { role, user } = useProperty();
+export function DevToolbar({ role, user }: { role: MemberRole; user: CurrentUser }) {
   const isSample = user.email.endsWith("@ejemplo.invalid");
   const [switching, startSwitch] = useTransition();
   if (process.env.NODE_ENV === "production") return null;

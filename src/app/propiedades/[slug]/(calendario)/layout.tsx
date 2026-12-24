@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { CalendarScreen } from "@/features/calendar/calendar-screen";
 import { PropertyReady } from "@/features/property/property-context";
-import { ScreenFallback } from "@/features/property/property-shell";
+import { CalendarFallback } from "@/features/property/screen-fallbacks";
 
 /**
  * Calendar, new booking and edit booking share this layout so the calendar stays mounted
@@ -12,7 +12,7 @@ import { ScreenFallback } from "@/features/property/property-shell";
 export default function CalendarLayout({ children }: { children: ReactNode }) {
   return (
     <>
-      <PropertyReady fallback={<ScreenFallback />}>
+      <PropertyReady fallback={<CalendarFallback />}>
         <CalendarScreen />
       </PropertyReady>
       {children}

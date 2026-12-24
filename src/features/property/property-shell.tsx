@@ -2,8 +2,7 @@
 
 import { Suspense, type ReactNode } from "react";
 
-import { DevToolbar } from "@/components/shell/dev-toolbar";
-import { Dock } from "@/components/shell/dock";
+import { Dock, DockFallback } from "@/components/shell/dock";
 import { PropertyHeader, PropertyHeaderFallback } from "@/components/shell/property-header";
 import type { PropertyView } from "@/data/types";
 
@@ -28,26 +27,12 @@ export function PropertyShell({
       <div className={container}>
         <Suspense fallback={<PropertyHeaderFallback />}>
           <PropertyHeader />
-          <DevToolbar />
         </Suspense>
         <main className="flex flex-col gap-[22px]">{children}</main>
       </div>
-      <Suspense>
+      <Suspense fallback={<DockFallback />}>
         <Dock />
       </Suspense>
     </PropertyProvider>
-  );
-}
-
-export function ScreenFallback() {
-  return (
-    <div className="flex flex-col gap-[22px]" aria-busy="true">
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(210px,1fr))] gap-3.5">
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-[120px] animate-pulse rounded-card-sm bg-track" />
-        ))}
-      </div>
-      <div className="h-[520px] animate-pulse rounded-[22px] bg-track" />
-    </div>
   );
 }
