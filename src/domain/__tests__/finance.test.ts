@@ -49,6 +49,7 @@ describe("monthlyFinance — spec §8 acceptance (January 2027, all collected)",
     expect(result.expensesByCategory).toEqual({
       damage: 38_000,
       maintenance: 62_000,
+      plumbing: 0,
       cleaning: 75_000,
       utilities: 54_000,
       issue: 0,

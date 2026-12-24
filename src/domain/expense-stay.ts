@@ -21,7 +21,12 @@ export function canChargeToGuest(bookings: readonly Booking[], date: PlainDate):
 }
 
 /** Categories shown in a booking's "Durante esta estadía" (no cleaning, maintenance, utilities). */
-export const STAY_INCIDENT_CATEGORIES: readonly ExpenseCategory[] = ["damage", "issue", "other"];
+export const STAY_INCIDENT_CATEGORIES: readonly ExpenseCategory[] = [
+  "damage",
+  "plumbing",
+  "issue",
+  "other",
+];
 
 export function stayIncidents(
   booking: Pick<Booking, "id">,
