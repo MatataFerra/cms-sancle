@@ -23,7 +23,11 @@ export type PropertyData = {
 
 export type GuestStay = Booking & { property: { slug: string; name: string } };
 
-export type PropertyLink = { slug: string; name: string; role: MemberRole };
+/** What the switcher, header and loading states need of a property before its data arrives. */
+export type PropertyLink = Pick<
+  Property,
+  "id" | "slug" | "name" | "description" | "photoId" | "seasonStartMonth" | "seasonEndMonth"
+> & { role: MemberRole };
 
 export type PropertyView = {
   user: CurrentUser;

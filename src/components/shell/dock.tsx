@@ -4,7 +4,10 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon, WrenchIcon } from "@/components/icons";
-import { useCan, useProperty } from "@/features/property/property-context";
+import { can } from "@/domain/permissions";
+import { chromeOf, type PropertyChrome } from "@/features/property/chrome";
+import { PendingChrome } from "@/features/property/pending-chrome";
+import { useProperty } from "@/features/property/property-context";
 import { formatYearMonth, shiftYearMonth, yearMonthOf, type YearMonth } from "@/lib/dates";
 import { routes } from "@/lib/routes";
 
@@ -15,12 +18,23 @@ const roundButton =
 
 /** Spec §5: floating dock — month navigation, "Gasto" and "Nueva reserva". */
 export function Dock() {
-  const { property, today } = useProperty();
+  return <DockView chrome={chromeOf(useProperty())} />;
+}
+
+/** The dock needs no property data, so it stays put while another property loads. */
+export function DockFallback() {
+  return (
+    <PendingChrome>{(chrome) => (chrome ? <DockView chrome={chrome} /> : null)}</PendingChrome>
+  );
+}
+
+function DockView({ chrome }: { chrome: PropertyChrome }) {
+  const { property, today } = chrome;
   const { section, month } = useSection();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const canCreateBooking = useCan("booking:create");
-  const canCreateExpense = useCan("expense:create");
+  const canCreateBooking = can(property.role, "booking:create");
+  const canCreateExpense = can(property.role, "expense:create");
 
   const currentMonth = yearMonthOf(today);
   const shownMonth = month ?? currentMonth;

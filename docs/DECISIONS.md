@@ -169,3 +169,8 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 - **Editing doesn't change the author.** The booking upsert writes `created_by` on insert only. Who edited or deleted something is left to the later activity history.
 - **Every member sees it** (owners and admins): "Cargada por Ana · 3 dic", "Vos" when it's the viewer. Records from before this change show only the date.
 - Names come from `user`, not `member`, so a removed member's records keep showing who loaded them. The day is the one in Argentina.
+
+## Switching property without jumps (2026-12-24)
+- **The header and dock stay while another property loads.** Changing the slug remounts the property layout, so the last chrome drawn is kept in a client store (`src/features/property/pending-chrome.tsx`) and the Suspense fallbacks draw the new property from the user's list (`PropertyLink`). Tab counters go blank until its data arrives.
+- **One skeleton per screen** (`screen-fallbacks.tsx`), with the real screen's boxes and heights. When a screen's layout changes, change its skeleton too.
+- The previous property's figures are never shown while the next one loads.

@@ -40,7 +40,16 @@ export async function loadPropertyView(slug: string): Promise<PropertyView | nul
   const propertyId = found.property.id;
   const [properties, bookings, contacts, expenses, guestStays] = await Promise.all([
     db
-      .select({ slug: schema.property.slug, name: schema.property.name, role: schema.member.role })
+      .select({
+        id: schema.property.id,
+        slug: schema.property.slug,
+        name: schema.property.name,
+        description: schema.property.description,
+        photoId: schema.property.photoId,
+        seasonStartMonth: schema.property.seasonStartMonth,
+        seasonEndMonth: schema.property.seasonEndMonth,
+        role: schema.member.role,
+      })
       .from(schema.property)
       .innerJoin(schema.member, eq(schema.member.propertyId, schema.property.id))
       .where(eq(schema.member.userId, user.id))

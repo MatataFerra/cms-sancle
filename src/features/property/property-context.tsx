@@ -1,13 +1,14 @@
 "use client";
 
 import { notFound } from "next/navigation";
-import { createContext, Suspense, use, type ReactNode } from "react";
+import { createContext, Suspense, use, useEffect, useState, type ReactNode } from "react";
 
 import { useUiState } from "@/data/hooks";
 import type { PropertyView } from "@/data/types";
 import type { Contact } from "@/domain/model";
 import { can, type Action } from "@/domain/permissions";
 import { originLabel, type OriginStyle } from "@/domain/record-origin";
+import { cn } from "@/lib/cn";
 import { currencySymbol, formatMoney, formatSignedMoney } from "@/lib/format";
 
 export type PropertyContextValue = PropertyView;
@@ -38,7 +39,7 @@ export function useProperty(): PropertyContextValue {
   return { ...view, role };
 }
 
-/** Streams a screen in once the property data is available. */
+/** Streams a screen in once the property data is available; it fades in if there was a wait. */
 export function PropertyReady({
   fallback,
   children,
@@ -46,7 +47,37 @@ export function PropertyReady({
   fallback: ReactNode;
   children: ReactNode;
 }) {
-  return <Suspense fallback={fallback}>{children}</Suspense>;
+  const [waited, setWaited] = useState(false);
+  return (
+    <Suspense
+      fallback={
+        <Waiting
+          onWait={() => {
+            setWaited(true);
+          }}
+        >
+          {fallback}
+        </Waiting>
+      }
+    >
+      <div
+        className={cn("flex flex-col gap-[22px]", waited && "motion-safe:animate-appear")}
+        // Next keeps visited screens hidden: drop the class or it would replay on return.
+        onAnimationEnd={(event) => {
+          if (event.target === event.currentTarget) setWaited(false);
+        }}
+      >
+        {children}
+      </div>
+    </Suspense>
+  );
+}
+
+function Waiting({ onWait, children }: { onWait: () => void; children: ReactNode }) {
+  useEffect(() => {
+    onWait();
+  }, [onWait]);
+  return children;
 }
 
 export function useCan(action: Action): boolean {
