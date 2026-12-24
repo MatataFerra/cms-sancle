@@ -210,3 +210,8 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 ## TypeScript 6 (2026-12-24)
 - **On 6.0, not 7**: `typescript-eslint` and `eslint-config-next` accept TypeScript below 6.1 only, and the lint rules depend on them. Move to 7 once they support it.
 - TypeScript 6 no longer loads every `@types` package by itself, so `tsconfig.json` names them (`node`, `mdx`). A new package with global types has to be added there.
+
+## Dependency update (2026-12-24)
+- Everything on its latest version except TypeScript (see above). `pnpm audit` reports nothing.
+- **`@react-email/components` was discontinued**; its components now come from `react-email`, and `render` from `@react-email/render`. The new `Body` says it's in English by default, so the layout sets `lang="es"`.
+- `overrides` in `pnpm-workspace.yaml` hold two security fixes that the packages in between haven't picked up. Remove each one when they do.

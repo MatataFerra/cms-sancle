@@ -147,8 +147,7 @@ export async function confirmPropertyPhotoAction(
   const pendingKey = pendingPhotoKey(id, newId);
   const stored = await storage.inspect(pendingKey, SNIFF_BYTES);
   const valid =
-    stored !== null &&
-    stored.size === size &&
+    stored?.size === size &&
     detectContentType(stored.head) === PHOTO_CONTENT_TYPE &&
     (await storage.move(pendingKey, photoStorageKey(id, newId), stored.etag));
   if (!valid) {

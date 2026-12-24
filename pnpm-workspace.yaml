@@ -4,16 +4,10 @@ allowBuilds:
   simple-git-hooks: true
   unrs-resolver: false
 minimumReleaseAgeExclude:
-  - "@next/env@16.5.1"
-  - "@next/eslint-plugin-next@16.5.1"
-  - "@next/swc-darwin-arm64@16.5.1"
-  - "@next/swc-darwin-x64@16.5.1"
-  - "@next/swc-linux-arm64-gnu@16.5.1"
-  - "@next/swc-linux-arm64-musl@16.5.1"
-  - "@next/swc-linux-x64-gnu@16.5.1"
-  - "@next/swc-linux-x64-musl@16.5.1"
-  - "@next/swc-win32-arm64-msvc@16.5.1"
-  - "@next/swc-win32-x64-msvc@16.5.1"
-  - eslint-config-next@16.5.1
-  - next@16.5.1
   - disposable-check@0.2.3
+# Security fixes the packages in between haven't picked up yet; drop each one when they do.
+overrides:
+  # html-to-text (plain-text emails) still asks for htmlparser2 10, with domutils 3.
+  html-to-text>htmlparser2: ^12.0.0
+  # drizzle-kit's old loader asks for esbuild 0.18.
+  "@esbuild-kit/core-utils>esbuild": ^0.25.0

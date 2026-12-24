@@ -209,7 +209,7 @@ function DayButton({
           className={cn(
             "flex-1 transition-shadow duration-200 ease-out",
             morning && bookingBarClass(morning),
-            morning !== null && morning.id === selectedId && selectedHalf(false, cell.morningEnds),
+            morning?.id === selectedId && selectedHalf(false, cell.morningEnds),
             cell.morningEnds && "mr-[5px] rounded-r-[14px]",
           )}
         />
@@ -217,9 +217,7 @@ function DayButton({
           className={cn(
             "flex-1 transition-shadow duration-200 ease-out",
             afternoon && bookingBarClass(afternoon),
-            afternoon !== null &&
-              afternoon.id === selectedId &&
-              selectedHalf(cell.afternoonStarts, false),
+            afternoon?.id === selectedId && selectedHalf(cell.afternoonStarts, false),
             cell.afternoonStarts && "ml-[5px] rounded-l-[14px]",
           )}
         />
