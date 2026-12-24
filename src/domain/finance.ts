@@ -30,7 +30,8 @@ export type PeriodFinance = {
 
 export type MonthlyFinance = PeriodFinance;
 
-function nightsInRange(
+/** Nights of a stay inside a range (`end` exclusive). */
+export function nightsInRange(
   booking: Pick<Booking, "checkIn" | "checkOut">,
   start: PlainDate,
   end: PlainDate,
