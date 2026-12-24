@@ -7,11 +7,13 @@ import { CloseIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Field, MoneyInput, Select, TextArea, TextInput } from "@/components/ui/field";
 import { Reveal } from "@/components/ui/reveal";
+import { TimeInput } from "@/components/ui/time-input";
 import { useRepository } from "@/data/hooks";
 import type { ExpenseCategory, HouseEvent } from "@/domain/model";
 import { CategoryOptions } from "@/features/expenses/category-options";
 import { useMoney, useProperty } from "@/features/property/property-context";
 import { parsePlainDate, type PlainDate } from "@/lib/dates";
+import { parseTimeText } from "@/lib/time-input";
 
 type EventDialogProps = {
   /** The button that opens it. */
@@ -85,7 +87,7 @@ function EventForm({
               input: {
                 title: form.title,
                 date: form.date,
-                time: form.time,
+                time: parseTimeText(form.time) ?? "",
                 notes: form.notes.trim() || null,
                 plannedExpense: form.costs
                   ? {
@@ -142,12 +144,10 @@ function EventForm({
             />
           </Field>
           <Field label="Hora">
-            <TextInput
-              type="time"
-              className="px-2.5"
+            <TimeInput
               value={form.time}
-              onChange={(e) => {
-                set({ time: e.target.value });
+              onValueChange={(time) => {
+                set({ time });
               }}
             />
           </Field>

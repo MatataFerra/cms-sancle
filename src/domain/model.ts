@@ -160,10 +160,9 @@ export const houseEventInputSchema = z.object({
     .string()
     .refine((value) => parsePlainDate(value) !== null, "Elegí un día.")
     .pipe(plainDateSchema),
-  /** A half-filled time field ("11:00" without a. m./p. m.) arrives empty, so it has to be told. */
   time: z
     .string()
-    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Completá el horario, con a. m. o p. m. si aparece."),
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Ingresá la hora, de 0 a 23. Ej.: 16 o 16:30."),
   notes: z.string().trim().max(500, "La nota es muy larga.").nullable(),
   plannedExpense: z
     .object({
