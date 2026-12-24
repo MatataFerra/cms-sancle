@@ -1,10 +1,10 @@
 "use client";
 
 import { Dialog } from "@base-ui/react/dialog";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { CloseIcon, DownloadIcon } from "@/components/icons";
-import { Button, buttonClass } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Checkbox, Field, TextInput } from "@/components/ui/field";
 import { Reveal, RevealStack } from "@/components/ui/reveal";
 import { TogglePills } from "@/components/ui/toggle-pills";
@@ -20,6 +20,8 @@ import { addDays, formatYearMonth, monthBounds, parsePlainDate, type YearMonth }
 import { formatDateWithYear } from "@/lib/format";
 import { routes } from "@/lib/routes";
 
+import { DownloadStatusDialog, useReportDownload } from "./download-status";
+
 /** Two separate files: the month's figures, or who rented and how each stay went. */
 type Report = "general" | "guests";
 const REPORTS: { value: Report; label: string }[] = [
@@ -32,33 +34,45 @@ type Period = "month" | "season" | "all" | "custom";
 /** "Exportar a Excel": pick a period (the month on screen by default) and download it. */
 export function ExportDialog({ month }: { month: YearMonth }) {
   const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const download = useReportDownload();
   return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger
-        render={
-          <Button>
-            <DownloadIcon size={16} /> Exportar a Excel
-          </Button>
-        }
-      />
-      <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-50 bg-scrim backdrop-blur-[2px] transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 motion-reduce:transition-none" />
-        <Dialog.Viewport className="fixed inset-0 z-50 flex items-end justify-center p-3 sm:items-center sm:p-6">
-          <Dialog.Popup className="max-h-full w-full max-w-[460px] overflow-y-auto rounded-card border border-line bg-card text-ink shadow-dock transition-[opacity,transform] duration-200 ease-out outline-none data-[ending-style]:translate-y-2 data-[ending-style]:opacity-0 data-[starting-style]:translate-y-2 data-[starting-style]:opacity-0 motion-reduce:transition-none">
-            <ExportForm
-              month={month}
-              onDownload={() => {
-                setOpen(false);
-              }}
-            />
-          </Dialog.Popup>
-        </Dialog.Viewport>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <>
+      <Dialog.Root open={open} onOpenChange={setOpen}>
+        <Dialog.Trigger
+          render={
+            <Button ref={trigger}>
+              <DownloadIcon size={16} /> Exportar a Excel
+            </Button>
+          }
+        />
+        <Dialog.Portal>
+          <Dialog.Backdrop className="fixed inset-0 z-50 bg-scrim backdrop-blur-[2px] transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 motion-reduce:transition-none" />
+          <Dialog.Viewport className="fixed inset-0 z-50 flex items-end justify-center p-3 sm:items-center sm:p-6">
+            <Dialog.Popup className="max-h-full w-full max-w-[460px] overflow-y-auto rounded-card border border-line bg-card text-ink shadow-dock transition-[opacity,transform] duration-200 ease-out outline-none data-[ending-style]:translate-y-2 data-[ending-style]:opacity-0 data-[starting-style]:translate-y-2 data-[starting-style]:opacity-0 motion-reduce:transition-none">
+              <ExportForm
+                month={month}
+                onDownload={(href) => {
+                  setOpen(false);
+                  void download.start(href);
+                }}
+              />
+            </Dialog.Popup>
+          </Dialog.Viewport>
+        </Dialog.Portal>
+      </Dialog.Root>
+      <DownloadStatusDialog {...download} finalFocus={trigger} />
+    </>
   );
 }
 
-function ExportForm({ month, onDownload }: { month: YearMonth; onDownload: () => void }) {
+function ExportForm({
+  month,
+  onDownload,
+}: {
+  month: YearMonth;
+  onDownload: (href: string) => void;
+}) {
   const { property, data, today } = useProperty();
   const [report, setReport] = useState<Report>("general");
   const [detailed, setDetailed] = useState(true);
@@ -187,25 +201,23 @@ function ExportForm({ month, onDownload }: { month: YearMonth; onDownload: () =>
         )}
       </div>
       <div className="flex justify-end border-t border-line-soft bg-subtle px-6 py-4">
-        {range ? (
-          // A plain link: phones save the file the way they save any other download.
-          <a
-            href={routes.exportReport(property.slug, {
-              first: range.start,
-              last: addDays(range.end, -1),
-              ...(report === "guests" && { byGuest: { detailed } }),
-            })}
-            download
-            onClick={onDownload}
-            className={buttonClass({ variant: "ink", className: "w-full no-underline sm:w-auto" })}
-          >
-            <DownloadIcon size={16} /> Descargar
-          </a>
-        ) : (
-          <Button variant="ink" disabled className="w-full sm:w-auto">
-            <DownloadIcon size={16} /> Descargar
-          </Button>
-        )}
+        <Button
+          variant="ink"
+          disabled={!range}
+          className="w-full sm:w-auto"
+          onClick={() => {
+            if (!range) return;
+            onDownload(
+              routes.exportReport(property.slug, {
+                first: range.start,
+                last: addDays(range.end, -1),
+                ...(report === "guests" && { byGuest: { detailed } }),
+              }),
+            );
+          }}
+        >
+          <DownloadIcon size={16} /> Descargar
+        </Button>
       </div>
     </>
   );
