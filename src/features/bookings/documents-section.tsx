@@ -38,7 +38,7 @@ const TYPE_OPTIONS = (Object.keys(TYPE_LABEL) as DocumentType[]).map((value) => 
 }));
 
 /** Bigger than a property photo: the small print of a DNI or contract has to stay readable. */
-const CAMERA_PHOTO = { maxSide: 2400, quality: 0.85 };
+const CAMERA_PHOTO = { maxSide: 2000, quality: 0.75 };
 
 export function DocumentsSection({
   bookingId,

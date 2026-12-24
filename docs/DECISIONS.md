@@ -177,4 +177,4 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 
 ## Document photos from the phone (2026-12-24)
 - Each row of the document checklist has a camera icon on touch devices (`capture="environment"`, no custom camera screen). The photo is filed under that row's type, so there's nothing to pick first.
-- Photos are shrunk in the browser to a JPEG up to 2400px (more than a property photo, so small print stays readable) and numbered: "DNI 1.jpg", "DNI 2.jpg".
+- Photos are shrunk in the browser to a JPEG up to 2000px, quality 0.75 (bigger than a property photo, so small print stays readable) and numbered: "DNI 1.jpg", "DNI 2.jpg". Not WebP: Safari can't encode it from a canvas.
