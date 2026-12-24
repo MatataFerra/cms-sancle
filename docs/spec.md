@@ -78,7 +78,7 @@ Documentos requeridos por reserva de huésped: **DNI del titular, contrato firma
 | ---------------- | ------ | -------------------------------------------------------------------------------- |
 | id               | string |                                                                                  |
 | fecha            | date   |                                                                                  |
-| categoria        | enum   | `rotura` \| `mantenimiento` \| `limpieza` \| `servicios` \| `problema` \| `otro` |
+| categoria        | enum   | `rotura` \| `mantenimiento` \| `plomeria` \| `electricidad` \| `limpieza` \| `servicios` \| `problema` \| `otro` |
 | descripcion      | string | requerido                                                                        |
 | monto            | int    | puede ser 0 (problema registrado sin costo todavía)                              |
 | cobradoAlHuesped | bool   | solo se puede marcar si en esa fecha había un huésped                            |
@@ -179,7 +179,7 @@ Elementos clicables con `<button>` o `<a>` reales, áreas táctiles de 44 px o m
 
 - La estadía de un gasto se deduce así: primero, la reserva cuya **salida** es esa fecha (lo que se encuentra al salir es de quien se va); si no hay, la reserva que ocupa esa noche.
 - "Cobrado al huésped" solo está disponible si en esa fecha hay un huésped (no uso propio).
-- La ficha de la reserva muestra "Durante esta estadía" con las **roturas, problemas y otros**, sin limpieza, mantenimiento ni servicios, y el total a cargo del dueño.
+- La ficha de la reserva muestra "Durante esta estadía" con las **roturas, plomería, electricidad, problemas y otros**, sin limpieza, mantenimiento ni servicios, y el total a cargo del dueño.
 
 ### 4.7 Documentos
 
@@ -217,7 +217,7 @@ Fijo abajo al centro, de color `#10282E`, con sombra. Contiene: ‹ Mes Año ›
 
 1. Resultado del mes: Ingresos (con noches alquiladas), Gastos y roturas (con lo recuperado) y **Neto** (card oscura y ancha, con el margen y una barra apilada de neto más cada categoría, con su leyenda).
 2. Lista del mes con filtros (Todos / Pendientes / Roturas). Cada fila muestra el ícono de la categoría, la descripción, fecha · categoría · estadía, la etiqueta "Cobrado al huésped", el monto y el botón de estado.
-3. Formulario "Registrar": las 6 categorías como botones con ícono, descripción, fecha, monto, "En esa fecha estaba X…", "Se le cobra al huésped" (solo si hay huésped), "Todavía está pendiente" y Guardar.
+3. Formulario "Registrar": las 8 categorías como botones con ícono, descripción, fecha, monto, "En esa fecha estaba X…", "Se le cobra al huésped" (solo si hay huésped), "Todavía está pendiente" y Guardar.
 
 ### Contactos
 

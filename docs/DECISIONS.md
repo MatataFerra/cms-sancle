@@ -174,3 +174,25 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 - **The header and dock stay while another property loads.** Changing the slug remounts the property layout, so the last chrome drawn is kept in a client store (`src/features/property/pending-chrome.tsx`) and the Suspense fallbacks draw the new property from the user's list (`PropertyLink`). Tab counters go blank until its data arrives.
 - **One skeleton per screen** (`screen-fallbacks.tsx`), with the real screen's boxes and heights. When a screen's layout changes, change its skeleton too.
 - The previous property's figures are never shown while the next one loads.
+
+## Excel export (2026-12-24)
+- **"Exportar a Excel" in Gastos, owners only** (`finance:view`), one property at a time: `GET /api/exportar/[slug]?desde=&hasta=`, both days included. Everyone else gets a 404.
+- **The period is exact.** A stay that crosses its edges counts only the nights inside and their share of the money, like the figures on screen. The Reservas sheet keeps those shares unrounded so the column adds up to Resumen.
+- "Cobrado" includes the deposit, which has no date of its own; the Pagos sheet lists dated payments only and says so.
+- No guest phones, emails or documents in the file. Booking notes are included.
+- `write-excel-file` instead of `exceljs` (no release since 2024) or SheetJS (its npm package is outdated).
+- **"Por huésped" is a separate file** (`&reporte=huespedes`), chosen in the same dialog: who rented, what they paid and the expenses of each stay. An expense goes to whoever was in the house that day, and on a turnover day to whoever left (spec §4.6). Every category counts, cleaning included, unlike "Durante esta estadía" in the booking. Expenses with nobody in the house, or during owner use, are listed but not charged to any guest's figures.
+- **"Incluir el detalle de los gastos"** (`&detalle=1`, on by default) lists each expense under its guest and adds the Gastos por estadía sheet; without it the file has totals only. With the detail, the Huéspedes sheet has no filters, since sorting would separate the expenses from their guest.
+- **Season picker in the export dialog**: any season with a stay, an expense or a payment, plus the one on screen, whatever month is being viewed. Derived from the property's window, nothing stored per year.
+- **Dialogs keep their size**: optional fields have their space reserved and appear in place (`Reveal`, `RevealStack` in `src/components/ui/reveal.tsx`), so people learn where things are.
+- **The app fetches the report itself** instead of linking to it, to say when it's ready or what failed (connection, session, access, server) and offer a retry. A link would leave failures to the browser, or save the sign-in page as if it were the file.
+
+## Plumbing and electricity expenses (2026-12-24)
+- **`plumbing` ("Plomería") and `electricity` ("Electricidad") are categories of their own**, not part of maintenance. They show in a booking's "Durante esta estadía", since these things fail during the stay. The electricity bill is still "Servicios".
+- Migrations `0016` and `0017` only add the enum values. Existing expenses keep their category.
+- "Rotura" and "Problema" overlap; merging them is left for a later reorganization.
+
+## Document photos from the phone (2026-12-24)
+- Each row of the document checklist has a camera icon on touch devices (`capture="environment"`, no custom camera screen). The photo is filed under that row's type, so there's nothing to pick first.
+- Photos are shrunk in the browser to a JPEG up to 2000px, quality 0.75 (bigger than a property photo, so small print stays readable) and numbered: "DNI 1.jpg", "DNI 2.jpg". Not WebP: Safari can't encode it from a canvas.
+- **Photos open in a viewer over the page** ("Vista previa"), so the phone app never leaves for a new tab: zoom on tap, swipe or arrows between a booking's photos. PDFs still open in a new tab, since phone browsers can't draw them inside a page. No thumbnails in the list: DNIs shouldn't be on screen until someone opens them.

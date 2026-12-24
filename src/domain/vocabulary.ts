@@ -20,6 +20,8 @@ export const ACCEPTED_DOCUMENT_MIME_TYPES = ["application/pdf", "image/jpeg", "i
 export const EXPENSE_CATEGORIES = [
   "damage",
   "maintenance",
+  "plumbing",
+  "electricity",
   "cleaning",
   "utilities",
   "issue",

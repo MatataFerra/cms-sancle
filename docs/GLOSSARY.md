@@ -28,7 +28,7 @@ UI copy stays in Spanish; identifiers use the English column. No other synonyms.
 | Documento | `Document` | |
 | `dni` · `contrato` · `sena` · `otro` | `id_card` · `contract` · `deposit_receipt` · `other` | |
 | Gasto | `Expense` | |
-| `rotura` · `mantenimiento` · `limpieza` · `servicios` · `problema` · `otro` | `damage` · `maintenance` · `cleaning` · `utilities` · `issue` · `other` | |
+| `rotura` · `mantenimiento` · `plomeria` · `electricidad` · `limpieza` · `servicios` · `problema` · `otro` | `damage` · `maintenance` · `plumbing` · `electricity` · `cleaning` · `utilities` · `issue` · `other` | |
 | cobradoAlHuesped | `chargedToGuest` | |
 | pendiente | `pending` | |
 | ingresos / gastos / recuperado | `income` / `expenses` / `recovered` | |

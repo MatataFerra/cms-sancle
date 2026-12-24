@@ -96,6 +96,20 @@ export const UploadIcon = (p: IconProps) => (
   </Icon>
 );
 
+export const DownloadIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 4v11M7.5 10.5L12 15l4.5-4.5" />
+    <path d="M4 14v4a2 2 0 002 2h12a2 2 0 002-2v-4" />
+  </Icon>
+);
+
+export const CameraIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 8h3.5L9 5.5h6L16.5 8H20a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z" />
+    <circle cx="12" cy="13" r="3.5" />
+  </Icon>
+);
+
 export const SearchIcon = (p: IconProps) => (
   <Icon {...p}>
     <circle cx="10.5" cy="10.5" r="6" />
@@ -143,10 +157,12 @@ export const TrashIcon = (p: IconProps) => (
   </Icon>
 );
 
-/** Expense category glyphs from the prototype. */
+/** Expense category glyphs, from the prototype except plumbing (a dripping tap) and electricity (a plug). */
 export const CATEGORY_ICON_PATHS = {
   damage: "M12 3l2 6-4 3 3 9M5 8l4 4M19 10l-5 2",
   maintenance: "M14.5 4.5a4 4 0 00-5 5L4 15v5h5l5.5-5.5a4 4 0 005-5l-2.5 2.5-3-3 2.5-2.5z",
+  plumbing: "M3 9h10a6 6 0 016 6v1h-4v-1a2 2 0 00-2-2H3V9zM9 9V5M5.5 5h7M17 19.5V21",
+  electricity: "M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0V8zM12 17v4",
   cleaning: "M12 3v8M7 11h10l1 10H6l1-10z",
   utilities: "M13 2L5 14h6l-1 8 8-12h-6l1-8z",
   issue:
