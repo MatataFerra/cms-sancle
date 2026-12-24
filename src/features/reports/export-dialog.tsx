@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { CloseIcon, DownloadIcon } from "@/components/icons";
 import { Button, buttonClass } from "@/components/ui/button";
-import { Field, FormError, TextInput } from "@/components/ui/field";
+import { Checkbox, Field, FormError, TextInput } from "@/components/ui/field";
 import { TogglePills } from "@/components/ui/toggle-pills";
 import { fullRange, rangeFromDays, type DateRange } from "@/domain/period-report";
 import { seasonFor } from "@/domain/season";
@@ -55,6 +55,7 @@ export function ExportDialog({ month }: { month: YearMonth }) {
 function ExportForm({ month, onDownload }: { month: YearMonth; onDownload: () => void }) {
   const { property, data, today } = useProperty();
   const [report, setReport] = useState<Report>("general");
+  const [detailed, setDetailed] = useState(true);
   const [period, setPeriod] = useState<Period>("month");
   const bounds = monthBounds(month);
   const [first, setFirst] = useState<string>(bounds.start);
@@ -104,6 +105,15 @@ function ExportForm({ month, onDownload }: { month: YearMonth; onDownload: () =>
           De cada estadía cuentan solo las noches del período.
         </Dialog.Description>
         <TogglePills label="Reporte" options={REPORTS} value={report} onChange={setReport} />
+        {report === "guests" && (
+          <Checkbox
+            label="Incluir el detalle de los gastos"
+            checked={detailed}
+            onChange={(e) => {
+              setDetailed(e.target.checked);
+            }}
+          />
+        )}
         <div className="text-[13px] font-semibold text-ink-2">Período</div>
         <TogglePills label="Período" options={options} value={period} onChange={setPeriod} />
         {period === "custom" && (
@@ -145,7 +155,7 @@ function ExportForm({ month, onDownload }: { month: YearMonth; onDownload: () =>
             href={routes.exportReport(property.slug, {
               first: range.start,
               last: addDays(range.end, -1),
-              byGuest: report === "guests",
+              ...(report === "guests" && { byGuest: { detailed } }),
             })}
             download
             onClick={onDownload}

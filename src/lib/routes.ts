@@ -72,12 +72,17 @@ export const routes = {
   /** Excel report of a period, both days included. */
   exportReport: (
     slug: string,
-    { first, last, byGuest }: { first: PlainDate; last: PlainDate; byGuest?: boolean },
+    {
+      first,
+      last,
+      byGuest,
+    }: { first: PlainDate; last: PlainDate; byGuest?: { detailed: boolean } },
   ) =>
     withQuery(`/api/exportar/${slug}`, {
       desde: first,
       hasta: last,
       reporte: byGuest ? "huespedes" : null,
+      detalle: byGuest?.detailed ? "1" : null,
     }),
   contacts: (slug: string, contactId?: string | null) =>
     withQuery(`${base(slug)}/contactos`, { id: contactId }),

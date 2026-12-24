@@ -10,7 +10,7 @@ import { parsePlainDate } from "@/lib/dates";
 /**
  * A report of the property's period as an Excel file, for its owners only.
  * `?desde=2026-12-01&hasta=2026-12-31`, both days included; `&reporte=huespedes` for the
- * detail by guest instead of the general one.
+ * detail by guest instead of the general one, and `&detalle=1` to break its expenses down.
  */
 export async function GET(request: Request, ctx: RouteContext<"/api/exportar/[slug]">) {
   const { slug } = await ctx.params;
@@ -30,7 +30,13 @@ export async function GET(request: Request, ctx: RouteContext<"/api/exportar/[sl
   const { contacts } = data;
   const byGuest = query.get("reporte") === "huespedes";
   const file = byGuest
-    ? await guestReportWorkbook({ report: guestReport(data, range), property, contacts })
+    ? await guestReportWorkbook({
+        report: guestReport(data, range),
+        property,
+        contacts,
+        today,
+        detailed: query.get("detalle") === "1",
+      })
     : await reportWorkbook({ report: periodReport(data, range), property, contacts, today });
   return new Response(file, {
     headers: {

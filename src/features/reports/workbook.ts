@@ -4,19 +4,17 @@ import writeExcelFile from "write-excel-file/universal-single-thread";
 import type { Contact, Property } from "@/domain/model";
 import type { PeriodFinance } from "@/domain/finance";
 import type { PeriodReport } from "@/domain/period-report";
-import { CURRENCY_LABEL } from "@/domain/property-settings";
 import { EXPENSE_CATEGORIES } from "@/domain/vocabulary";
 import { STATUS_LABEL } from "@/features/bookings/booking-style";
 import { CATEGORY_LABEL } from "@/features/expenses/expense-style";
-import { addDays, formatYearMonth, type PlainDate } from "@/lib/dates";
-import { formatDateWithYear } from "@/lib/format";
+import { formatYearMonth, type PlainDate } from "@/lib/dates";
 
 import {
   cellFor,
-  cleanText,
   HEADER,
   headerCell,
   tableSheet,
+  titleRows,
   TOTAL,
   WORKBOOK_FONT,
   type Column,
@@ -65,12 +63,7 @@ function summarySheet(report: PeriodReport, property: Property, today: PlainDate
   const money = (value: number) => cellFor("money", value, currency);
 
   const data: Row[] = [
-    [{ value: cleanText(property.name), fontWeight: "bold", fontSize: 16 }],
-    [
-      `Período: ${formatDateWithYear(report.range.start)} al ${formatDateWithYear(addDays(report.range.end, -1))}`,
-    ],
-    [`Generado el ${formatDateWithYear(today)} · Montos en ${CURRENCY_LABEL[currency]}`],
-    [],
+    ...titleRows(property.name, report.range, property, today),
     columns.map(headerCell),
     ...report.months.map(({ month, finance }) =>
       cells({ label: capitalize(formatYearMonth(month)), finance }),
@@ -175,7 +168,10 @@ export function reportSheets({
       ],
       report.payments,
       currency,
-      "Pagos registrados con fecha dentro del período. Las señas no tienen fecha propia: están sumadas en Cobrado, en Reservas y Resumen.",
+      {
+        footnote:
+          "Pagos registrados con fecha dentro del período. Las señas no tienen fecha propia: están sumadas en Cobrado, en Reservas y Resumen.",
+      },
     ),
     tableSheet(
       "Gastos",
@@ -199,7 +195,7 @@ export function reportSheets({
       ],
       report.expenses,
       currency,
-      "El total incluye los gastos a cargo del huésped, que en Resumen van aparte.",
+      { footnote: "El total incluye los gastos a cargo del huésped, que en Resumen van aparte." },
     ),
   ];
 }

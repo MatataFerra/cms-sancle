@@ -7,7 +7,8 @@ import { depositCollected, paymentsFor } from "./payments";
 import { reportStay, type DateRange, type ReportStay } from "./period-report";
 
 export type GuestStayReport = ReportStay & {
-  /** Expenses dated inside the period, during this stay. */
+  /** Expenses dated inside the period, during this stay, oldest first. */
+  expenses: Expense[];
   ownerCost: number;
   guestCost: number;
   /** What the stay left in the period: collected minus the owner's expenses. */
@@ -15,6 +16,7 @@ export type GuestStayReport = ReportStay & {
 };
 
 export type GuestReport = {
+  range: DateRange;
   stays: GuestStayReport[];
   /** What each of those guests paid, whatever the date. A deposit has no date of its own. */
   payments: {
@@ -55,6 +57,7 @@ export function guestReport(
     return [
       {
         ...stay,
+        expenses: own,
         ownerCost,
         guestCost: sum(own.filter((e) => e.chargedToGuest)),
         net: stay.inPeriod.collected - ownerCost,
@@ -63,6 +66,7 @@ export function guestReport(
   });
 
   return {
+    range,
     stays,
     payments: stays.flatMap(({ booking }) => {
       const deposit = depositCollected(booking);
