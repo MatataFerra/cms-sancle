@@ -1,14 +1,4 @@
-import {
-  Body,
-  Button,
-  Container,
-  Head,
-  Heading,
-  Html,
-  Preview,
-  Section,
-  Text,
-} from "@react-email/components";
+import { Body, Button, Container, Head, Heading, Html, Preview, Section, Text } from "react-email";
 import type { ReactNode } from "react";
 
 // Email clients don't support CSS variables; these mirror the light theme tokens.
@@ -35,7 +25,9 @@ export function EmailLayout({
     <Html lang="es">
       <Head />
       <Preview>{preview}</Preview>
+      {/* The library marks the body as English unless told otherwise. */}
       <Body
+        lang="es"
         style={{ backgroundColor: colors.page, fontFamily: "Inter, Arial, sans-serif", margin: 0 }}
       >
         <Section style={{ height: 6, backgroundColor: colors.accent }} />

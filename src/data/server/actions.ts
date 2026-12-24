@@ -302,8 +302,7 @@ export async function confirmDocumentUploadsAction(
       const storageKey = documentStorageKey(propertyId, bookingId, file.id);
       const stored = await storage.inspect(pendingKey, SNIFF_BYTES);
       const valid =
-        stored !== null &&
-        stored.size === file.size &&
+        stored?.size === file.size &&
         detectContentType(stored.head) === file.contentType &&
         (await storage.move(pendingKey, storageKey, stored.etag));
       return { file, pendingKey, storageKey, stored, valid };
