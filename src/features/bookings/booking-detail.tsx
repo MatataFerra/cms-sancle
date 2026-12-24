@@ -98,14 +98,14 @@ export function BookingDetail({
       </div>
 
       {/* Ticket: ENTRA / N noches / SALE with a dashed tear line and side "bites". */}
-      <div className="relative mx-[22px] rounded-2xl bg-inverse text-on-inverse">
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2.5 px-[18px] py-4">
+      <div className="@container relative mx-[22px] rounded-2xl bg-inverse text-on-inverse">
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 px-3.5 py-4 @min-[360px]:gap-2.5 @min-[360px]:px-[18px]">
           <TicketDate
             label="Entra"
             date={formatShortDate(booking.checkIn)}
             time={`${property.checkInTime} h`}
           />
-          <div className="rounded-full border border-dashed border-ticket-dash px-2.5 py-1.5 text-center text-xs whitespace-nowrap">
+          <div className="rounded-full border border-dashed border-ticket-dash px-2 py-1.5 text-center text-xs @min-[270px]:whitespace-nowrap @min-[360px]:px-2.5">
             {n} {n === 1 ? "noche" : "noches"}
           </div>
           <TicketDate
@@ -257,7 +257,10 @@ function TicketDate({
   return (
     <div className={align === "right" ? "text-right" : undefined}>
       <div className="text-[11px] tracking-[0.1em] text-on-inverse-muted uppercase">{label}</div>
-      <div className="mt-1 font-display text-[19px] font-bold whitespace-nowrap">{date}</div>
+      {/* Shrinks with the ticket so both dates fit; the fixed line keeps the side bites aligned. */}
+      <div className="mt-1 font-display text-[13px] leading-[28.5px] font-bold whitespace-nowrap @min-[270px]:text-[15px] @min-[310px]:text-[17px] @min-[360px]:text-[19px]">
+        {date}
+      </div>
       <div className="text-xs text-on-inverse-muted">{time}</div>
     </div>
   );
