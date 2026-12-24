@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fetchReport } from "../fetch-report";
 
@@ -9,6 +9,10 @@ const answer = (response: Response | Error) => {
   );
   return fetchReport("/api/exportar/x", new AbortController().signal);
 };
+
+beforeEach(() => {
+  vi.stubGlobal("navigator", { onLine: true });
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -34,6 +38,14 @@ describe("fetchReport", () => {
   ])("explains %s", async (_, response, message) => {
     const result = await answer(response);
     expect(result).toMatchObject({ ok: false, message: expect.stringMatching(message) as string });
+  });
+
+  it("blames the connection, not us, when the device is offline", async () => {
+    vi.stubGlobal("navigator", { onLine: false });
+    expect(await answer(new Response("", { status: 500 }))).toMatchObject({
+      ok: false,
+      title: "Problemas de conexión",
+    });
   });
 
   it("notices the redirect to the sign-in page", async () => {

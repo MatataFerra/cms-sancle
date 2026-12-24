@@ -14,13 +14,7 @@ const MIN_LOADING_MS = 700;
 const DONE_MS = 1800;
 
 type Status = "loading" | "done" | "error";
-type Download = { href: string; status: Status; message: string };
-
-const TITLE: Record<Status, string> = {
-  loading: "Generando el reporte",
-  done: "¡Listo!",
-  error: "No pudimos bajarlo",
-};
+type Download = { href: string; status: Status; title: string; message: string };
 
 /** Downloads a report while telling how it goes; `dialog` goes next to whatever starts it. */
 export function useReportDownload() {
@@ -40,7 +34,12 @@ export function useReportDownload() {
     stop();
     const controller = new AbortController();
     request.current = controller;
-    setDownload({ href, status: "loading", message: "Tarda unos segundos." });
+    setDownload({
+      href,
+      status: "loading",
+      title: "Generando el reporte",
+      message: "Tarda unos segundos.",
+    });
     setOpen(true);
     const [result] = await Promise.all([
       fetchReport(href, controller.signal),
@@ -48,11 +47,11 @@ export function useReportDownload() {
     ]);
     if (controller.signal.aborted) return;
     if (!result.ok) {
-      setDownload({ href, status: "error", message: result.message });
+      setDownload({ href, status: "error", title: result.title, message: result.message });
       return;
     }
     saveFile(result.file, result.name);
-    setDownload({ href, status: "done", message: "Buscalo en tus descargas." });
+    setDownload({ href, status: "done", title: "¡Listo!", message: "Buscalo en tus descargas." });
     closing.current = setTimeout(() => {
       setOpen(false);
     }, DONE_MS);
@@ -88,7 +87,7 @@ export function DownloadStatusDialog({
   finalFocus,
 }: ReturnType<typeof useReportDownload> & { finalFocus: RefObject<HTMLButtonElement | null> }) {
   if (!download) return null;
-  const { status, message, href } = download;
+  const { status, title, message, href } = download;
   return (
     <Dialog.Root
       open={open}
@@ -108,7 +107,7 @@ export function DownloadStatusDialog({
               <StatusRing status={status} />
               <div role="status" className="flex flex-col gap-1">
                 <Dialog.Title className="font-display text-xl leading-tight font-extrabold tracking-[-0.01em]">
-                  {TITLE[status]}
+                  {title}
                 </Dialog.Title>
                 {/* Room for two lines, so an error doesn't change the dialog's size. */}
                 <Dialog.Description className="min-h-[46px] text-sm leading-relaxed text-ink-3">
