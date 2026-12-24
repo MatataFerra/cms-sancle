@@ -351,8 +351,8 @@ function ExpenseForm({ defaultDate }: { defaultDate: string }) {
               }}
               className={cn(
                 "flex h-16 flex-col items-center justify-center gap-1 rounded-xl text-xs font-semibold",
-                // "Otro" is left alone in the last row: a wide, lower button fills it.
-                "last:col-span-full last:h-11 last:flex-row last:gap-2",
+                // Eight categories in three columns: "Otro" fills the last row.
+                "last:col-span-2",
                 active
                   ? cn(
                       "border-[1.5px] text-ink",

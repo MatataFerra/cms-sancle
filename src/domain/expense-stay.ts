@@ -24,6 +24,7 @@ export function canChargeToGuest(bookings: readonly Booking[], date: PlainDate):
 export const STAY_INCIDENT_CATEGORIES: readonly ExpenseCategory[] = [
   "damage",
   "plumbing",
+  "electricity",
   "issue",
   "other",
 ];

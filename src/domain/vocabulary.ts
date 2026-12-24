@@ -21,6 +21,7 @@ export const EXPENSE_CATEGORIES = [
   "damage",
   "maintenance",
   "plumbing",
+  "electricity",
   "cleaning",
   "utilities",
   "issue",

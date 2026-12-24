@@ -120,6 +120,13 @@
       "when": 1798134857906,
       "tag": "0016_plumbing-category",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798135517557,
+      "tag": "0017_electricity-category",
+      "breakpoints": true
     }
   ]
 }

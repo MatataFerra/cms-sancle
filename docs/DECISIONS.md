@@ -184,6 +184,7 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 - **"Por huésped" is a separate file** (`&reporte=huespedes`), chosen in the same dialog: who rented, what they paid and the expenses of each stay. An expense goes to whoever was in the house that day, and on a turnover day to whoever left (spec §4.6). Every category counts, cleaning included, unlike "Durante esta estadía" in the booking. Expenses with nobody in the house, or during owner use, are listed but not charged to any guest's figures.
 - **"Incluir el detalle de los gastos"** (`&detalle=1`, on by default) lists each expense under its guest and adds the Gastos por estadía sheet; without it the file has totals only. With the detail, the Huéspedes sheet has no filters, since sorting would separate the expenses from their guest.
 
-## Plumbing expenses (2026-12-24)
-- **`plumbing` ("Plomería") is a category of its own**, not part of maintenance. It shows in a booking's "Durante esta estadía", since a leak or a broken tap happens during the stay.
-- Migration `0016` only adds the enum value. Existing expenses keep their category.
+## Plumbing and electricity expenses (2026-12-24)
+- **`plumbing` ("Plomería") and `electricity` ("Electricidad") are categories of their own**, not part of maintenance. They show in a booking's "Durante esta estadía", since these things fail during the stay. The electricity bill is still "Servicios".
+- Migrations `0016` and `0017` only add the enum values. Existing expenses keep their category.
+- "Rotura" and "Problema" overlap; merging them is left for a later reorganization.

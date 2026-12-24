@@ -39,12 +39,15 @@ describe("stayIncidents", () => {
     expect(ownerCost).toBe(38_000);
   });
 
-  it("includes plumbing: a leak happens during the stay", () => {
-    const leak = seedExpenses
+  it("includes plumbing and electricity: they fail during the stay", () => {
+    const repairs = seedExpenses
       .filter((e) => e.id === "expense-04")
-      .map((e) => ({ ...e, id: "leak", category: "plumbing" as const }));
-    const { incidents } = stayIncidents({ id: "booking-fernandez" }, seedBookings, leak);
-    expect(incidents.map((e) => e.id)).toEqual(["leak"]);
+      .flatMap((e) => [
+        { ...e, id: "leak", category: "plumbing" as const },
+        { ...e, id: "socket", category: "electricity" as const },
+      ]);
+    const { incidents } = stayIncidents({ id: "booking-fernandez" }, seedBookings, repairs);
+    expect(incidents.map((e) => e.id)).toEqual(["leak", "socket"]);
   });
 
   it("excludes amounts charged to the guest from the owner's cost", () => {

@@ -76,7 +76,7 @@ export function ExpensesFallback() {
           </div>
           <div className={columns}>
             <div className={cn(block, "h-[360px] min-w-0 flex-[999_1_600px]")} />
-            <div className={cn(block, "h-[612px] min-w-0 flex-[1_1_360px]")} />
+            <div className={cn(block, "h-[632px] min-w-0 flex-[1_1_360px]")} />
           </div>
         </div>
       )}

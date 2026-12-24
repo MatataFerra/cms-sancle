@@ -86,6 +86,8 @@
   --color-cat-maintenance-tint: #e6eef8;
   --color-cat-plumbing: #a63d6a;
   --color-cat-plumbing-tint: #f9e8ef;
+  --color-cat-electricity: #55701a;
+  --color-cat-electricity-tint: #eef4df;
   --color-cat-cleaning: #1f6f6b;
   --color-cat-cleaning-tint: #e2f1ee;
   --color-cat-utilities: #9a6e1c;
@@ -266,6 +268,8 @@
   --color-cat-maintenance-tint: #172840;
   --color-cat-plumbing: #e58bb0;
   --color-cat-plumbing-tint: #38182a;
+  --color-cat-electricity: #a9cc5c;
+  --color-cat-electricity-tint: #232e10;
   --color-cat-cleaning: #4fb3aa;
   --color-cat-cleaning-tint: #12332f;
   --color-cat-utilities: #d9ab55;
