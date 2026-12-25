@@ -13,6 +13,7 @@ export function InvitationEmail(props: {
       preview={`${props.inviterName} te invitó a ${props.propertyName}`}
       title={`Te invitaron a ${props.propertyName}`}
       action={{ label: "Aceptar invitación", href: props.url }}
+      reason={`Recibís este mail porque ${props.inviterName} te invitó con esta dirección.`}
     >
       <Text>
         {props.inviterName} te sumó como <strong>{props.roleLabel}</strong> de {props.propertyName}{" "}

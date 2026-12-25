@@ -7,6 +7,7 @@ import { Resend } from "resend";
 import { consumeQuota, DAY } from "@/data/server/quota";
 import { DAILY_MAIL_BUDGET, type MailBudget } from "@/domain/mail-budget";
 import { env } from "@/env";
+import { LEGAL } from "@/lib/legal";
 
 const resend = env.RESEND_API_KEY ? new Resend(env.RESEND_API_KEY) : null;
 
@@ -38,6 +39,8 @@ export async function sendEmail({
   }
   const { error } = await resend.emails.send({
     from: env.EMAIL_FROM,
+    // The sender address (avisos@) receives nothing; this one is forwarded to a person.
+    replyTo: LEGAL.email,
     to,
     subject,
     react: template,

@@ -8,6 +8,7 @@ export function PasswordChangeEmail(props: { name: string; url: string }) {
       preview="Confirmá el cambio de tu contraseña"
       title="Cambio de contraseña"
       action={{ label: "Confirmar el cambio", href: props.url }}
+      reason="Recibís este mail porque se pidió cambiar la contraseña desde tu cuenta."
     >
       <Text>
         Hola {props.name}, pediste cambiar tu contraseña desde tu cuenta. Para que se aplique,

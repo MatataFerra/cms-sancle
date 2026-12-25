@@ -105,6 +105,7 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 - **DNS lives in Vercel.** `administratupropiedad.com.ar` is delegated from NIC Argentina to Vercel's nameservers, so every record (the app, Resend's DKIM/SPF/MX, DMARC) is managed from the CLI by `scripts/setup-domain.sh`.
 - **One canonical host.** `BETTER_AUTH_URL` is the canonical origin. `www.` and `cms-sancle.vercel.app` redirect to it (`canonicalHostRedirects` in `next.config.ts`), because better-auth only trusts that origin.
 - **Mail from the domain.** Resend region `sa-east-1`; `EMAIL_FROM` switches to `Sancle <avisos@…>` only once Resend has verified the domain.
+- **Every email says who's writing and can be answered** (2026-12-25): a footer with what Sancle is, the site and why the person got it, and `replyTo` set to the contact address in `src/lib/legal.ts`. iCloud was filing our mail as junk with SPF, DKIM and DMARC all passing; the domain was 17 days old and nothing linked the name Sancle to it.
 
 ## Invitations accept on sign-in
 
