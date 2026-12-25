@@ -78,7 +78,6 @@ export async function setTeamAccessAction(
     const result = await revokeMembership({
       propertyId,
       userId: target,
-      newAgendaHolder: user.id,
       refuseRole: {
         role: "owner",
         error: "A un propietario se lo saca desde Miembros de esa propiedad.",

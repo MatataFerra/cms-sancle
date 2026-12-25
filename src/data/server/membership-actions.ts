@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { getCurrentUser } from "@/auth/current-user";
+import { personalAgendaId } from "@/db/address-book";
 import { db } from "@/db/client";
 import * as schema from "@/db/schema";
 import { invitationInputSchema, propertyInputSchema, slugify } from "@/domain/property";
@@ -44,7 +45,11 @@ export async function createPropertyAction(input: unknown): Promise<FormResult> 
     const [created] = await tx
       .insert(schema.property)
       // The creator's agenda: their other properties' guests show up here too.
-      .values({ ...parsed.data, slug: candidate, addressBookId: user.id })
+      .values({
+        ...parsed.data,
+        slug: candidate,
+        addressBookId: await personalAgendaId(tx, user.id),
+      })
       .returning({ id: schema.property.id });
     if (!created) throw new Error("No se pudo crear la propiedad.");
     await tx
@@ -77,12 +82,8 @@ export async function cancelInvitationAction(invitationId: string) {
 }
 
 export async function removeMemberAction(propertyId: string, userId: string): Promise<FormResult> {
-  const { user } = await authorize(uuid.parse(propertyId), "member:manage");
-  const result = await revokeMembership({
-    propertyId,
-    userId: z.string().min(1).parse(userId),
-    newAgendaHolder: user.id,
-  });
+  await authorize(uuid.parse(propertyId), "member:manage");
+  const result = await revokeMembership({ propertyId, userId: z.string().min(1).parse(userId) });
   if (result.ok) refresh();
   return result;
 }

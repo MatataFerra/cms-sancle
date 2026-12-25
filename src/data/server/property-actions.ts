@@ -5,6 +5,7 @@ import { refresh } from "next/cache";
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 
+import { deleteOwnerlessAgenda } from "@/db/address-book";
 import { db } from "@/db/client";
 import * as schema from "@/db/schema";
 import { detectContentType, SNIFF_BYTES } from "@/domain/documents";
@@ -41,8 +42,9 @@ export async function updatePropertyAction(
 
 /**
  * Deletes a property for good: its bookings (with payments and documents), expenses, members
- * and invitations go with it (foreign keys cascade). Guests stay: they belong to the owner's
- * agenda, which other properties share. Stored files are removed once the rows are gone.
+ * and invitations go with it (foreign keys cascade). Guests in a person's agenda stay, since
+ * other properties share it; an agenda of this property alone goes too. Stored files are
+ * removed once the rows are gone.
  * Returns an error message, or nothing when it's gone (the client then leaves the page).
  */
 export async function deletePropertyAction(
@@ -53,7 +55,7 @@ export async function deletePropertyAction(
   await authorize(id, "property:delete");
 
   const property = await db.query.property.findFirst({
-    columns: { name: true },
+    columns: { name: true, addressBookId: true },
     where: (p, { eq }) => eq(p.id, id),
   });
   if (!property) return "Esta propiedad ya no existe.";
@@ -71,7 +73,10 @@ export async function deletePropertyAction(
     .innerJoin(schema.booking, eq(schema.booking.id, schema.bookingDocument.bookingId))
     .where(eq(schema.booking.propertyId, id));
 
-  await db.delete(schema.property).where(eq(schema.property.id, id));
+  await db.transaction(async (tx) => {
+    await tx.delete(schema.property).where(eq(schema.property.id, id));
+    await deleteOwnerlessAgenda(tx, property.addressBookId);
+  });
 
   try {
     await getStorage().delete([

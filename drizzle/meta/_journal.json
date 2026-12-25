@@ -141,6 +141,13 @@
       "when": 1798140052631,
       "tag": "0019_event-expense",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798221591318,
+      "tag": "0020_address-books",
+      "breakpoints": true
     }
   ]
 }

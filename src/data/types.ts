@@ -44,6 +44,8 @@ export type PropertyView = {
   properties: PropertyLink[];
   property: Property;
   role: MemberRole;
+  /** Its agenda is its own, not the one a person shares across their properties. */
+  ownAgenda: boolean;
   data: PropertyData;
   /** Today in Argentina, computed on the server at request time. */
   today: PlainDate;

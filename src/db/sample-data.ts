@@ -6,6 +6,7 @@ import { hashPassword } from "better-auth/crypto";
 import * as seed from "@/data/seed";
 import * as team from "@/data/seed-team";
 
+import { personalAgendaId } from "./address-book";
 import type { Tx } from "./client";
 import * as schema from "./schema";
 
@@ -21,9 +22,10 @@ export async function insertSampleData(tx: Tx, ownerUserId: string) {
     return value;
   };
 
+  const addressBookId = await personalAgendaId(tx, ownerUserId);
   await tx
     .insert(schema.property)
-    .values(seed.seedProperties.map((p) => ({ ...p, id: uuid(p.id), addressBookId: ownerUserId })));
+    .values(seed.seedProperties.map((p) => ({ ...p, id: uuid(p.id), addressBookId })));
   await tx.insert(schema.member).values(
     seed.seedMembers.map((m) => ({
       ...m,
@@ -35,7 +37,7 @@ export async function insertSampleData(tx: Tx, ownerUserId: string) {
     seed.seedContacts.map((c) => ({
       ...c,
       id: uuid(c.id),
-      addressBookId: ownerUserId,
+      addressBookId,
       createdAt: new Date(c.createdAt),
     })),
   );
@@ -102,7 +104,8 @@ async function insertTeamSample(tx: Tx, ownerUserId: string, uuid: (seedId: stri
     .onConflictDoNothing();
 
   const property = team.adminProperty;
-  await tx.insert(schema.property).values({ ...property, id: uuid(property.id) });
+  const addressBookId = await personalAgendaId(tx, SAMPLE_OWNER.id);
+  await tx.insert(schema.property).values({ ...property, id: uuid(property.id), addressBookId });
   await tx.insert(schema.member).values(
     team.teamMembers.map((m) => ({
       propertyId: uuid(m.propertyId),
@@ -110,11 +113,14 @@ async function insertTeamSample(tx: Tx, ownerUserId: string, uuid: (seedId: stri
       role: m.role,
     })),
   );
-  await tx
-    .insert(schema.contact)
-    .values(
-      team.adminContacts.map((c) => ({ ...c, id: uuid(c.id), createdAt: new Date(c.createdAt) })),
-    );
+  await tx.insert(schema.contact).values(
+    team.adminContacts.map((c) => ({
+      ...c,
+      id: uuid(c.id),
+      addressBookId,
+      createdAt: new Date(c.createdAt),
+    })),
+  );
   await tx.insert(schema.booking).values(
     team.adminBookings.map((b) => ({
       ...b,
@@ -149,10 +155,17 @@ export async function deleteSampleProperties(tx: Tx, ownerUserId: string) {
         team.adminProperty.slug,
       ]),
     );
-  await tx.delete(schema.contact).where(eq(schema.contact.addressBookId, team.SAMPLE_OWNER.id));
+  const agendaOf = (userId: string) =>
+    tx
+      .select({ id: schema.addressBook.id })
+      .from(schema.addressBook)
+      .where(eq(schema.addressBook.ownerId, userId));
+  await tx
+    .delete(schema.contact)
+    .where(inArray(schema.contact.addressBookId, agendaOf(team.SAMPLE_OWNER.id)));
   await tx.delete(schema.contact).where(
     and(
-      eq(schema.contact.addressBookId, ownerUserId),
+      inArray(schema.contact.addressBookId, agendaOf(ownerUserId)),
       inArray(
         schema.contact.name,
         seed.seedContacts.map((c) => c.name),
