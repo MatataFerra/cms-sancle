@@ -200,7 +200,7 @@ finish() {
 
 run_wizard() {
 
-TOTAL_STAGES=8
+TOTAL_STAGES=9
 
 # Production values accumulate here (gitignored, 0600) so re-runs remember them.
 # Development values go to .env.local; Vercel receives everything in the last stage.
@@ -327,6 +327,18 @@ write_env R2_SECRET_ACCESS_KEY "$R2_SECRET_ACCESS_KEY"
 pause
 
 # ── 8 ────────────────────────────────────────────────────────────────────────
+stage "Cloudflare R2 · limpieza y alerta de gasto"
+say "Las subidas que quedan a medias se guardan en pending/ y se borran solas al día."
+open_url "https://dash.cloudflare.com/?to=/:account/r2/default/buckets/$R2_BUCKET_NAME/settings"
+step "Settings → Object Lifecycle Rules → Add rule."
+step "Prefijo: pending/ (exacto) → borrar los objetos después de 1 día → Save changes."
+warn "No dejes el prefijo vacío: borraría TODOS los documentos."
+pause "Cuando esté guardada, Enter."
+open_url "https://dash.cloudflare.com/?to=/:account/billing"
+step "Billable Usage → Create budget alert → umbral 1 USD y tu email (avisa, no frena el gasto)."
+pause
+
+# ── 9 ────────────────────────────────────────────────────────────────────────
 stage "Vercel · variables de producción"
 # DATABASE_URL is the least-privilege role the app runs as (scripts/db-app-role.sql);
 # DATABASE_URL_UNPOOLED is the owner, used only by `pnpm db:migrate` in the Vercel build.

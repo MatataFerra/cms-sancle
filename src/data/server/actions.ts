@@ -27,6 +27,11 @@ import {
   SNIFF_BYTES,
 } from "@/domain/documents";
 import { documentUploadSchema, documentUploadsSchema } from "@/domain/document-upload";
+import {
+  LIMIT_MESSAGE,
+  MAX_DOCUMENTS_PER_DAY,
+  MAX_PROPERTY_DOCUMENT_BYTES,
+} from "@/domain/usage-limits";
 import { getStorage } from "@/storage";
 import {
   bookingColorSchema,
@@ -39,6 +44,7 @@ import {
 import type { Result } from "../repository";
 import { toBooking, toContact, toExpense } from "./mappers";
 import { authorize, ForbiddenError } from "./authorize";
+import { consumeQuota, DAY } from "./quota";
 
 /**
  * Server side of the Repository. Every action re-validates its input, checks the caller's
@@ -69,6 +75,12 @@ async function propertyOfExpense(expenseId: string) {
 function isUniqueViolation(error: unknown) {
   const cause = (error as { cause?: { code?: string } } | null)?.cause ?? error;
   return (cause as { code?: string } | null)?.code === "23505";
+}
+
+/** Postgres foreign key violation, e.g. a document for a booking deleted meanwhile. */
+function isForeignKeyViolation(error: unknown) {
+  const cause = (error as { cause?: { code?: string } } | null)?.cause ?? error;
+  return (cause as { code?: string } | null)?.code === "23503";
 }
 
 /** Postgres exclusion violation: the `booking_no_overlap` constraint. */
@@ -174,12 +186,22 @@ export async function setBookingColorAction(bookingId: string, color: unknown) {
 export async function deleteBookingAction(bookingId: string) {
   const propertyId = await propertyOfBooking(bookingId);
   await authorize(propertyId, "booking:delete");
-  const docs = await db.query.bookingDocument.findMany({
-    columns: { storageKey: true },
-    where: (d, { eq }) => eq(d.bookingId, bookingId),
+  await db.transaction(async (tx) => {
+    // Files go first: if storage fails, the booking stays and can be deleted again, instead of
+    // leaving a guest's ID stored with nothing pointing to it. The lock makes an upload being
+    // confirmed wait, and then fail because the booking is gone.
+    await tx
+      .select({ id: schema.booking.id })
+      .from(schema.booking)
+      .where(eq(schema.booking.id, bookingId))
+      .for("update");
+    const docs = await tx
+      .select({ key: schema.bookingDocument.storageKey })
+      .from(schema.bookingDocument)
+      .where(eq(schema.bookingDocument.bookingId, bookingId));
+    await getStorage().delete(docs.map((d) => d.key));
+    await tx.delete(schema.booking).where(eq(schema.booking.id, bookingId)); // cascades to rows
   });
-  await db.delete(schema.booking).where(eq(schema.booking.id, bookingId)); // cascades to rows
-  await deleteStoredFiles(docs.map((d) => d.storageKey));
   refresh();
 }
 
@@ -237,7 +259,7 @@ export async function updateContactAction(
   }
 }
 
-/** Removes stored files after their rows are gone. A failure only leaves an orphan file. */
+/** Cleans up files no row points to. A failure only leaves an orphan file. */
 async function deleteStoredFiles(keys: string[]) {
   try {
     await getStorage().delete(keys);
@@ -261,11 +283,29 @@ export async function prepareDocumentUploadsAction(
   files: unknown,
 ): Promise<Result<PreparedUpload[], string>> {
   const propertyId = await propertyOfBooking(bookingId);
-  await authorize(propertyId, "document:upload");
+  const { user } = await authorize(propertyId, "document:upload");
   const parsed = documentUploadsSchema.safeParse(files);
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Archivo inválido." };
   }
+  // Parallel uploads can pass this check together; the daily limit bounds how far they go over.
+  const [stored] = await db
+    .select({ bytes: sql<string>`coalesce(sum(${schema.bookingDocument.size}), 0)` })
+    .from(schema.bookingDocument)
+    .innerJoin(schema.booking, eq(schema.booking.id, schema.bookingDocument.bookingId))
+    .where(eq(schema.booking.propertyId, propertyId));
+  const adding = parsed.data.reduce((total, file) => total + file.size, 0);
+  if (Number(stored?.bytes ?? 0) + adding > MAX_PROPERTY_DOCUMENT_BYTES) {
+    return { ok: false, error: LIMIT_MESSAGE.propertySpace };
+  }
+  const allowed = await consumeQuota(
+    `document-upload:${user.id}`,
+    MAX_DOCUMENTS_PER_DAY,
+    DAY,
+    parsed.data.length,
+  );
+  if (!allowed) return { ok: false, error: LIMIT_MESSAGE.documentsPerDay };
+
   const storage = getStorage();
   const prepared = await Promise.all(
     parsed.data.map(async (file) => {
@@ -314,7 +354,7 @@ export async function confirmDocumentUploadsAction(
   await deleteStoredFiles(invalid.filter((c) => c.stored !== null).map((c) => c.pendingKey));
   const valid = checked.filter((c) => c.valid);
   if (valid.length > 0) {
-    await db
+    const insert = db
       .insert(schema.bookingDocument)
       .values(
         valid.map(({ file, storageKey }) => ({
@@ -329,6 +369,13 @@ export async function confirmDocumentUploadsAction(
         })),
       )
       .onConflictDoNothing();
+    try {
+      await insert;
+    } catch (error) {
+      if (!isForeignKeyViolation(error)) throw error;
+      await deleteStoredFiles(valid.map((c) => c.storageKey));
+      return { ok: false, error: "Esta reserva ya no existe." };
+    }
     refresh();
   }
   if (invalid.length > 0) {
@@ -348,8 +395,9 @@ export async function removeDocumentAction(documentId: string) {
   });
   if (!doc) throw new ForbiddenError();
   await authorize(await propertyOfBooking(doc.bookingId), "document:delete");
+  // The file first: if storage fails, the document stays listed and can be removed again.
+  await getStorage().delete([doc.storageKey]);
   await db.delete(schema.bookingDocument).where(eq(schema.bookingDocument.id, documentId));
-  await deleteStoredFiles([doc.storageKey]);
   refresh();
 }
 
