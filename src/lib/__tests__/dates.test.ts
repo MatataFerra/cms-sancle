@@ -34,6 +34,17 @@ describe("plainDateSchema", () => {
     expect(plainDateSchema.safeParse("2027-02-30").success).toBe(false);
     expect(plainDateSchema.safeParse("7/12/2026").success).toBe(false);
   });
+
+  it("only takes years from 2000 to 2100", () => {
+    const accepts = (value: string) => plainDateSchema.safeParse(value).success;
+    expect(["2000-01-01", "2100-12-31"].map(accepts)).toEqual([true, true]);
+    expect(["0026-12-25", "1999-12-31", "2101-01-01", "9999-12-31"].map(accepts)).toEqual([
+      false,
+      false,
+      false,
+      false,
+    ]);
+  });
 });
 
 describe("year-month helpers", () => {

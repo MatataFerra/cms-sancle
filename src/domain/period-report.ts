@@ -3,6 +3,7 @@ import {
   daysBetween,
   monthBounds,
   shiftYearMonth,
+  toEpochDay,
   yearMonthOf,
   type PlainDate,
   type YearMonth,
@@ -104,11 +105,12 @@ function monthsIn({ start, end }: DateRange): (DateRange & { month: YearMonth })
   const parts: (DateRange & { month: YearMonth })[] = [];
   for (let month = yearMonthOf(start); ; month = shiftYearMonth(month, 1)) {
     const bounds = monthBounds(month);
-    if (bounds.start >= end) return parts;
+    // As numbers: past 9999 the year has five digits and text order would never end the loop.
+    if (toEpochDay(bounds.start) >= toEpochDay(end)) return parts;
     parts.push({
       month,
       start: bounds.start > start ? bounds.start : start,
-      end: bounds.end < end ? bounds.end : end,
+      end: toEpochDay(bounds.end) < toEpochDay(end) ? bounds.end : end,
     });
   }
 }

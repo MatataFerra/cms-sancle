@@ -12,7 +12,7 @@ import {
 export const plainDateSchema = z
   .string()
   .regex(PLAIN_DATE_PATTERN)
-  .refine(isRealDay, "Fecha inexistente")
+  .refine(isRealDay, "Revisá la fecha.")
   .transform((value) => value as PlainDate);
 
 export const yearMonthSchema = z
