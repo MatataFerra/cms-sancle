@@ -24,12 +24,13 @@ const TTL_MS = INVITATION_TTL_DAYS * 24 * 60 * 60 * 1000;
 /**
  * Outgoing invitation mail goes out from our domain and shares the Resend quota with sign-up
  * and password emails, so it's metered with counters that cancelling or re-sending can't reset:
- * per inviter (far above real use, well below abuse) and per recipient (so a click loop, or
- * several inviters, can't flood one inbox). Returns the error to show, or null.
+ * per inviter (above real use, and below the app's daily budget, so one person can't spend it
+ * all) and per recipient (so a click loop, or several inviters, can't flood one inbox). Returns
+ * the error to show, or null.
  */
 async function throttle(inviterId: string, email: string) {
   const [byInviter, toRecipient] = await Promise.all([
-    consumeQuotas([{ key: `invite-by:${inviterId}`, max: 30, windowMs: DAY }]),
+    consumeQuotas([{ key: `invite-by:${inviterId}`, max: 10, windowMs: DAY }]),
     consumeQuotas([
       { key: `invite-to:${email}`, max: 3, windowMs: HOUR },
       { key: `invite-to-day:${email}`, max: 10, windowMs: DAY },
@@ -101,6 +102,7 @@ export async function sendInvitation(args: {
 
   try {
     await sendEmail({
+      budget: "invitation",
       to: email,
       subject: `Te invitaron a ${names}`,
       template: InvitationEmail({

@@ -10,6 +10,7 @@ import { consumeQuotas, DAY, HOUR } from "@/data/server/quota";
 import { db } from "@/db/client";
 import { MAX_PASSWORD, MIN_PASSWORD } from "@/domain/account";
 import { isThrowawayEmail, THROWAWAY_EMAIL_MESSAGE } from "@/domain/email";
+import { resetMailBudget } from "@/domain/mail-budget";
 import { MAX_NAME_LENGTH } from "@/domain/vocabulary";
 import * as schema from "@/db/schema";
 import { ExistingAccountEmail } from "@/emails/existing-account-email";
@@ -47,14 +48,15 @@ async function discardUnprovenAccess(user: { id: string }) {
 
 /**
  * Emails anyone can trigger without signing in (reset, confirmation) are capped per recipient,
- * on top of better-auth's per-IP limit, so rotating IPs can't flood an inbox or drain the
- * Resend quota. Over the cap the email is skipped silently: the response stays the same.
+ * on top of better-auth's per-IP limit, so rotating IPs can't flood an inbox. Sign-up and
+ * reset count apart: registering someone's address over and over can't use up their resets.
+ * Over the cap the email is skipped silently: the response stays the same.
  */
-async function withinAuthMailQuota(email: string) {
+async function withinAuthMailQuota(kind: "sign-up" | "reset", email: string) {
   const to = email.toLowerCase();
   return consumeQuotas([
-    { key: `auth-mail:${to}`, max: 3, windowMs: HOUR },
-    { key: `auth-mail-day:${to}`, max: 6, windowMs: DAY },
+    { key: `auth-mail:${kind}:${to}`, max: 3, windowMs: HOUR },
+    { key: `auth-mail-day:${kind}:${to}`, max: 6, windowMs: DAY },
   ]);
 }
 
@@ -139,8 +141,9 @@ export const auth = betterAuth({
         });
         return;
       }
-      if (!(await withinAuthMailQuota(user.email))) return;
+      if (!(await withinAuthMailQuota("sign-up", user.email))) return;
       await sendEmail({
+        budget: "open",
         to: user.email,
         subject: "Ya tenés una cuenta",
         template: ExistingAccountEmail({
@@ -150,8 +153,9 @@ export const auth = betterAuth({
       });
     },
     sendResetPassword: async ({ user, url }) => {
-      if (!(await withinAuthMailQuota(user.email))) return;
+      if (!(await withinAuthMailQuota("reset", user.email))) return;
       await sendEmail({
+        budget: resetMailBudget(user),
         to: user.email,
         subject: "Restablecer tu contraseña",
         template: ResetPasswordEmail({ name: user.name, url }),
@@ -165,8 +169,9 @@ export const auth = betterAuth({
     expiresIn: 60 * 60 * 24,
     beforeEmailVerification: discardUnprovenAccess,
     sendVerificationEmail: async ({ user, url }) => {
-      if (!(await withinAuthMailQuota(user.email))) return;
+      if (!(await withinAuthMailQuota("sign-up", user.email))) return;
       await sendEmail({
+        budget: "open",
         to: user.email,
         subject: "Confirmá tu email",
         template: VerifyEmail({ name: user.name, url }),
