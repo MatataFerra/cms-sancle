@@ -1,5 +1,20 @@
-import { Body, Button, Container, Head, Heading, Html, Preview, Section, Text } from "react-email";
+import {
+  Body,
+  Button,
+  Container,
+  Head,
+  Heading,
+  Hr,
+  Html,
+  Link,
+  Preview,
+  Section,
+  Text,
+} from "react-email";
 import type { ReactNode } from "react";
+
+import { LEGAL } from "@/lib/legal";
+import { siteUrl } from "@/lib/site";
 
 // Email clients don't support CSS variables; these mirror the light theme tokens.
 const colors = {
@@ -8,6 +23,7 @@ const colors = {
   ink: "#10282e",
   muted: "#4f6468",
   accent: "#e2622e",
+  line: "#dde5e3",
 };
 
 export function EmailLayout({
@@ -15,11 +31,14 @@ export function EmailLayout({
   title,
   children,
   action,
+  reason,
 }: {
   preview: string;
   title: string;
   children: ReactNode;
   action: { label: string; href: string };
+  /** Why this person got the email, for the footer. */
+  reason: string;
 }) {
   return (
     <Html lang="es">
@@ -63,6 +82,15 @@ export function EmailLayout({
           </Button>
           <Text style={{ color: colors.muted, fontSize: 12, marginTop: 24 }}>
             Si el botón no funciona, copiá este enlace en el navegador: {action.href}
+          </Text>
+          {/* Says who's writing: the sender's name (Sancle) isn't in the domain of the links. */}
+          <Hr style={{ borderColor: colors.line, margin: "24px 0 16px" }} />
+          <Text style={{ color: colors.muted, fontSize: 12, lineHeight: "18px", margin: 0 }}>
+            {reason} Sancle es una app para administrar alquileres temporarios:{" "}
+            <Link href={siteUrl.href} style={{ color: colors.muted, textDecoration: "underline" }}>
+              {siteUrl.host}
+            </Link>
+            . ¿Dudas? Respondé este mail o escribinos a {LEGAL.email}.
           </Text>
         </Container>
       </Body>

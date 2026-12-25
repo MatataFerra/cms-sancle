@@ -7,7 +7,7 @@ export const LEGAL = {
   location: "San Clemente del Tuyú, partido de La Costa, provincia de Buenos Aires",
   email: "legal@administratupropiedad.com.ar",
   /** Bump with every substantive change, and tell users before it applies. */
-  version: "1.0",
-  effectiveDate: "8 de diciembre de 2026",
-  effectiveIso: "2026-12-08",
+  version: "1.1",
+  effectiveDate: "25 de diciembre de 2026",
+  effectiveIso: "2026-12-25",
 } as const;

@@ -105,6 +105,7 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 - **DNS lives in Vercel.** `administratupropiedad.com.ar` is delegated from NIC Argentina to Vercel's nameservers, so every record (the app, Resend's DKIM/SPF/MX, DMARC) is managed from the CLI by `scripts/setup-domain.sh`.
 - **One canonical host.** `BETTER_AUTH_URL` is the canonical origin. `www.` and `cms-sancle.vercel.app` redirect to it (`canonicalHostRedirects` in `next.config.ts`), because better-auth only trusts that origin.
 - **Mail from the domain.** Resend region `sa-east-1`; `EMAIL_FROM` switches to `Sancle <avisos@…>` only once Resend has verified the domain.
+- **Every email says who's writing and can be answered** (2026-12-25): a footer with what Sancle is, the site and why the person got it, and `replyTo` set to the contact address in `src/lib/legal.ts`. iCloud was filing our mail as junk with SPF, DKIM and DMARC all passing; the domain was 17 days old and nothing linked the name Sancle to it.
 
 ## Invitations accept on sign-in
 
@@ -123,7 +124,7 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 - **Roles under Ley 25.326:** the holder is responsible for users' account data; for guest data the property owner is the responsible party and Sancle is the *encargado del tratamiento* (art. 25). That's why the terms put the duty to inform guests and minimise data on the owner.
 - **Fair use is a promise, not a policy detail:** no sale, no ads or third-party trackers, no AI training, no access to content except for support, security or a legal order. Adding analytics, a new provider or a new purpose means a new version of both texts, announced 15 days ahead.
 - International transfers (Vercel, Neon, Resend in São Paulo; R2; Google) rest on express consent (art. 12) plus the providers' contracts.
-- Holder, address, contact email, version and date live in `src/lib/legal.ts` (client-safe: no env). Bump `version` and `effectiveDate` with every substantive change.
+- Holder, address, contact email, version and date live in `src/lib/legal.ts` (client-safe: no env). Bump `version` and `effectiveDate` with every substantive change. 1.1 (2026-12-25) explains the bot check: same provider and an existing purpose (preventing abuse), so no 15-day notice.
 - Account deletion and data export are by email for now; the texts promise deletion within 30 days.
 
 ## Authorization lives in the app, the database role is least-privilege
