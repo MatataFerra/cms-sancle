@@ -357,6 +357,11 @@ const SECTIONS: LegalSection[] = [
           terceros. Si ingresás con Google, Google puede usar sus propias cookies en sus páginas,
           según su política de privacidad.
         </P>
+        <P>
+          Al crear una cuenta o pedir restablecer tu contraseña, Vercel comprueba de forma
+          automática que el pedido venga de una persona y no de un programa, con datos técnicos de
+          tu navegador. Esa comprobación no guarda cookies.
+        </P>
       </>
     ),
   },
