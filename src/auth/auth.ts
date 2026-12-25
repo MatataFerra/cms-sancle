@@ -120,8 +120,16 @@ export const auth = betterAuth({
   // Changing the password goes through our own flow (current password + emailed confirmation,
   // src/data/server/password-actions.ts); the email can't be changed at all.
   // /verify-password would be a password oracle outside the change flow's attempt limit, and
-  // /unlink-account could drop the password without it; the app uses neither.
-  disabledPaths: ["/change-password", "/change-email", "/verify-password", "/unlink-account"],
+  // /unlink-account could drop the password without it; the app uses neither. /verify-email
+  // signs in on a plain GET, so a stranger's link would switch accounts silently: confirming
+  // goes through the button in routes.confirmEmail (src/data/server/confirm-email-actions.ts).
+  disabledPaths: [
+    "/change-password",
+    "/change-email",
+    "/verify-password",
+    "/unlink-account",
+    "/verify-email",
+  ],
   emailAndPassword: {
     enabled: true,
     minPasswordLength: MIN_PASSWORD,
@@ -168,13 +176,19 @@ export const auth = betterAuth({
     autoSignInAfterVerification: true,
     expiresIn: 60 * 60 * 24,
     beforeEmailVerification: discardUnprovenAccess,
-    sendVerificationEmail: async ({ user, url }) => {
+    sendVerificationEmail: async ({ user, url, token }) => {
       if (!(await withinAuthMailQuota("sign-up", user.email))) return;
+      // Our screen instead of better-auth's own link, keeping where to go next ("/" is its default).
+      const callback = new URL(url).searchParams.get("callbackURL");
+      const next = callback && callback !== "/" ? callback : routes.choosePassword();
       await sendEmail({
         budget: "open",
         to: user.email,
         subject: "Confirmá tu email",
-        template: VerifyEmail({ name: user.name, url }),
+        template: VerifyEmail({
+          name: user.name,
+          url: new URL(routes.confirmEmail(token, next), env.BETTER_AUTH_URL).toString(),
+        }),
       });
     },
   },

@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import type { Booking, Expense, Payment } from "../model";
-import { fullRange, periodReport, rangeFromDays, seasonsWithRecords } from "../period-report";
+import {
+  fullRange,
+  periodReport,
+  rangeFromDays,
+  seasonsWithRecords,
+  type DateRange,
+} from "../period-report";
 import { date, month } from "./test-utils";
 
 const booking = (over: Partial<Booking>): Booking => ({
@@ -102,6 +108,13 @@ describe("periodReport", () => {
     expect(report.stays[0]).toMatchObject({ total: 0, collected: 0, inPeriod: { nights: 2 } });
   });
 
+  it("ends at the last month a date can have", () => {
+    // Input dates stop at 2100; this is the loop's own limit ("10000-01" sorts before "9999-12").
+    const range = { start: "9999-12-01", end: "9999-12-31" } as DateRange;
+    const report = periodReport({ bookings: [], expenses: [], payments: [] }, range);
+    expect(report.months.map((m) => [m.month, m.finance.days])).toEqual([["9999-12", 30]]);
+  });
+
   it("lists payments and expenses by their own date, last day included", () => {
     const report = periodReport(
       {
@@ -184,6 +197,6 @@ describe("rangeFromDays", () => {
 
   it("rejects a reversed or absurdly long range", () => {
     expect(rangeFromDays(date("2026-12-24"), date("2026-12-23"))).toBeNull();
-    expect(rangeFromDays(date("0001-01-01"), date("9000-01-01"))).toBeNull();
+    expect(rangeFromDays(date("2000-01-01"), date("2100-01-01"))).toBeNull();
   });
 });

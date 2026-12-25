@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { getCurrentUser } from "@/auth/current-user";
-import { credentialHash } from "@/auth/password-change";
+import { hasLogin } from "@/auth/password-change";
 import { AuthFrame } from "@/features/auth/auth-ui";
 import { ChoosePassword } from "@/features/account/choose-password";
 import { safeNextPath } from "@/lib/routes";
@@ -29,8 +29,8 @@ async function Choose({ searchParams }: { searchParams: Promise<{ volver?: strin
   const { volver } = await searchParams;
   const next = safeNextPath(typeof volver === "string" ? volver : null);
   const user = await getCurrentUser();
-  // Opened again after choosing one (or a Google account that already has one): move on.
-  if (await credentialHash(user.id)) redirect(next);
+  // Opened again after choosing one, or by an account that signs in with Google: move on.
+  if (await hasLogin(user.id)) redirect(next);
 
   return (
     <div className="flex flex-col gap-5">

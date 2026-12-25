@@ -14,10 +14,15 @@ export type YearMonth = string & { readonly __brand: "YearMonth" };
 export const PLAIN_DATE_PATTERN = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 export const YEAR_MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 
-/** True for a "YYYY-MM-DD" that names a real day (no 30 de febrero). */
+/** Years the app takes: wide for a rental, and it catches typos like 0026 or 20266. */
+const MIN_YEAR = 2000;
+const MAX_YEAR = 2100;
+
+/** True for a "YYYY-MM-DD" that names a real day (no 30 de febrero) in a year the app takes. */
 export function isRealDay(value: string): boolean {
   if (!PLAIN_DATE_PATTERN.test(value)) return false;
   const [y, m, d] = value.split("-").map(Number) as [number, number, number];
+  if (y < MIN_YEAR || y > MAX_YEAR) return false;
   const date = new Date(Date.UTC(y, m - 1, d));
   return date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
 }

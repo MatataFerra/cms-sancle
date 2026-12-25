@@ -21,6 +21,8 @@ const GUARDS = new Set(["getCurrentUser", "authorize", "getAccountOwner"]);
 const PUBLIC: Record<string, string> = {
   // Says whether an address is a throwaway domain; reads no data.
   "data/server/sign-up-actions.ts#throwawayEmailError": "no data access",
+  // Whoever confirms has no session yet; the signed token from the email is the proof.
+  "data/server/confirm-email-actions.ts#confirmEmailAction": "authorized by the emailed token",
 };
 
 /** Dev-only actions: allowed only if they refuse to run in production. */
