@@ -211,9 +211,11 @@ export function authErrorMessage(error: { code?: string; message?: string; statu
     case "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL":
       return "Ya hay una cuenta con ese email. Ingresá o recuperá la contraseña.";
     case "EMAIL_NOT_VERIFIED":
-      return "Primero confirmá tu email: te reenviamos el enlace.";
+      return "Primero confirmá tu email. Si no encontrás el enlace, registrate de nuevo y te mandamos otro.";
     case "PASSWORD_TOO_SHORT":
       return "La contraseña tiene que tener al menos 10 caracteres.";
+    case "VERIFICATION_FAILED":
+      return "No pudimos comprobar que seas una persona. Recargá la página y probá de nuevo.";
     case "INVALID_TOKEN":
       return "El enlace venció o ya se usó. Pedí uno nuevo.";
     default:

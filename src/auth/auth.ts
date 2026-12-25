@@ -4,11 +4,13 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
+import { captcha } from "better-auth/plugins";
 import { and, eq, gt, inArray } from "drizzle-orm";
 
 import { consumeQuotas, DAY, HOUR } from "@/data/server/quota";
 import { db } from "@/db/client";
 import { MAX_PASSWORD, MIN_PASSWORD } from "@/domain/account";
+import { BOT_CHECKED_ENDPOINTS } from "@/domain/bot-check";
 import { isThrowawayEmail, THROWAWAY_EMAIL_MESSAGE } from "@/domain/email";
 import { resetMailBudget } from "@/domain/mail-budget";
 import { MAX_NAME_LENGTH } from "@/domain/vocabulary";
@@ -19,6 +21,7 @@ import { VerifyEmail } from "@/emails/verify-email";
 import { env } from "@/env";
 import { routes } from "@/lib/routes";
 
+import { allowRequest, checkBot } from "./bot-check";
 import { sendEmail } from "./email";
 
 /** A person's name as shown to others: one line, no control characters, bounded length. */
@@ -50,13 +53,15 @@ async function discardUnprovenAccess(user: { id: string }) {
  * Emails anyone can trigger without signing in (reset, confirmation) are capped per recipient,
  * on top of better-auth's per-IP limit, so rotating IPs can't flood an inbox. Sign-up and
  * reset count apart: registering someone's address over and over can't use up their resets.
- * Over the cap the email is skipped silently: the response stays the same.
+ * Over the cap the email is skipped silently: the response stays the same. The reset cap is
+ * higher, so blocking someone's resets takes hours, yet one address can't use up the daily
+ * budget all accounts share (domain/mail-budget.ts).
  */
 async function withinAuthMailQuota(kind: "sign-up" | "reset", email: string) {
   const to = email.toLowerCase();
   return consumeQuotas([
     { key: `auth-mail:${kind}:${to}`, max: 3, windowMs: HOUR },
-    { key: `auth-mail-day:${kind}:${to}`, max: 6, windowMs: DAY },
+    { key: `auth-mail-day:${kind}:${to}`, max: kind === "reset" ? 12 : 6, windowMs: DAY },
   ]);
 }
 
@@ -123,12 +128,14 @@ export const auth = betterAuth({
   // /unlink-account could drop the password without it; the app uses neither. /verify-email
   // signs in on a plain GET, so a stranger's link would switch accounts silently: confirming
   // goes through the button in routes.confirmEmail (src/data/server/confirm-email-actions.ts).
+  // /send-verification-email would send mail without the bot check; only the server uses it.
   disabledPaths: [
     "/change-password",
     "/change-email",
     "/verify-password",
     "/unlink-account",
     "/verify-email",
+    "/send-verification-email",
   ],
   emailAndPassword: {
     enabled: true,
@@ -172,7 +179,9 @@ export const auth = betterAuth({
   },
   emailVerification: {
     sendOnSignUp: true,
-    sendOnSignIn: true,
+    // Signing in isn't bot-checked, and nobody knows the password of an unconfirmed account (the
+    // sign-up form sends a random one). Signing up again sends a new link.
+    sendOnSignIn: false,
     autoSignInAfterVerification: true,
     expiresIn: 60 * 60 * 24,
     beforeEmailVerification: discardUnprovenAccess,
@@ -218,7 +227,6 @@ export const auth = betterAuth({
       "/sign-in/email": { window: 60, max: 5 },
       "/sign-up/email": { window: 60, max: 3 },
       "/request-password-reset": { window: 60, max: 3 },
-      "/send-verification-email": { window: 60, max: 3 },
     },
   },
   databaseHooks: {
@@ -255,7 +263,15 @@ export const auth = betterAuth({
       },
     },
   },
-  plugins: [nextCookies()], // must stay last
+  plugins: [
+    captcha({
+      provider: "vercel-botid",
+      endpoints: BOT_CHECKED_ENDPOINTS,
+      checkBotId: checkBot,
+      validateRequest: allowRequest,
+    }),
+    nextCookies(), // must stay last
+  ],
 });
 
 export type Session = typeof auth.$Infer.Session;
