@@ -219,6 +219,9 @@ importers:
       better-auth:
         specifier: ^1.7.31
         version: 1.7.31(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@neondatabase/serverless@1.2.2)(kysely@0.29.10))(next@16.5.3(@babel/core@7.29.21)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))
+      botid:
+        specifier: ^1.5.17
+        version: 1.5.17(next@16.5.3(@babel/core@7.29.21)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       date-fns:
         specifier: ^4.4.0
         version: 4.4.0
@@ -2248,6 +2251,17 @@ packages:
       zod: ^4.0.0
     peerDependenciesMeta:
       zod:
+        optional: true
+
+  botid@1.5.17:
+    resolution: {integrity: sha512-XvSYmBfGeXMTAeExtSjypT+K1pE2WPyqaJ8U4XsuXfhGwt9YT0xbbuvWYO8JUkB8VVyKkhNFzxxXpJfIuYlDKA==}
+    peerDependencies:
+      next: '*'
+      react: ^18.0.0 || ^19.0.0
+    peerDependenciesMeta:
+      next:
+        optional: true
+      react:
         optional: true
 
   bowser@2.15.1:
@@ -6257,6 +6271,11 @@ snapshots:
       set-cookie-parser: 3.2.3
     optionalDependencies:
       zod: 4.6.7
+
+  botid@1.5.17(next@16.5.3(@babel/core@7.29.21)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1):
+    optionalDependencies:
+      next: 16.5.3(@babel/core@7.29.21)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react: 19.3.1
 
   bowser@2.15.1: {}
 

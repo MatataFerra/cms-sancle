@@ -197,7 +197,8 @@ const SECTIONS: LegalSection[] = [
             {
               name: "Vercel",
               where: "São Paulo, Brasil",
-              detail: "Aloja la aplicación y atiende cada pedido.",
+              detail:
+                "Aloja la aplicación, atiende cada pedido y detecta programas automáticos para frenar abusos.",
             },
             {
               name: "Neon",
