@@ -109,12 +109,17 @@ export function createR2Storage(config: {
     async delete(keys) {
       // DeleteObjects takes at most 1000 keys per request.
       for (let i = 0; i < keys.length; i += 1000) {
-        await client.send(
+        const { Errors } = await client.send(
           new DeleteObjectsCommand({
             Bucket,
             Delete: { Objects: keys.slice(i, i + 1000).map((Key) => ({ Key })), Quiet: true },
           }),
         );
+        // The request succeeds even when some objects weren't deleted.
+        if (Errors?.length) {
+          const codes = [...new Set(Errors.map((e) => e.Code))].join(", ");
+          throw new Error(`R2 didn't delete ${String(Errors.length)} objects (${codes}).`);
+        }
       }
     },
   };

@@ -25,6 +25,7 @@ export type Storage = {
    * `inspect` aren't moved). Returns false when it changed or is gone.
    */
   move(from: string, to: string, etag: string | null): Promise<boolean>;
+  /** Throws if any object couldn't be deleted; ones that don't exist count as deleted. */
   delete(keys: string[]): Promise<void>;
   /** The object's bytes as a stream, or null when it doesn't exist. */
   read(key: string): Promise<{ body: ReadableStream<Uint8Array>; size: number } | null>;

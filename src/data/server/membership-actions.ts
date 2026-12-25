@@ -1,6 +1,6 @@
 "use server";
 
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -10,9 +10,15 @@ import { personalAgendaId } from "@/db/address-book";
 import { db } from "@/db/client";
 import * as schema from "@/db/schema";
 import { invitationInputSchema, propertyInputSchema, slugify } from "@/domain/property";
+import {
+  LIMIT_MESSAGE,
+  MAX_NEW_PROPERTIES_PER_DAY,
+  MAX_OWNED_PROPERTIES,
+} from "@/domain/usage-limits";
 import { routes } from "@/lib/routes";
 
 import { authorize, ForbiddenError } from "./authorize";
+import { consumeQuota, DAY } from "./quota";
 import { revokeMembership } from "./revoke-member";
 import { sendInvitation } from "./send-invitation";
 
@@ -29,6 +35,15 @@ export async function createPropertyAction(input: unknown): Promise<FormResult> 
   const user = await getCurrentUser();
   const parsed = propertyInputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
+
+  const owned = await db.$count(
+    schema.member,
+    and(eq(schema.member.userId, user.id), eq(schema.member.role, "owner")),
+  );
+  if (owned >= MAX_OWNED_PROPERTIES) return { ok: false, error: LIMIT_MESSAGE.ownedProperties };
+  if (!(await consumeQuota(`property-new:${user.id}`, MAX_NEW_PROPERTIES_PER_DAY, DAY))) {
+    return { ok: false, error: LIMIT_MESSAGE.newPropertiesPerDay };
+  }
 
   const base = slugify(parsed.data.name) || "propiedad";
   const slug = await db.transaction(async (tx) => {

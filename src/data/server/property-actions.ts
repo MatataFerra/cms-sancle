@@ -17,9 +17,11 @@ import {
   photoStorageKey,
 } from "@/domain/property-photo";
 import { confirmsPropertyName } from "@/domain/property-delete";
+import { LIMIT_MESSAGE, MAX_PHOTOS_PER_DAY } from "@/domain/usage-limits";
 import { getStorage } from "@/storage";
 
 import { authorize } from "./authorize";
+import { consumeQuota, DAY } from "./quota";
 
 const uuid = z.uuid();
 
@@ -43,8 +45,8 @@ export async function updatePropertyAction(
 /**
  * Deletes a property for good: its bookings (with payments and documents), expenses, members
  * and invitations go with it (foreign keys cascade). Guests in a person's agenda stay, since
- * other properties share it; an agenda of this property alone goes too. Stored files are
- * removed once the rows are gone.
+ * other properties share it; an agenda of this property alone goes too. Stored files go first:
+ * if storage fails nothing else is deleted, so it can be tried again.
  * Returns an error message, or nothing when it's gone (the client then leaves the page).
  */
 export async function deletePropertyAction(
@@ -63,30 +65,30 @@ export async function deletePropertyAction(
     return "El nombre no coincide.";
   }
 
-  const photo = await db.query.property.findFirst({
-    columns: { photoId: true },
-    where: (p, { eq }) => eq(p.id, id),
-  });
-  const keys = await db
-    .select({ key: schema.bookingDocument.storageKey })
-    .from(schema.bookingDocument)
-    .innerJoin(schema.booking, eq(schema.booking.id, schema.bookingDocument.bookingId))
-    .where(eq(schema.booking.propertyId, id));
-
   await db.transaction(async (tx) => {
+    // Locking the property and its bookings makes uploads being confirmed wait, and then fail.
+    const [locked] = await tx
+      .select({ photoId: schema.property.photoId })
+      .from(schema.property)
+      .where(eq(schema.property.id, id))
+      .for("update");
+    await tx
+      .select({ id: schema.booking.id })
+      .from(schema.booking)
+      .where(eq(schema.booking.propertyId, id))
+      .for("update");
+    const documents = await tx
+      .select({ key: schema.bookingDocument.storageKey })
+      .from(schema.bookingDocument)
+      .innerJoin(schema.booking, eq(schema.booking.id, schema.bookingDocument.bookingId))
+      .where(eq(schema.booking.propertyId, id));
+    await getStorage().delete([
+      ...documents.map((row) => row.key),
+      ...(locked?.photoId ? [photoStorageKey(id, locked.photoId)] : []),
+    ]);
     await tx.delete(schema.property).where(eq(schema.property.id, id));
     await deleteOwnerlessAgenda(tx, property.addressBookId);
   });
-
-  try {
-    await getStorage().delete([
-      ...keys.map((row) => row.key),
-      ...(photo?.photoId ? [photoStorageKey(id, photo.photoId)] : []),
-    ]);
-  } catch (error) {
-    // The rows are gone; a failure here only leaves orphan files.
-    console.error("Could not delete the property's files", id, error);
-  }
   return undefined;
 }
 
@@ -123,9 +125,12 @@ export async function preparePropertyPhotoAction(
   | { ok: false; error: string }
 > {
   const id = uuid.parse(propertyId);
-  await authorize(id, "property:update");
+  const { user } = await authorize(id, "property:update");
   if (!photoSizeSchema.safeParse(size).success) {
     return { ok: false, error: "La foto es muy pesada. Probá con otra." };
+  }
+  if (!(await consumeQuota(`photo-upload:${user.id}`, MAX_PHOTOS_PER_DAY, DAY))) {
+    return { ok: false, error: LIMIT_MESSAGE.photosPerDay };
   }
   const photoId = uuidv7();
   const upload = await getStorage().presignUpload(pendingPhotoKey(id, photoId), {
