@@ -22,7 +22,7 @@ import { env } from "@/env";
 import { MAX_PASSWORD, MIN_PASSWORD } from "@/domain/account";
 import { routes } from "@/lib/routes";
 
-import { consumeQuota, MINUTE } from "./quota";
+import { consumeQuota, DAY, MINUTE } from "./quota";
 
 export type PasswordChangeResult = { ok: true } | { ok: false; error: string };
 
@@ -72,6 +72,11 @@ export async function requestPasswordChangeAction(input: unknown): Promise<Passw
     };
   }
 
+  // Its own daily cap: this mail shares a budget with everyone's password resets.
+  if (!(await consumeQuota(`password-change-mail-day:${user.id}`, 5, DAY))) {
+    return { ok: false, error: "Pediste varios cambios hoy. Probá de nuevo mañana." };
+  }
+
   const code = randomBytes(32).toString("base64url");
   const value = JSON.stringify({
     codeHash: hashCode(code),
@@ -87,6 +92,7 @@ export async function requestPasswordChangeAction(input: unknown): Promise<Passw
     });
   });
   await sendEmail({
+    budget: "account",
     to: user.email,
     subject: "Confirmá el cambio de contraseña",
     template: PasswordChangeEmail({

@@ -22,12 +22,17 @@ export async function consumeQuota(key: string, max: number, windowMs: number): 
   return count <= max;
 }
 
-/** Consumes every quota and passes only if all of them still had room. */
+/**
+ * Consumes the quotas in order and stops at the first one without room, so a refused attempt
+ * doesn't count against the ones after it. List the shortest window first.
+ */
 export async function consumeQuotas(
   checks: readonly { key: string; max: number; windowMs: number }[],
 ): Promise<boolean> {
-  const results = await Promise.all(checks.map((c) => consumeQuota(c.key, c.max, c.windowMs)));
-  return results.every(Boolean);
+  for (const { key, max, windowMs } of checks) {
+    if (!(await consumeQuota(key, max, windowMs))) return false;
+  }
+  return true;
 }
 
 export const MINUTE = 60 * 1000;
