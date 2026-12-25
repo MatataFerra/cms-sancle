@@ -8,7 +8,14 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/api/", "/propiedades", "/equipo", "/invitacion/", "/restablecer"],
+      disallow: [
+        "/api/",
+        "/propiedades",
+        "/equipo",
+        "/invitacion/",
+        "/restablecer",
+        "/confirmar-email",
+      ],
     },
     sitemap: new URL("/sitemap.xml", siteUrl).href,
     host: siteUrl.origin,

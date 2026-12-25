@@ -45,6 +45,12 @@ const nextConfig: NextConfig = {
         destination: "/propiedades/:slug/calendario",
         permanent: false,
       },
+      {
+        // Confirmation links emailed before /confirmar-email existed (they last 24 hours).
+        source: "/api/auth/verify-email",
+        destination: "/confirmar-email",
+        permanent: false,
+      },
     ]);
   },
 };
