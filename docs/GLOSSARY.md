@@ -9,7 +9,7 @@ UI copy stays in Spanish; identifiers use the English column. No other synonyms.
 | Reserva | `Booking` | |
 | código (`#0425`) | `code` | Correlative per property; owner use shows `—` |
 | Contacto / huésped | `Contact` / guest | Per agenda (shared by the owner's properties). `name`, `phone`, `email`, `city` |
-| Agenda (de contactos) | address book, `addressBookId` | The user id of the owner whose agenda a property uses |
+| Agenda (de contactos) | address book, `addressBookId` | Whose guests a property uses: a person's agenda, shared by the properties they created, or one of the property alone since that person left |
 | Cobro / pago del saldo | `Payment` | Money received after the deposit; `amount`, `paidOn` |
 | Por cobrar | receivable, `amountDue` | Total − deposit (if collected) − payments |
 | entrada / salida | `checkIn` / `checkOut` | `PlainDate`; check-in 15:00, check-out 10:00 |

@@ -29,7 +29,7 @@ const NEUTRAL_AVATAR = { backgroundColor: "var(--color-cat-other)", color: "var(
 export function ContactsScreen() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { property, data, today } = useProperty();
+  const { property, data, today, ownAgenda } = useProperty();
   const [query, setQuery] = useState("");
 
   const contacts = [...data.contacts].sort((a, b) => a.name.localeCompare(b.name, "es"));
@@ -56,7 +56,9 @@ export function ContactsScreen() {
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <h2 className="font-display text-[22px] font-extrabold">Contactos</h2>
           <span className="text-[13px] text-ink-4">
-            Se agendan solos con cada reserva y se comparten entre tus propiedades
+            {ownAgenda
+              ? "Se agendan solos con cada reserva"
+              : "Se agendan solos con cada reserva y se comparten entre tus propiedades"}
           </span>
         </div>
         <label className="flex h-11 items-center gap-2 rounded-xl border border-line-strong px-3 focus-within:border-positive">

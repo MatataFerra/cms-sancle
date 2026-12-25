@@ -37,9 +37,14 @@ export async function getMembership(propertyId: string) {
 export async function loadPropertyView(slug: string): Promise<PropertyView | null> {
   const user = await getCurrentUser();
   const row = await db
-    .select({ property: schema.property, role: schema.member.role })
+    .select({
+      property: schema.property,
+      role: schema.member.role,
+      agendaOwnerId: schema.addressBook.ownerId,
+    })
     .from(schema.property)
     .innerJoin(schema.member, eq(schema.member.propertyId, schema.property.id))
+    .innerJoin(schema.addressBook, eq(schema.addressBook.id, schema.property.addressBookId))
     .where(and(eq(schema.property.slug, slug), eq(schema.member.userId, user.id)))
     .limit(1);
   const found = row[0];
@@ -120,6 +125,7 @@ export async function loadPropertyView(slug: string): Promise<PropertyView | nul
     properties,
     property: toProperty(found.property),
     role: found.role,
+    ownAgenda: found.agendaOwnerId === null,
     today: todayInArgentina(),
     data: {
       bookings: bookings.map(toBooking),

@@ -86,9 +86,12 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 
 ## Shared contacts (agenda)
 
-- **Contacts belong to an agenda, not to a property.** The agenda is the user id of the owner who created the property (`property.address_book_id`), so all their properties share guests: a returning guest from one house is recognized in another. Names stay unique per agenda, case-insensitively.
+- **Contacts belong to an agenda, not to a property.** Each person has one (`address_book.owner_id`), used by the properties they create (`property.address_book_id`), so all their properties share guests: a returning guest from one house is recognized in another. Names stay unique per agenda, case-insensitively.
 - **Admins see the whole agenda** of the properties they work on: they need it to recognize returning guests. A contact's history only lists stays in properties the viewer belongs to.
 - **Migration `0005`** gives each existing property its first owner's agenda and merges same-name contacts inside an agenda into the oldest one: it keeps the most recent phone, email and city, and points the bookings at it.
+- **When the person whose agenda it uses leaves, the property gets one of its own** (`splitAgenda`, no `owner_id`) with only the guests of its bookings. It used to move to an owner who stayed, which showed all their guests to everyone in that property: a stranger could invite someone as owner, leave, and read their agenda from a second account. The trade-off: that property no longer shares guests with the remaining owner's other houses. The person who left keeps their copy.
+- **An agenda of a single property is deleted with it.** A person's agenda stays.
+- **Migration `0020`** turns agendas into rows (existing ones keep their id) and gives one of its own to any property still using the agenda of someone who isn't a member.
 - **Saves lock the agenda** (a transaction-scoped advisory lock on its id), so two properties saving the same new guest at once don't both insert it.
 
 ## Team (Equipo)
@@ -132,7 +135,7 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 - **Owners only**, one card per topic: Datos (name and description; the slug never changes, so shared links keep working), Foto, Moneda y tarifa, Estadías, Accesos and Borrar propiedad. Each card saves only its own fields, so saving one can't reset another.
 - **Currency is per property (ARS or USD) and only changes how amounts are shown.** Amounts stay plain integers and nothing is converted; the UI says so when you switch. Screens format through `useMoney()`.
 - **Check-in/out times and the guest limit are per property.** The booking `guests` check is now 1–30; each property's own limit is enforced by the form and by `planBookingSave` on the server.
-- **Deleting a property is for good**, confirmed by typing its name. Rows cascade, stored files go after the rows, and guests stay in the owner's agenda (other properties share it).
+- **Deleting a property is for good**, confirmed by typing its name. Rows cascade, stored files go after the rows, and guests stay in the owner's agenda (other properties share it) unless the agenda is only of that property.
 
 ## Property photo
 - Shrunk in the browser to a JPEG up to 1600px before a signed upload, then checked server side like documents (size + magic bytes) and moved to `properties/<id>/photo/<photoId>`.
@@ -155,7 +158,7 @@ Settled in the kickoff session (2026-12-07). The spec (`docs/spec.md`) still rul
 - **No session cookie cache.** Every request checks the session in the database, so signing out, resetting or changing the password, and deactivating take effect immediately.
 - **Counters that can't be reset (`quota` table, one atomic upsert).** Invitations: 30 per inviter per day, 3 per recipient per hour and 10 per day. Reset and confirmation emails: 3 per recipient per hour and 6 per day; over that, nothing is sent and the response doesn't change. All email: 90 per day, so abuse can't use up the monthly Resend plan (3,000).
 - better-auth's `/verify-password` and `/unlink-account` are off as well: the app doesn't use them.
-- When someone removes themselves from a property whose agenda they hold, the agenda moves to another owner (`agendaHeir`). It never stays with the person leaving.
+- When someone removes themselves from a property whose agenda they hold, the property gets an agenda of its own (see Shared contacts).
 - Signing up with an email that already has an account answers the same as a new sign-up (no account enumeration) and mails the owner: a new confirmation link if it was never confirmed, otherwise "Ya tenés una cuenta".
 
 ## Season summary

@@ -606,7 +606,7 @@ function AccessSection() {
 }
 
 function DangerSection() {
-  const { property, data } = useProperty();
+  const { property, data, ownAgenda } = useProperty();
   const [typed, setTyped] = useState("");
   const matches = confirmsPropertyName(typed, property.name);
 
@@ -616,6 +616,7 @@ function DangerSection() {
     plural(data.documents.length, "documento", "documentos"),
     plural(data.expenses.length, "gasto", "gastos"),
     plural(data.events.length, "evento", "eventos"),
+    ...(ownAgenda ? [plural(data.contacts.length, "contacto", "contactos")] : []),
   ];
 
   return (
@@ -623,7 +624,11 @@ function DangerSection() {
       id="borrar"
       title="Borrar propiedad"
       tone="danger"
-      description="No se puede deshacer. Nadie más va a poder verla. Tus contactos quedan en tu agenda para tus otras propiedades."
+      description={
+        ownAgenda
+          ? "No se puede deshacer. Nadie más va a poder verla. Sus contactos son solo de esta propiedad y se borran con ella."
+          : "No se puede deshacer. Nadie más va a poder verla. Tus contactos quedan en tu agenda para tus otras propiedades."
+      }
     >
       <div className="flex flex-col gap-4">
         <div className="rounded-xl border border-line-soft bg-subtle px-4 py-3.5">

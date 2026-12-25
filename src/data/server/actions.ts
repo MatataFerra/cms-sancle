@@ -11,6 +11,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth/auth";
 import { getCurrentUser } from "@/auth/current-user";
 import { SAMPLE_ADMIN, SAMPLE_OWNER } from "@/data/seed-team";
+import { lockAgenda } from "@/db/address-book";
 import { db } from "@/db/client";
 import { deleteSampleProperties, insertSampleData } from "@/db/sample-data";
 import * as schema from "@/db/schema";
@@ -101,7 +102,7 @@ export async function saveBookingAction(args: {
       const { addressBookId } = locked;
       // The agenda is shared across properties: serialize contact creation per agenda too,
       // so two houses saving the same new guest don't both insert it.
-      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${addressBookId}))`);
+      await lockAgenda(tx, addressBookId);
       const [bookings, contacts] = await Promise.all([
         tx.query.booking.findMany({ where: (b, { eq }) => eq(b.propertyId, propertyId) }),
         tx.query.contact.findMany({ where: (c, { eq }) => eq(c.addressBookId, addressBookId) }),
@@ -209,7 +210,7 @@ export async function updateContactAction(
       if (!property) throw new ForbiddenError();
       const { addressBookId } = property;
       // Same lock as booking saves, which create contacts by name in this agenda.
-      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${addressBookId}))`);
+      await lockAgenda(tx, addressBookId);
       const contacts = await tx.query.contact.findMany({
         columns: { id: true, name: true },
         where: (c, { eq }) => eq(c.addressBookId, addressBookId),

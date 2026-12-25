@@ -1,11 +1,10 @@
 import "server-only";
 
-import { and, eq, inArray, or, sql } from "drizzle-orm";
-import { v7 as uuidv7 } from "uuid";
+import { and, eq, or } from "drizzle-orm";
 
-import { db, type Tx } from "@/db/client";
+import { splitAgenda } from "@/db/address-book";
+import { db } from "@/db/client";
 import * as schema from "@/db/schema";
-import { agendaHeir } from "@/domain/agenda";
 import type { MemberRole } from "@/domain/permissions";
 
 type RevokeResult = { ok: true } | { ok: false; error: string };
@@ -17,29 +16,31 @@ type RevokeResult = { ok: true } | { ok: false; error: string };
  *   "at least one owner" check;
  * - invitations to the property that the removed person sent, or that are addressed to them,
  *   are deleted (otherwise the next sign-in would turn them back into a membership);
- * - if the property used the removed person's agenda, it moves to an owner who stays — the
- *   one doing the removal, or another owner when people remove themselves — taking only the
- *   guests of its own bookings.
+ * - if the property used the removed person's agenda, it gets one of its own with the guests
+ *   of its bookings. It never takes over the agenda of an owner who stays: that would show
+ *   all their guests to everyone here.
  *
  * `refuseRole` refuses the removal when the target has a role the caller can't remove here.
  */
 export async function revokeMembership({
   propertyId,
   userId,
-  newAgendaHolder,
   refuseRole,
 }: {
   propertyId: string;
   userId: string;
-  newAgendaHolder: string;
   refuseRole?: { role: MemberRole; error: string };
 }): Promise<RevokeResult> {
   return db.transaction(async (tx) => {
     const [property] = await tx
-      .select({ addressBookId: schema.property.addressBookId })
+      .select({
+        addressBookId: schema.property.addressBookId,
+        agendaOwnerId: schema.addressBook.ownerId,
+      })
       .from(schema.property)
+      .innerJoin(schema.addressBook, eq(schema.addressBook.id, schema.property.addressBookId))
       .where(eq(schema.property.id, propertyId))
-      .for("update");
+      .for("update", { of: schema.property });
     if (!property) return { ok: true };
 
     const members = await tx.query.member.findMany({
@@ -74,64 +75,9 @@ export async function revokeMembership({
         ),
       );
 
-    if (property.addressBookId === userId) {
-      const heir = agendaHeir(members, userId, newAgendaHolder);
-      // Unreachable while the "at least one owner" check above holds; never keep the agenda.
-      if (!heir) throw new Error("No owner left to hold the property's agenda.");
-      await moveAgenda(tx, propertyId, userId, heir);
+    if (property.agendaOwnerId === userId) {
+      await splitAgenda(tx, propertyId, property.addressBookId);
     }
     return { ok: true };
   });
-}
-
-/**
- * Points the property at `to`'s agenda. Its bookings' guests are copied over (or matched by
- * name with a guest already there); the old agenda keeps its own copy for the old holder.
- */
-async function moveAgenda(tx: Tx, propertyId: string, from: string, to: string) {
-  // Same per-agenda lock saveBookingAction takes before touching contacts.
-  for (const book of [from, to].sort()) {
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${book}))`);
-  }
-  const bookings = await tx.query.booking.findMany({
-    columns: { contactId: true },
-    where: (b, { eq }) => eq(b.propertyId, propertyId),
-  });
-  const contactIds = [...new Set(bookings.flatMap((b) => (b.contactId ? [b.contactId] : [])))];
-  const guests =
-    contactIds.length === 0
-      ? []
-      : await tx.query.contact.findMany({ where: (c) => inArray(c.id, contactIds) });
-  const existing = await tx.query.contact.findMany({
-    where: (c, { eq }) => eq(c.addressBookId, to),
-  });
-  const byName = new Map(existing.map((c) => [c.name.toLowerCase(), c.id]));
-
-  for (const guest of guests) {
-    const key = guest.name.toLowerCase();
-    let newId = byName.get(key);
-    if (!newId) {
-      newId = uuidv7();
-      await tx.insert(schema.contact).values({
-        id: newId,
-        addressBookId: to,
-        name: guest.name,
-        phone: guest.phone,
-        email: guest.email,
-        city: guest.city,
-        createdAt: guest.createdAt,
-      });
-      byName.set(key, newId);
-    }
-    await tx
-      .update(schema.booking)
-      .set({ contactId: newId })
-      .where(
-        and(eq(schema.booking.propertyId, propertyId), eq(schema.booking.contactId, guest.id)),
-      );
-  }
-  await tx
-    .update(schema.property)
-    .set({ addressBookId: to })
-    .where(eq(schema.property.id, propertyId));
 }

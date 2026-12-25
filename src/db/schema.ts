@@ -48,6 +48,19 @@ const id = () =>
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const plainDate = (name: string) => date(name, { mode: "string" });
 
+/**
+ * A contact agenda. A person's own one is shared by the properties they create, so a guest of
+ * one house can book another. One without an owner belongs to a single property: the agenda it
+ * got when the person whose agenda it used left (see db/address-book.ts).
+ */
+export const addressBook = pgTable("address_book", {
+  id: text("id").primaryKey(),
+  ownerId: text("owner_id")
+    .unique()
+    .references(() => user.id, { onDelete: "restrict" }),
+  createdAt: createdAt(),
+});
+
 export const property = pgTable(
   "property",
   {
@@ -66,13 +79,10 @@ export const property = pgTable(
     /** Season window as month numbers 1-12; it may wrap the year (11 → 3). */
     seasonStartMonth: integer("season_start_month").notNull().default(11),
     seasonEndMonth: integer("season_end_month").notNull().default(3),
-    /**
-     * Whose contact agenda this property uses: the owner who created it. Every property in the
-     * same agenda shares its guests (a guest of one house can book another).
-     */
+    /** The agenda its guests are in: its creator's, or its own one since they left. */
     addressBookId: text("address_book_id")
       .notNull()
-      .references(() => user.id, { onDelete: "restrict" }),
+      .references(() => addressBook.id, { onDelete: "restrict" }),
     createdAt: createdAt(),
   },
   (t) => [
@@ -112,10 +122,10 @@ export const contact = pgTable(
   "contact",
   {
     id: id(),
-    /** The agenda (owner's user id) this guest belongs to; see `property.addressBookId`. */
+    /** The agenda this guest belongs to. */
     addressBookId: text("address_book_id")
       .notNull()
-      .references(() => user.id, { onDelete: "restrict" }),
+      .references(() => addressBook.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     phone: text("phone"),
     email: text("email"),
