@@ -38,6 +38,15 @@ export async function findPasswordChange(userId: string, code: string): Promise<
   return expected.length === given.length && timingSafeEqual(expected, given) ? pending : null;
 }
 
+/** Whether the user already has a way to sign in: a password, or Google. */
+export async function hasLogin(userId: string): Promise<boolean> {
+  const row = await db.query.account.findFirst({
+    columns: { id: true },
+    where: eq(schema.account.userId, userId),
+  });
+  return row !== undefined;
+}
+
 /** The password hash of the user's email-and-password login, or null (Google only). */
 export async function credentialHash(userId: string): Promise<string | null> {
   const row = await db.query.account.findFirst({

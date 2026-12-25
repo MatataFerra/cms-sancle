@@ -107,7 +107,7 @@ function PasswordSection({ hasPassword, email }: { hasPassword: boolean; email: 
       <SettingsSection id="contrasena" title="Contraseña" description="Cómo entrás a Sancle.">
         <p className="rounded-xl bg-subtle px-4 py-3.5 text-sm text-ink-3">
           Entrás con Google, así que no tenés una contraseña en Sancle. Si querés una, usá
-          &ldquo;¿Olvidaste tu contraseña?&rdquo; en la pantalla de ingreso.
+          &ldquo;¿Olvidaste la contraseña?&rdquo; en la pantalla de ingreso.
         </p>
       </SettingsSection>
     );

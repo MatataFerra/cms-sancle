@@ -11,6 +11,7 @@ import { sendEmail } from "@/auth/email";
 import {
   credentialHash,
   findPasswordChange,
+  hasLogin,
   hashCode,
   PASSWORD_CHANGE_TTL_MS,
   passwordChangeKey,
@@ -141,9 +142,11 @@ export async function cancelPasswordChangeAction(): Promise<void> {
 }
 
 /**
- * A new account's first password, right after confirming the email (the confirmation link signs
- * you in). Also lets someone who signs in with Google add one. Only while there's none yet:
- * changing an existing password goes through requestPasswordChangeAction.
+ * A new account's first password, right after confirming the email (which signs you in and
+ * leaves the account with no way to sign in again). An account that already has one can't use
+ * this: the session alone would be enough to leave a lasting password on it. With a password,
+ * it's changed through requestPasswordChangeAction; with only Google, one is added through the
+ * emailed reset link.
  */
 export async function choosePasswordAction(input: unknown): Promise<PasswordChangeResult> {
   const user = await getCurrentUser();
@@ -156,6 +159,13 @@ export async function choosePasswordAction(input: unknown): Promise<PasswordChan
   }
   if (await credentialHash(user.id)) {
     return { ok: false, error: "Tu cuenta ya tiene contraseña. Cambiala desde tu cuenta." };
+  }
+  if (await hasLogin(user.id)) {
+    return {
+      ok: false,
+      error:
+        "Tu cuenta entra con Google. Para sumar una contraseña, usá “¿Olvidaste la contraseña?” en la pantalla de ingreso.",
+    };
   }
   const context = await auth.$context;
   const password = await context.password.hash(parsed.data);
